@@ -23,6 +23,8 @@ namespace engine
 		constexpr uint32_t MAX_SPOT_LIGHTS = 8u;
 		//资产声明行上限
 		constexpr uint32_t MAX_ASSET_LINES = 20000u;
+		//演员声明数量上限（方向十 · 收敛轮 861）
+		constexpr uint32_t MAX_ACTORS = 64u;
 		//材质实例声明上限（独立于资产行额度）
 		constexpr uint32_t MAX_LEVEL_MATERIALS = 256u;
 
@@ -1149,6 +1151,47 @@ namespace engine
 				out.materials.push_back(material);
 				continue;
 			}
+			//骨架 / 动画声明（方向十 · 收敛轮 861）
+			if (tag == "skeleton" || tag == "anim")
+			{
+				string actor_name;
+				string actor_path;
+				if (!(stream >> actor_name >> actor_path))
+				{
+					logger.warn("关卡:: {} 行缺演员名或路径（{}）", tag, path);
+					return false;
+				}
+				//查找或新建演员
+				Level_Actor* actor = nullptr;
+				for (Level_Actor& item : out.actors)
+					if (item.名称 == actor_name)
+					{
+						actor = &item;
+						break;
+					}
+				if (actor == nullptr)
+				{
+					//数量上限
+					if (out.actors.size() >= MAX_ACTORS)
+					{
+						logger.warn("关卡:: 演员声明超限（{}）", path);
+						return false;
+					}
+					Level_Actor created;
+					created.名称 = actor_name;
+					out.actors.push_back(created);
+					actor = &out.actors.back();
+				}
+				//同一字段重复声明
+				std::string& slot = tag == "skeleton" ? actor->骨架 : actor->动画;
+				if (!slot.empty())
+				{
+					logger.warn("关卡:: 演员 {} 的 {} 重复声明", actor_name, tag);
+					return false;
+				}
+				slot = actor_path;
+				continue;
+			}
 			//资产声明行（原样保留，装载阶段交给场景清单链路）
 			if (tag == "mesh" || tag == "mtl" || tag == "place")
 			{
@@ -1412,6 +1455,15 @@ namespace engine
 			if (material.use_clearcoat)
 				file << " clearcoat " << number_text(material.clear_coat) << ' ' << number_text(material.clear_coat_roughness);
 			file << '\n';
+		}
+
+		//骨架 / 动画声明（方向十 · 收敛轮 861）
+		for (const Level_Actor& actor : level.actors)
+		{
+			if (!actor.骨架.empty())
+				file << "skeleton " << actor.名称 << ' ' << actor.骨架 << '\n';
+			if (!actor.动画.empty())
+				file << "anim " << actor.名称 << ' ' << actor.动画 << '\n';
 		}
 
 		//资产声明行（原样）

@@ -59,6 +59,21 @@ namespace engine
 	};
 
 	/*
+	演员骨骼 / 动画声明（方向十 · 收敛轮 861）
+	关卡文本 `skeleton <演员> <骨架路径>` 与 `anim <演员> <片段路径>` 的聚合；
+	同一演员两条声明可分别出现，名称唯一（重复声明同一字段视为文件非法）。
+	*/
+	struct Level_Actor
+	{
+		//演员名（同一关卡唯一）
+		std::string 名称;
+		//骨架资产路径（skeleton 行；空表示未声明）
+		std::string 骨架;
+		//动画片段路径（anim 行；空表示未声明）
+		std::string 动画;
+	};
+
+	/*
 	关卡数据（第四百二十九轮；方向六阶段 A）
 	聚合「关卡的相机 / 光照 / 雾 / 资产摆放」；资产段落以清单原文保存（`mesh` / `mtl` / `place` 行），
 	装载时交给场景清单链路。本结构为纯数据，不持有任何 GPU 句柄。
@@ -75,6 +90,8 @@ namespace engine
 		Light_Data light;
 		//雾组（直接复用渲染层纯数据）
 		Fog_Data fog;
+		//演员骨骼 / 动画声明（方向十 · 收敛轮 861）
+		std::vector<Level_Actor> actors;
 		//资产声明行（`mesh` / `mtl` / `place`，已去首尾空白的原文）
 		std::vector<std::string> asset_lines;
 		//材质实例声明（按文本出现顺序，旧文件为空）
