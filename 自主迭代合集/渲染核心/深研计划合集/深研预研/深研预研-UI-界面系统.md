@@ -303,3 +303,24 @@
 - 片元输出改为 `push.rgb × tex.rgb`；字形图集 RGB 恒白，文字像素不变；
 - 图片 UV 铺满 0..1，后续九宫格可扩展为四边 UV 与拉伸区；
 - 894 多行文本在 `text_append` 之上增加行布局纯数据函数，不改顶点格式。
+
+## §20 第 894 轮 · 多行文本布局
+
+### 20.1 当前迭代轮开发内容
+
+- `Ui_Node` 增 `text_wrap / line_height / text_valign`；
+- `Ui_Context` 增 `text_layout_set / text_layout_get`；
+- `Ui_Renderer::text_append_block`：按 `\n` 分行、按宽度逐码点折行、按行高推进、按 valign 对齐整块。
+
+### 20.2 当前源码实现
+
+- 标签绘制原先固定单行：`y = rect.y + (rect.h - text_height) / 2`，左对齐；
+- `text_append` 已支持按区域宽度居中（按钮用），本处直接复用它逐行绘制；
+- `Font_Context::text_measure` 可用于宽度度量，`glyphs_ensure` 保证度量前字形已烘焙。
+
+### 20.3 预计修改方式
+
+- 分行与折行放在渲染层（依赖字体度量），节点只保存布局参数；
+- 默认 `valign = Center`，单行总高等于字体高度时与旧公式逐字节一致；
+- 折行按 UTF-8 首字节推断码点长度，避免拆坏中文；
+- 895 文本省略在折行结果上追加尾部省略号策略，不改本处接口。
