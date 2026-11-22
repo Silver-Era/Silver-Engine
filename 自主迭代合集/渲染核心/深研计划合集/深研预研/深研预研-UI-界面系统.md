@@ -188,3 +188,24 @@
 - 四角各 8 段采样，半径按短边一半夹紧；扇形三角化要求形状凸，圆角矩形满足；
 - 描边以外圈圆角矩形 + 内缩填充实现，内圈半径按内缩量递减；
 - 后续 888 滚动容器裁剪沿用 `Draw_Record.clip`，与圆角几何互不影响。
+
+## §14 第 888 轮 · 嵌套裁剪栈
+
+### 14.1 当前迭代轮开发内容
+
+- `Ui_Node` 增 `clip_children`，`Ui_Context` 增 `clip_children_set / clip_children_get`；
+- `Ui_Renderer` 增逐槽位继承裁剪表 `inherited_clips` 与匿名命名空间 `rect_intersect`；
+- 有效裁剪 = 自身矩形 ∩ 继承裁剪；开启 `clip_children` 时把有效裁剪传给子节点。
+
+### 14.2 当前源码实现
+
+- `core/UI渲染器.cpp::draw`：原先逐节点用 `std::max/min` 直接算「控件矩形 ∩ 窗口」，并无祖先约束；
+- `Ui_Context` 槽位下标 + 1 = 句柄，创建顺序父先于子，故一次正序遍历即可完成裁剪传播；
+- `Draw_Record.clip` 已是逐绘制记录字段，只需把有效裁剪写入 `current_clip`，scissor 逻辑不变。
+
+### 14.3 预计修改方式
+
+- 继承裁剪按句柄下标存放于复用的 `std::vector<Ui_Rect>`，每帧 `assign(count, window)` 复位；
+- 父为 0（根节点）或父下标越界时继承窗口，保证独立子树行为不变；
+- 不可见节点仍向下传播裁剪（其子节点绘制不应因父不可见而失去祖先约束）；
+- 889 滚动容器复用本机制：容器开启 `clip_children`，内容偏移通过子节点矩形平移实现。
