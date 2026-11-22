@@ -281,3 +281,25 @@
 - 遗留：内容上限未建模（滚轮仅夹紧下界），E 阶段之后若做惯性 / 内容自适应再补；
 - 基线：64 子节点滚动 60 帧 5.91 ms/帧（含绘制，Debug），布局基线 5.89 ms/帧；
 - 验证：Debug 73 / 73；Release 在 891 批次 72 / 72（本轮仅新增测试）。
+
+## §19 第 893 轮 · 图片控件
+
+### 19.1 当前迭代轮开发内容
+
+- 新增 `Ui_Node_Type::Image` 与 `Ui_Node.texture`；
+- `Ui_Context` 增 `image_create / image_texture_set / image_texture_get`；
+- `Ui_Renderer::quad_textured_append` 与 `Draw_Record.texture`，文字 / 图片共用一个纹理管线；
+- `UI文字.frag` 改为采样 RGBA 并乘推送色。
+
+### 19.2 当前源码实现
+
+- 绘制记录 `Draw_Record` 原先只有 `text` 标记与全局 `text_atlas`，无法表达逐条不同纹理；
+- 文字几何由 `Font_Context::text_geometry_build` 生成，顶点已含 UV；
+- UI 文字片元着色器原先只取 alpha 作为覆盖率，RGB 固定使用推送色。
+
+### 19.3 预计修改方式
+
+- 绘制记录携带纹理句柄，绑定变化时重写 UI 描述符集；`text_atlas` 仅保留作文字路径记录；
+- 片元输出改为 `push.rgb × tex.rgb`；字形图集 RGB 恒白，文字像素不变；
+- 图片 UV 铺满 0..1，后续九宫格可扩展为四边 UV 与拉伸区；
+- 894 多行文本在 `text_append` 之上增加行布局纯数据函数，不改顶点格式。
