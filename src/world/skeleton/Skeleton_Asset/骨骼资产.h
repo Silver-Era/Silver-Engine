@@ -82,6 +82,12 @@ namespace engine
 		static bool load_file(const std::string& path, Skeleton_Asset& receiver);
 		//从 JSON 内容构建（失败时清空输出）
 		static bool build(const nlohmann::json& config, Skeleton_Asset& receiver);
+		/*
+		从骨骼表构建（失败时清空输出）
+		供程序化装配与上层测试使用：逐骨骼校验名字非空且唯一、父下标小于自身下标；
+		逆绑定矩阵按传入值保留（缺省为单位阵）。
+		*/
+		static bool build(std::vector<Skeleton_Bone> bones, Skeleton_Asset& receiver);
 
 		//资产名读取
 		const std::string& name(void) const

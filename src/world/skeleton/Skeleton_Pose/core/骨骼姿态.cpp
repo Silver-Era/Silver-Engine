@@ -250,4 +250,69 @@ namespace engine
 			out[element] = world_matrix[static_cast<uint64_t>(bone) * 16 + element];
 		return true;
 	}
+
+	//姿态世界矩阵求值
+	bool skeleton_pose_world_update(Skeleton_Pose& pose)
+	{
+		//姿态必须持有资产
+		if (!pose.asset)
+			return false;
+		//骨骼数量
+		const uint32_t count = pose.asset->bone_count();
+		//局部变换与世界矩阵尺寸校验
+		if (pose.world_matrix.size() < static_cast<uint64_t>(count) * 16
+			|| pose.local_translation.size() < static_cast<uint64_t>(count) * 3
+			|| pose.local_rotation.size() < static_cast<uint64_t>(count) * 4
+			|| pose.local_scale.size() < static_cast<uint64_t>(count) * 3)
+			return false;
+		//逐骨骼求值（资产已保证父下标小于自身）
+		for (uint32_t index = 0; index < count; index++)
+		{
+			//当前骨骼
+			const Skeleton_Bone* bone = pose.asset->bone_get(index);
+			//局部矩阵
+			float local[16] = {};
+			detail::bone_matrix_from_transform(
+				&pose.local_translation[static_cast<uint64_t>(index) * 3],
+				&pose.local_rotation[static_cast<uint64_t>(index) * 4],
+				&pose.local_scale[static_cast<uint64_t>(index) * 3], local);
+			//根骨骼直接写入
+			if (bone->parent < 0)
+			{
+				for (uint32_t element = 0; element < 16; element++)
+					pose.world_matrix[static_cast<uint64_t>(index) * 16 + element] = local[element];
+			}
+			//子骨骼 = 父世界矩阵 × 局部矩阵
+			else
+				detail::bone_matrix_multiply(
+					&pose.world_matrix[static_cast<uint64_t>(bone->parent) * 16],
+					local, &pose.world_matrix[static_cast<uint64_t>(index) * 16]);
+		}
+		return true;
+	}
+
+	//蒙皮矩阵求值
+	bool skeleton_pose_skin_build(Skeleton_Pose& pose)
+	{
+		//姿态必须持有资产
+		if (!pose.asset)
+			return false;
+		//骨骼数量
+		const uint32_t count = pose.asset->bone_count();
+		//世界矩阵与蒙皮矩阵尺寸校验
+		if (pose.world_matrix.size() < static_cast<uint64_t>(count) * 16
+			|| pose.skin_matrix.size() < static_cast<uint64_t>(count) * 16)
+			return false;
+		//逐骨骼求 world × inverse_bind
+		for (uint32_t index = 0; index < count; index++)
+		{
+			//当前骨骼
+			const Skeleton_Bone* bone = pose.asset->bone_get(index);
+			detail::bone_matrix_multiply(
+				&pose.world_matrix[static_cast<uint64_t>(index) * 16],
+				bone->inverse_bind,
+				&pose.skin_matrix[static_cast<uint64_t>(index) * 16]);
+		}
+		return true;
+	}
 }

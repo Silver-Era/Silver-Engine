@@ -330,6 +330,59 @@ namespace engine
 		return true;
 	}
 
+	//从骨骼表构建
+	bool Skeleton_Asset::build(std::vector<Skeleton_Bone> bones, Skeleton_Asset& receiver)
+	{
+		//先清空输出
+		receiver = Skeleton_Asset();
+
+		//骨骼数量范围
+		if (bones.empty() || bones.size() > bone_limit)
+		{
+			logger.warn("Skeleton_Asset::骨骼表数量非法({})", bones.size());
+			return false;
+		}
+
+		//骨骼名下标映射
+		unordered_map<string, uint32_t> indices;
+		indices.reserve(bones.size());
+		//绑定骨骼数量
+		uint32_t bound_bone_count = 0;
+		//逐骨骼校验
+		for (uint32_t index = 0; index < static_cast<uint32_t>(bones.size()); index++)
+		{
+			//当前骨骼
+			const Skeleton_Bone& bone = bones[index];
+			//骨骼名非空
+			if (bone.name.empty())
+			{
+				logger.warn("Skeleton_Asset::第 {} 根骨骼名为空", index);
+				return false;
+			}
+			//父下标须小于自身下标
+			if (bone.parent < -1 || bone.parent >= static_cast<int32_t>(index))
+			{
+				logger.warn("Skeleton_Asset::骨骼({})父下标({})越界", bone.name, bone.parent);
+				return false;
+			}
+			//骨骼名唯一
+			if (!indices.emplace(bone.name, index).second)
+			{
+				logger.warn("Skeleton_Asset::骨骼名({})重复", bone.name);
+				return false;
+			}
+			//累计绑定数量
+			if (bone.part.bound())
+				bound_bone_count++;
+		}
+
+		//写入结果
+		receiver.bones = std::move(bones);
+		receiver.bone_indices = std::move(indices);
+		receiver.bound_bone_count = bound_bone_count;
+		return true;
+	}
+
 	//从文件加载
 	bool Skeleton_Asset::load_file(const std::string& path, Skeleton_Asset& receiver)
 	{

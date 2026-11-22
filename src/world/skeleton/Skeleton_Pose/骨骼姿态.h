@@ -66,4 +66,13 @@ namespace engine
 		//骨骼世界矩阵读取（下标越界返回假）
 		bool world_get(uint32_t bone, float out[16]) const;
 	};
+
+	/*
+	姿态世界矩阵求值（不依赖 ECS；收敛轮 874）
+	按骨骼父下标升序把局部 TRS 合成为世界矩阵，供渲染等上层直接复用。
+	pose 须已绑定资产，且局部变换 / 世界矩阵尺寸与骨骼数一致，否则返回假。
+	*/
+	bool skeleton_pose_world_update(Skeleton_Pose& pose);
+	//蒙皮矩阵求值（world × inverse_bind；未绑定资产或尺寸不符返回假）
+	bool skeleton_pose_skin_build(Skeleton_Pose& pose);
 }
