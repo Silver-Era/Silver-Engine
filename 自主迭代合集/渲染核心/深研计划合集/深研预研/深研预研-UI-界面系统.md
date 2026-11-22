@@ -230,3 +230,25 @@
 - `scroll_apply` 采用「父先于子」的累计偏移数组，嵌套滚动自然叠加；
 - 布局脏时先把 `rect` 还原为 `rect_base`，防止在偏移坐标上二次布局漂移；
 - 890 滚动条复用 Slider 交互，读写 `scroll_set / scroll_get`，无需新增绘制通路。
+
+## §16 第 890 轮 · 滚动条绑定与拖拽
+
+### 16.1 当前迭代轮开发内容
+
+- `Ui_Node` 增 `scroll_target / scroll_content / scroll_vertical`；
+- `Ui_Context` 增 `scroll_bar_bind` 与私有 `scroll_bar_sync`；
+- `slider_value_apply` 增 `pointer_y` 入参，纵向滚动条按高度归一化；
+- `UI渲染器` 滑动条新增纵向轨道 / 进度 / 滑块分支。
+
+### 16.2 当前源码实现
+
+- `core/交互.cpp`：滑动条原本只按 `pointer.x` 与矩形宽度求比例；
+- 按下沿与按住移动两处调用 `slider_value_apply`，均在 `frame_begin` 内；
+- `core/UI渲染器.cpp` 滑动条固定横轨（高 4）＋ 10×18 滑块。
+
+### 16.3 预计修改方式
+
+- 绑定信息只存在滚动条节点上，目标容器无需感知；`scroll_bar_sync` 每帧末尾写回偏移；
+- 偏移写回后若变化，重跑 `scroll_apply` 使当帧绘制与矩形查询即时生效；
+- 最大偏移以目标 `rect_base` 视口尺寸计算，避免滚动后的 `rect` 影响换算；
+- 891 滚轮输入在 `frame_begin` 内直接调用 `scroll_set`，可复用同一重绘链路。
