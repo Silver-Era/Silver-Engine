@@ -143,3 +143,26 @@
 - 布局阶段能力：锚点 / 百分比 / 最小最大 / 横纵排列 / 交叉轴对齐 / 脏标记；
 - 基线：64 节点 60 帧 5.90 ms/帧（含绘制，Debug），稳定帧布局重算 0 次；
 - 下一阶段转入样式（主题色板 / 状态色 / 透明度 / 圆角）。
+
+## §9 第 883 轮 · 主题色板与角色契约
+
+- 新增 `Ui_Role`（Custom/Panel/Button/Text_Box/Label/Checkbox/Slider）、`Ui_Visual_State`（Normal/Hovered/Pressed/Disabled/Focused）；
+- `Ui_Theme` 九组颜色 + `ui_theme_color` 解析；`Ui_Context::theme_set/get`、`role_set/get`；
+- 兼容：`Custom` 角色仍用节点自身 `color`。
+
+## §10 第 884 轮 · 角色接入绘制
+
+- `UI渲染器.cpp`：面板 / 按钮 / 文本框 / 复选框 / 滑动条在 `role != Custom` 时按状态取主题色；
+- 按钮不再二次亮度调整；Custom 路径逐字节不变；
+- 像素等价用例：角色按钮与显式同色按钮同帧 memcmp 一致。
+
+## §11 第 885 轮 · 不透明度
+
+- `Ui_Node.opacity` + `opacity_set/get`（0..1 夹紧）；
+- 绘制期 `with_opacity` 统一乘 alpha（纯色 / 文字 / 光标 / 滑块 / 焦点填充）；
+- 像素用例：同色面板 0.5 不透明度明显暗于 1.0。
+
+## §12 第 886 轮 · 样式阶段收口
+
+- 样式 8 / 布局 18 / 既有 UI 29，合计 55 / 55；
+- 圆角需额外几何（SDF 或九宫格），单列一轮；原 D 阶段顺延。
