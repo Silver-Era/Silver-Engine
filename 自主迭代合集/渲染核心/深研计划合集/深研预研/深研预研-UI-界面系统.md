@@ -166,3 +166,25 @@
 
 - 样式 8 / 布局 18 / 既有 UI 29，合计 55 / 55；
 - 圆角需额外几何（SDF 或九宫格），单列一轮；原 D 阶段顺延。
+
+## §13 第 887 轮 · 圆角矩形与描边
+
+### 13.1 当前迭代轮开发内容
+
+- `Ui_Node` 增 `corner_radius / border_width / border_color`，`Ui_Context` 增
+  `corner_radius_set/get`、`border_set`、`border_width_get`、`border_color_get`；
+- `Ui_Renderer` 增 `rounded_quad_append`（圆弧采样 + 中心扇形）与 `background_append`（描边 + 填充）；
+- 面板 / 按钮 / 文本框背景、复选框方框、滑动条滑块接入圆角与描边。
+
+### 13.2 当前源码实现
+
+- `core/UI渲染器.cpp::quad_append`：只生成 4 顶点 / 6 索引的轴对齐矩形，`Draw_Record.clip` 单层裁剪；
+- `Draw_Record` 已含 `color / text / clip`，故圆弧几何可直接复用同一纯色绘制记录；
+- 颜色管线只使用位置属性与推送颜色常量，无 UV 依赖，圆弧三角化无需额外顶点格式。
+
+### 13.3 预计修改方式
+
+- 半径 `<= 0` 时直接复用 `quad_append`，保证既有直角渲染逐字节不变；
+- 四角各 8 段采样，半径按短边一半夹紧；扇形三角化要求形状凸，圆角矩形满足；
+- 描边以外圈圆角矩形 + 内缩填充实现，内圈半径按内缩量递减；
+- 后续 888 滚动容器裁剪沿用 `Draw_Record.clip`，与圆角几何互不影响。
