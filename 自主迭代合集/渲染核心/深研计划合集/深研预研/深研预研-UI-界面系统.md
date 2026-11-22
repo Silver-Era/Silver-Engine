@@ -1,0 +1,145 @@
+# 深研预研 · UI 界面系统
+
+> 与 [深研规划-UI-界面系统.md](深研规划-UI-界面系统.md) 同步维护；每轮记录「开发内容 / 当前源码实现 / 预计修改方式」。
+
+## §1 第 875 轮 · 现状盘点与契约草案
+
+### 1.1 当前迭代轮开发内容
+
+- 盘点渲染核心 UI 域现状（控件树 / 交互 / 事件 / 绘制 / 文本 / 用例基线）；
+- 划定 UI 深研六类缺口与阶段划分；
+- 记录基线：`User_Interface_Test` 7 例、`Ui_Local_Bus_Test` 11 例、`Ui_Event_Bridge_Test` 11 例，合计 29 / 29。
+
+### 1.2 当前源码实现
+
+| 关注点 | 实现位置 | 现状要点 |
+| --- | --- | --- |
+| 控件树 | `src/render/UI/用户界面.h/.cpp`（`Ui_Context`） | 七种节点类型；节点持绝对像素 `Ui_Rect`；创建顺序即绘制顺序，命中按逆序 |
+| 交互 | `src/render/UI/core/交互.cpp`、`用户界面.cpp` | 悬停 / 按下 / 点击 / 焦点 / Tab 导航 / 文本框编辑 / 滑动条拖拽 |
+| 域内事件 | `src/render/UI/common/UI事件协议.h`、`core/UI本地总线.h/.cpp` | `category = "UI"`，事件不入全局总线；网关来源标记防回环 |
+| 系统事件桥 | `src/render/UI/UI事件桥.h`、`core/UI事件桥.cpp` | 出入站 `Input/Raw`、`Input/MouseFocus`、`Input/ModalPush/Pop`、`Input/TextSession`；订阅 `FocusChanged` / `TextMode` / `Command` / `Text` |
+| GPU 绘制 | `src/render/UI/UI渲染器.h`、`core/UI渲染器.cpp` | 每帧重建动态顶点 / 索引；纯色与文字两管线；`Draw_Record.clip` 单层裁剪 |
+| 文本 | `UI渲染器::text_append`、`src/render/Text/*` | 单行、左对齐或按区域居中；无换行 / 省略 / 字号分级 |
+| 像素用例 | `Application/Test/tests/Renderer/src/用户界面闭环测试.cpp` | 7 例：绘制、悬停点击、文本框、复选框、滑动条、Tab、标签裁剪 |
+
+### 1.3 预计修改方式
+
+- **布局**：在 `Ui_Node` 之外新增布局描述（锚点 / 边距 / 百分比），由 `Ui_Context` 在根尺寸变化时统一重算 `rect`；
+  旧路径（直接 `rect_set`）保留。
+- **样式**：新增主题 / 样式表结构，节点持样式键与状态位；`Ui_Renderer` 绘制时按状态解析颜色与透明度。
+- **裁剪滚动**：`Ui_Renderer` 的 `Draw_Record.clip` 扩展为裁剪栈（逐节点继承并取交）；
+  新增滚动容器节点类型与滚动偏移，滚动条复用现有 Slider 交互逻辑。
+- **图片 / 文本**：`Ui_Renderer` 增纹理四边形绘制记录；文本增加多行布局纯数据函数与字号参数。
+- **性能**：为节点增加布局脏标记与几何缓存，`Ui_Renderer` 仅在脏时重建对应批次。
+
+## §2 第 876 轮 · UI 锚点布局
+
+### 2.1 当前迭代轮开发内容
+
+- 新增布局描述 `Ui_Anchor` / `Ui_Layout` 与纯函数 `ui_layout_rect_resolve`；
+- `Ui_Context` 增加 `layout_set / layout_get`，`frame_begin` 在根矩形更新后调用 `layout_apply`；
+- `rect_set` 显式矩形优先，自动取消布局。
+
+### 2.2 当前源码实现
+
+- `用户界面.h`：`Ui_Node` 原只有绝对 `Ui_Rect`；本处新增 `Ui_Layout layout` 字段。
+- `core/控件树.cpp`：矩形存取集中在 `rect_set / rect_get`；新增布局存取与即时求值。
+- `core/交互.cpp::frame_begin`：根节点按 `input.window_width / height` 铺满，随后执行布局重算。
+- `core/布局.cpp`（新增）：九宫格解析 ＋ 按创建顺序的层级传播。
+
+### 2.3 预计修改方式
+
+- 后续排列容器在 `layout_apply` 中追加第二遍（容器内子节点顺序排布）；
+- 布局脏标记在 `layout_set` / `rect_set` / 根尺寸变化时置位，避免重复重算。
+
+## §3 第 877 轮 · 百分比与尺寸约束
+
+### 3.1 当前迭代轮开发内容
+
+- `Ui_Layout` 增 `width_percent / height_percent / min_width / min_height / max_width / max_height`；
+- 解析顺序：像素尺寸 → 百分比 → 最小夹紧 → 最大夹紧；
+- 锚点基准位置使用夹紧后的最终尺寸。
+
+### 3.2 当前源码实现
+
+- `core/布局.cpp::ui_layout_rect_resolve`：原先只读取 `width / height`，本处扩展尺寸求解链。
+- 百分比取值上限 1；负值或零视为未设置。
+
+### 3.3 预计修改方式
+
+- 878 横纵排列复用同一尺寸求解结果，仅覆盖子节点位置；
+- 后续 DPI 缩放可在根矩形换算阶段统一乘缩放因子，布局公式不变。
+
+## §4 第 878 轮 · 横纵排列容器
+
+### 4.1 当前迭代轮开发内容
+
+- 新增 `Ui_Flow{None, Horizontal, Vertical}`；
+- `Ui_Node` 增 `flow / flow_gap / flow_padding`，`Ui_Context` 增 `flow_set / flow_get`；
+- `frame_begin` 在锚点布局之后执行 `flow_apply`。
+
+### 4.2 当前源码实现
+
+- `core/布局.cpp`：`layout_apply` 按创建顺序重算锚点布局；新增 `flow_apply` 按容器排布直接子节点；
+- `core/控件树.cpp`：布局存取与排列存取并列，均做句柄校验。
+
+### 4.3 预计修改方式
+
+- 子节点尺寸仍由各自 `Ui_Layout` / 矩形决定，排列只覆盖位置；
+- 后续可增加交叉轴对齐与换行（Wrap），复用当前游标推进逻辑。
+
+## §5 第 879 轮 · 布局与交互同步
+
+### 5.1 当前迭代轮开发内容
+
+- 验证命中测试在布局重算后立即使用新矩形；
+- 新增合成鼠标事件的闭环用例（移动 / 按下 / 抬起）。
+
+### 5.2 当前源码实现
+
+- `core/交互.cpp::frame_begin`：根矩形 → `layout_apply` → `flow_apply` → 命中 / 悬停 / 点击；
+- `hit_test` 只读 `Ui_Node.rect`，因此布局结果天然参与命中。
+
+### 5.3 预计修改方式
+
+- 后续布局动画（过渡）若引入「目标矩形与当前矩形分离」，命中应使用当前矩形；
+- 布局脏标记可减少每帧重复重算。
+
+## §6 第 880 轮 · 布局脏标记
+
+### 6.1 当前迭代轮开发内容
+
+- `Ui_Context` 增 `layout_dirty / layout_apply_count_value / layout_node_count / layout_root_width/height`；
+- `frame_begin` 只在根尺寸、节点集合或布局设置变化时执行重算；
+- 观测入口 `layout_apply_count()`。
+
+### 6.2 当前源码实现
+
+- `core/交互.cpp::frame_begin`：比对根尺寸与节点数，脏时 `layout_apply + flow_apply`；
+- `core/控件树.cpp`：`rect_set / layout_set / flow_set / visible_set / flow_align_set` 置脏。
+
+### 6.3 预计修改方式
+
+- 后续样式 / 裁剪阶段可复用同一脏标记模式（几何缓存按节点记录）。
+
+## §7 第 881 轮 · 排列交叉轴对齐
+
+### 7.1 当前迭代轮开发内容
+
+- 新增 `Ui_Align{Start, Center, End, Stretch}` 与 `Ui_Node.flow_align`；
+- `flow_apply` 在交叉轴计算偏移或拉伸。
+
+### 7.2 当前源码实现
+
+- `core/布局.cpp`：内容区尺寸 = 容器矩形 − 2×内边距；`Stretch` 改写子节点交叉轴尺寸；
+- 锚点布局仍决定子节点初始尺寸，排列只覆盖位置 / 拉伸。
+
+### 7.3 预计修改方式
+
+- 后续可加 Wrap 换行：游标超过内容区时换行并更新行高。
+
+## §8 第 882 轮 · 布局阶段收口
+
+- 布局阶段能力：锚点 / 百分比 / 最小最大 / 横纵排列 / 交叉轴对齐 / 脏标记；
+- 基线：64 节点 60 帧 5.90 ms/帧（含绘制，Debug），稳定帧布局重算 0 次；
+- 下一阶段转入样式（主题色板 / 状态色 / 透明度 / 圆角）。
