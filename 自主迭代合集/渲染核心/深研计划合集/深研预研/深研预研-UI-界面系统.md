@@ -209,3 +209,24 @@
 - 父为 0（根节点）或父下标越界时继承窗口，保证独立子树行为不变；
 - 不可见节点仍向下传播裁剪（其子节点绘制不应因父不可见而失去祖先约束）；
 - 889 滚动容器复用本机制：容器开启 `clip_children`，内容偏移通过子节点矩形平移实现。
+
+## §15 第 889 轮 · 滚动容器内容偏移
+
+### 15.1 当前迭代轮开发内容
+
+- `Ui_Node` 增 `scroll_x / scroll_y`（内容偏移，>=0）与 `rect_base`（偏移前基准矩形）；
+- `Ui_Context` 增 `scroll_set / scroll_get`，私有 `scroll_apply`；
+- 交互串接：帧首还原基准矩形 → 锚点布局 → 排列 → 滚动平移。
+
+### 15.2 当前源码实现
+
+- `core/布局.cpp::layout_apply / flow_apply` 直接写 `node.rect`，此前无「偏移前坐标」概念；
+- `core/交互.cpp::frame_begin` 仅在脏时布局，随后即做命中；
+- `hit_test` 与 `Ui_Renderer::draw` 都只读 `node.rect`，因此平移 `rect` 可同时带动命中与绘制。
+
+### 15.3 预计修改方式
+
+- `rect_base` 在创建 / `rect_set` / 布局 / 排列处写入，滚动只读不写，保证幂等；
+- `scroll_apply` 采用「父先于子」的累计偏移数组，嵌套滚动自然叠加；
+- 布局脏时先把 `rect` 还原为 `rect_base`，防止在偏移坐标上二次布局漂移；
+- 890 滚动条复用 Slider 交互，读写 `scroll_set / scroll_get`，无需新增绘制通路。
