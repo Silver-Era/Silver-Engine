@@ -252,3 +252,24 @@
 - 偏移写回后若变化，重跑 `scroll_apply` 使当帧绘制与矩形查询即时生效；
 - 最大偏移以目标 `rect_base` 视口尺寸计算，避免滚动后的 `rect` 影响换算；
 - 891 滚轮输入在 `frame_begin` 内直接调用 `scroll_set`，可复用同一重绘链路。
+
+## §17 第 891 轮 · 滚轮输入接入
+
+### 17.1 当前迭代轮开发内容
+
+- `core/交互.cpp::frame_begin` 增滚轮分支：自指针命中控件沿父链上溯，
+  命中首个 `clip_children` 节点即滚动其内容；
+- 步长 24 像素 / 刻度，越界下界夹紧 0；当帧偏移变化补跑 `scroll_apply`。
+
+### 17.2 当前源码实现
+
+- `Input_Frame.pointer` 已含 `wheel_x / wheel_y / wheel_up_ticks / wheel_down_ticks`，由 `SDL事件适配` 逐帧累积并清零；
+- 悬停对象 `hovered` 在本轮交互开头已算出，可作为滚轮命中起点；
+- 帧末已有 `scroll_bar_sync` 后的 `scroll_apply` 补跑通道。
+
+### 17.3 预计修改方式
+
+- 不改 EngineSystem `Input/*` 协议，直接消费渲染层输入快照；
+- 滚动容器判定复用 `clip_children`，避免新增节点类型；
+- 内容上限（避免过度滚动）留待 892 阶段收口统一评估；
+- 892 收口复跑 UI 全套并整理 D 阶段能力清单。
