@@ -76,6 +76,7 @@
 | 928 | 控件主题角色收口 | 已完成（Renderer `a5bb3d0` / Test `23bd499`；样式 12 / 其余 108，合计 120 / 120；Debug ＋ Release；锚点未变） |
 | 929 | 控件查询接口 | 已完成（Renderer `c4ec013` / Test `4f5d6b0`；查询 3 / 其余 120，合计 123 / 123；Debug ＋ Release） |
 | 930 | 文本框文本设置与光标钳制 | 已完成（Renderer `1eaff79` / Test `87edbfa`；文本框 2 / 其余 123，合计 125 / 125；Debug ＋ Release；首版失败已修正） |
+| 931 | 退格与删除编辑 | 已完成（Renderer `7d04ce0` / Test `83e5d88`；文本框 4 / 其余 123，合计 127 / 127；Debug ＋ Release） |
 
 ## 说明
 
