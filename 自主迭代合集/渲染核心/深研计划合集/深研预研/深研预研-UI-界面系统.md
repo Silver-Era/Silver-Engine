@@ -462,3 +462,24 @@
 - `scroll_linked = scroll_target != 0`，`vertical = scroll_linked ? scroll_vertical : vertical`；
 - `reversed = vertical && !scroll_linked`；填充 y 取 `rect.y + (reversed ? h - fill_h : 0)`，滑块 y 取 `rect.y + h * (reversed ? 1 - value : value) - 5`；
 - 926 起转向 Radio / Switch 控件，本字段不再扩展。
+
+## §29 第 926 轮 · 单选按钮控件
+
+### 29.1 当前迭代轮开发内容
+
+- `Ui_Node_Type::Radio`、`Ui_Node.radio_group`、`radio_create`、`radio_group_set/get`；
+- 交互新增 `radio_select`：选中自身并取消同组其余项（每项各自触发 `on_toggle` 与 `ui_event::toggle`）；
+- 鼠标抬起、键盘 Enter / 空格、语义命令三条激活路径统一走 `radio_select`；
+- 绘制：圆形环（`background_append` 全圆 + 1.5 px 描边）+ 选中中心圆点（强调色）+ 右侧标签。
+
+### 29.2 当前源码实现
+
+- 复选框在三条激活路径各自内联切换逻辑；单选框需要组内联动，故抽为成员函数；
+- 绘制已有 `rounded_quad_append`（全圆）与 `background_append`（描边 + 填充），可直接复用；
+- 组键语义：`radio_group != 0` 时按其互斥，否则同父节点为组。
+
+### 29.3 预计修改方式
+
+- `radio_select` 先收集同组待取消句柄再回调，避免回调销毁控件导致遍历失效；取消阶段逐项 `node_find` 重新校验；
+- 已选中项再次激活返回假且不发事件（单选不支持点击取消）；
+- 927 新增 Switch 控件，复用复选框的 `checked` 与回调通道。
