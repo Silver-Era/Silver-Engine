@@ -70,6 +70,7 @@
 | 922 | 进度条主题角色 | 已完成（Renderer `0ad61ae` / Test `5f017e4`；进度条 7 / 其余 103，合计 110 / 110；Debug ＋ Release） |
 | 923 | 进度条纵向方向 | 已完成（Renderer `76fffd1` / Test `33563e1`；进度条 8 / 其余 104，合计 112 / 112；Debug ＋ Release） |
 | 924 | 滑动条步进 | 已完成（Renderer `4e8bd86` / Test `de3c3cd`；114 / 114；Debug ＋ Release） |
+| 925 | 滑动条垂直方向 | 已完成（Renderer `dfbd2cf` / Test `8cd3100`；滑动条 3 / 其余 112，合计 115 / 115；Debug ＋ Release） |
 
 ## 说明
 

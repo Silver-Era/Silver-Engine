@@ -442,3 +442,23 @@
 - 量化公式 `floor(ratio / step + 0.5) * step`，再钳到 0..1，保证 0 / 1 端点可达；
 - 量化在比较「值是否变化」之前完成，避免回调收到未量化值；
 - 925 在 `slider_value_apply` 与绘制分支中接入 `vertical`（普通滑动条），滚动条路径保持原优先级。
+
+## §28 第 925 轮 · 滑动条垂直方向
+
+### 28.1 当前迭代轮开发内容
+
+- `Ui_Context` 增 `slider_vertical_set / slider_vertical_get`（与进度条共用 `Ui_Node.vertical`）；
+- `slider_value_apply` 方向判定改为「滚动条看 `scroll_vertical`，普通滑动条看 `vertical`」；
+- 普通纵向滑动条自下而上取值（`ratio = 1 - ratio`），滚动条保持自上而下；
+- 绘制侧纵向填充与滑块位置按 `reversed` 分支：普通纵向填充贴底、滑块按 `1 - value` 布局。
+
+### 28.2 当前源码实现
+
+- 交互与绘制均以 `scroll_target != 0 && scroll_vertical` 作为唯一纵向条件，普通滑动条恒横向；
+- 绘制纵向轨道 / 填充 / 滑块几何已存在，仅需接入新判定与反转。
+
+### 28.3 预计修改方式
+
+- `scroll_linked = scroll_target != 0`，`vertical = scroll_linked ? scroll_vertical : vertical`；
+- `reversed = vertical && !scroll_linked`；填充 y 取 `rect.y + (reversed ? h - fill_h : 0)`，滑块 y 取 `rect.y + h * (reversed ? 1 - value : value) - 5`；
+- 926 起转向 Radio / Switch 控件，本字段不再扩展。
