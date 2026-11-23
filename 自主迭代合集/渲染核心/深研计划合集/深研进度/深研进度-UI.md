@@ -75,6 +75,7 @@
 | 927 | 开关控件 | 已完成（Renderer `a0a5ab6` / Test `01ae7ae`；开关 2 / 其余 117，合计 119 / 119；Debug ＋ Release） |
 | 928 | 控件主题角色收口 | 已完成（Renderer `a5bb3d0` / Test `23bd499`；样式 12 / 其余 108，合计 120 / 120；Debug ＋ Release；锚点未变） |
 | 929 | 控件查询接口 | 已完成（Renderer `c4ec013` / Test `4f5d6b0`；查询 3 / 其余 120，合计 123 / 123；Debug ＋ Release） |
+| 930 | 文本框文本设置与光标钳制 | 已完成（Renderer `1eaff79` / Test `87edbfa`；文本框 2 / 其余 123，合计 125 / 125；Debug ＋ Release；首版失败已修正） |
 
 ## 说明
 
