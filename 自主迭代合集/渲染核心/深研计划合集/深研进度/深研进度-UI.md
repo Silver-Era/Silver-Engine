@@ -74,6 +74,7 @@
 | 926 | 单选按钮控件 | 已完成（Renderer `2fedb44` / Test `6ec7c66`；单选 2 / 其余 115，合计 117 / 117；Debug ＋ Release） |
 | 927 | 开关控件 | 已完成（Renderer `a0a5ab6` / Test `01ae7ae`；开关 2 / 其余 117，合计 119 / 119；Debug ＋ Release） |
 | 928 | 控件主题角色收口 | 已完成（Renderer `a5bb3d0` / Test `23bd499`；样式 12 / 其余 108，合计 120 / 120；Debug ＋ Release；锚点未变） |
+| 929 | 控件查询接口 | 已完成（Renderer `c4ec013` / Test `4f5d6b0`；查询 3 / 其余 120，合计 123 / 123；Debug ＋ Release） |
 
 ## 说明
 
