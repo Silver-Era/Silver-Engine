@@ -72,6 +72,7 @@
 | 924 | 滑动条步进 | 已完成（Renderer `4e8bd86` / Test `de3c3cd`；114 / 114；Debug ＋ Release） |
 | 925 | 滑动条垂直方向 | 已完成（Renderer `dfbd2cf` / Test `8cd3100`；滑动条 3 / 其余 112，合计 115 / 115；Debug ＋ Release） |
 | 926 | 单选按钮控件 | 已完成（Renderer `2fedb44` / Test `6ec7c66`；单选 2 / 其余 115，合计 117 / 117；Debug ＋ Release） |
+| 927 | 开关控件 | 已完成（Renderer `a0a5ab6` / Test `01ae7ae`；开关 2 / 其余 117，合计 119 / 119；Debug ＋ Release） |
 
 ## 说明
 
