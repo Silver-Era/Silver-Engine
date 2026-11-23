@@ -79,6 +79,7 @@
 | 931 | 退格与删除编辑 | 已完成（Renderer `7d04ce0` / Test `83e5d88`；文本框 4 / 其余 123，合计 127 / 127；Debug ＋ Release） |
 | 932 | 光标移动与 Home / End | 已完成（Renderer `4d7fad7` / Test `117071a`；文本框 6 / 其余 123，合计 129 / 129；Debug ＋ Release） |
 | 933 | 文本选中区间模型 | 已完成（Renderer `b54c00d` / Test `d7fd462`；文本框 7 / 其余 123，合计 130 / 130；Debug ＋ Release） |
+| 934 | 选中高亮绘制 | 已完成（Renderer `a9a0af7` / Test `4a1f67c`；文本框 8 / 其余 123，合计 131 / 131；Debug ＋ Release；锚点未变） |
 
 ## 说明
 
