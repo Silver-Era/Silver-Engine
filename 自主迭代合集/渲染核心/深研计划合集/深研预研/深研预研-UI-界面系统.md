@@ -378,3 +378,28 @@
 - Debug 与 Release 均 84 / 84；性能基线布局 5.88、滚动 5.93、内容 6.04 ms/帧；
 - 项目导航新建版次 `通用引擎化_3fc71fc+c59fd1f`，`Renderer/界面控件树.md` 增补第八节；
 - 未建模项：图片九宫格、富文本行内样式、滚动内容上限、顶点 / 批次缓存。
+
+## §25 第 899–915 轮 · 性能与图片阶段
+
+### 25.1 当前迭代轮开发内容
+
+- 899–901：绘制统计、稳定帧几何缓存、帧槽上传跳过；
+- 902–903：文本几何缓存、文本块布局缓存；
+- 904：圆角几何去分配；
+- 905、911：文本 / 九宫格性能基线；
+- 906–907、909–910：图片九宫格、像素边距、绘制合批、面板纹理；
+- 912–915：缓存容量可配、分类统计、滚动条归零、进度条控件。
+
+### 25.2 当前源码实现
+
+- `src/render/UI/UI渲染器.h/.cpp`：`Ui_Render_Stats`（11 字段）、四层缓存（稳定帧指纹 / 块布局 / 文本几何 / 帧槽上传）、
+  圆角采样表、`quad_textured_append_uv` / `quad_textured_uv_emit` / `image_slice_append`、Progress 绘制分支；
+- `src/render/UI/用户界面.h`、`core/控件树.cpp`：`Ui_Node` 切分字段、`image_slice_set/get`、`image_slice_pixels_set`、
+  `panel_texture_set/get`、`progress_create`、`Ui_Node_Type::Progress`；
+- `core/交互.cpp`：`scroll_bar_sync` 内容不足归零；
+- `src/render/Renderer/渲染界面.h`、`core/渲染器_界面.cpp`：`ui_text_cache_limits_set` 门面。
+
+### 25.3 预计修改方式
+
+- 916：补录本阶段预研 / 规划；917：折行空格优先；918：进度条主题角色与像素断言；
+- 919：基线守卫收紧；920：阶段 G 收口（UI 全套回归、导航增量）。
