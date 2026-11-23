@@ -423,3 +423,22 @@
 - 前景矩形改为三元表达式按 `node->vertical` 取纵向（`y + h*(1-ratio)`、高 `h*ratio`）或横向；
 - 方向接口与 `text_halign_set/get` 同构：未知句柄设置返回假、读取返回默认横向；
 - 924 起在同字段上扩展滑动条步进与垂直方向，避免再引入并列方向字段。
+
+## §27 第 924 轮 · 滑动条步进
+
+### 27.1 当前迭代轮开发内容
+
+- `Ui_Node` 增 `value_step`（第九百二十四轮，>0 为档距，0 为连续）；
+- `Ui_Context` 增 `slider_step_set / slider_step_get`（负值按 0）；
+- `交互.cpp` 的 `slider_value_apply` 在钳位后按步进量化，量化值走既有事件与回调通道。
+
+### 27.2 当前源码实现
+
+- `slider_value_apply` 按 `scroll_target != 0 && scroll_vertical` 决定轴向，归一化后直接钳到 0..1；
+- 值变化即发布 `ui_event::value` 并调用 `on_value`，`value_set` 为程序侧入口不做量化。
+
+### 27.3 预计修改方式
+
+- 量化公式 `floor(ratio / step + 0.5) * step`，再钳到 0..1，保证 0 / 1 端点可达；
+- 量化在比较「值是否变化」之前完成，避免回调收到未量化值；
+- 925 在 `slider_value_apply` 与绘制分支中接入 `vertical`（普通滑动条），滚动条路径保持原优先级。
