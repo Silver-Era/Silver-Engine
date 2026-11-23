@@ -502,3 +502,22 @@
 - 三处条件改为 `type == Checkbox || type == Switch`，不改切换逻辑本身；
 - 绘制新增 Switch 分支两条圆角矩形记录（轨道 + 滑块），修正稳定帧指纹由 `type / checked` 自然覆盖；
 - 928 统一 Checkbox / Slider / Radio / Switch 的默认主题角色与禁用态色板。
+
+## §31 第 928 轮 · 控件主题角色收口
+
+### 31.1 当前迭代轮开发内容
+
+- 主题映射调整：`Ui_Role::Checkbox` / `Slider` 常态改为 `theme.text_box`（控件底面），选中 / 滑块前景仍用强调色；
+- `checkbox_create` 默认角色 `Checkbox`、`slider_create` 默认角色 `Slider`；
+- 禁用态继续统一走 `ui_theme_color(..., Disabled)`；显式 `role_set(Custom)` 仍回退节点颜色。
+
+### 31.2 当前源码实现
+
+- 883 起 Checkbox / Slider 映射到 `theme.accent`，但这两个角色代表控件底面而非前景，默认角色因此一直保持 Custom；
+- 复选框绘制已区分「方框底色」与「选中内块（强调色）」；滑动条绘制已区分「轨道底色」与「已选填充（强调色）」，具备接管主题底色的条件。
+
+### 31.3 预计修改方式
+
+- 仅改 `样式.cpp` 两行映射与两个创建函数的默认角色，不改绘制分支；
+- 既有样式用例的常态色期望同步改为 `theme.text_box`，新增「控件默认角色与主题跟随」像素用例（改主题红 → 底面变红；回退 Custom → 变暗）；
+- 929 转向控件查询接口。
