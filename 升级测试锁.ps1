@@ -18,7 +18,7 @@
 # =============================================================================
 
 param(
-    [string]$ProjectRoot = "D:\代码仓库\白银纪元",
+    [string]$ProjectRoot = "D:\代码仓库\SilverEngine",
     [switch]$DryRun
 )
 

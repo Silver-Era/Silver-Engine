@@ -17,7 +17,7 @@
 # =============================================================================
 
 param(
-    [string]$ProjectRoot = "D:\代码仓库\白银纪元",
+    [string]$ProjectRoot = "D:\代码仓库\SilverEngine",
     [ValidateSet("Debug", "Release")]
     [string[]]$Configs = @("Debug", "Release"),
     [switch]$SkipTest
@@ -50,16 +50,16 @@ $layers = @(
     @{ Name = "EngineFoundation"; Dir = Join-Path $ProjectRoot "Engine\EngineFoundation" },
     @{ Name = "EngineSystem";     Dir = Join-Path $ProjectRoot "Engine\EngineSystem" },
     @{ Name = "EngineRenderer";   Dir = Join-Path $ProjectRoot "Engine\EngineRenderer" },
-    @{ Name = "TestFoundation";   Dir = Join-Path $ProjectRoot "Application\Test\tests\Foundation" },
-    @{ Name = "TestSystem";       Dir = Join-Path $ProjectRoot "Application\Test\tests\System" },
-    @{ Name = "TestRenderer";     Dir = Join-Path $ProjectRoot "Application\Test\tests\Renderer" },
-    @{ Name = "Test";             Dir = Join-Path $ProjectRoot "Application\Test" }
+    @{ Name = "TestFoundation";   Dir = Join-Path $ProjectRoot "Test\tests\Foundation" },
+    @{ Name = "TestSystem";       Dir = Join-Path $ProjectRoot "Test\tests\System" },
+    @{ Name = "TestRenderer";     Dir = Join-Path $ProjectRoot "Test\tests\Renderer" },
+    @{ Name = "Test";             Dir = Join-Path $ProjectRoot "Test" }
 )
 
 foreach ($cfg in $Configs) {
     foreach ($layer in $layers) {
-        # 跳过 Test 层（按需）
-        if ($SkipTest -and $layer.Name -eq "Test") {
+        # 跳过测试层与三个测试子工程（用例修复期间使用）
+        if ($SkipTest -and $layer.Name -like "Test*") {
             continue
         }
 
