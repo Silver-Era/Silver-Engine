@@ -15,7 +15,7 @@
 #           引擎头   Engine/EngineFoundation/...、Engine/EngineSystem/...
 #           编译包含根 = [下层头快照根, ..., 项目根]（快照在前，见第 1.5 节，次序不可颠倒）
 # 层间契约：
-#     cmake/接入下层.cmake    通用接入函数 byjy_jieru_xiaceng()，逐字节与其他四层相同
+#     EngineFoundation/cmake/接入下层.cmake  共享的接入 / 版本解析函数（单一副本）
 #     cmake/对外接口.cmake    本层对外自描述（前缀 BYJY_RENDERER，已并入 EngineSystem 对外面）
 #     cmake/VulkanSDK探测.cmake  Vulkan SDK 定位（与对外接口共用同一口径）
 # 说明：
@@ -110,141 +110,28 @@ include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/VulkanSDK探测.cmake")
 # =============================================================================
 # 本层只消费下层「已经构建好的」静态库：下层源码不进入本次构建，也没有源码回退路径。
 #
-# 为什么只接 EngineFoundation 与 EngineSystem 两层、不接 Engine 聚合面（Game / Test 接的是聚合面）：
+# 为什么只接 EngineFoundation 与 EngineSystem 两层、不接 Engine 聚合面：
 #   渲染层需要的下层能力只有两类 —— EngineFoundation 的通用基础件，以及 EngineSystem 的
 #   场景中立数据（关卡数据 / 场景清单 / 相机光照雾纯数据类型与文本解析）。
-#   接聚合面等于把「谁都不需要的东西」也挂成硬依赖，放大耦合。此处按层取最窄依赖。
+#   接聚合面等于把「谁都不需要的东西」也挂成硬依赖，放大耦合。
 #
-# 版本解析（cmake/版本工具.cmake，两层同口径）：
-#   ① 覆盖变量 BYJY_ENGINE_<层>_LIB_PATH 非空 → 用它（手工接另一棵树的库）
-#   ② 否则读 Engine/版本锁.cmake：
-#        锁空   → 跟随最新：<层>/out/build/x64-<当前配置>
-#        锁非空 → 锁定版本：Engine/版本缓存/<层>/x64-<配置>/<版本哈希>
-#   ③ 锁指定但缓存缺失 → FATAL_ERROR
-#
-# 说明：原先「下层依赖/ 冻结副本」的机制已由版本锁取代 ——
-#   锁空即跟随最新（等价于不冻结），锁非空即停在旧版（等价于冻结，但按版本寻址、
-#   可多版本并存，且头与库天然同版次，不会出现「冻结快照缺锚点」的校验空洞）。
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/接入下层.cmake")
-include("${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/版本工具.cmake")
+# 解析与接入统一由共享函数完成（版本锁 / 分配置库位置 / 头快照根 / 版次锚点）：
+#   锁空   → 跟随最新：<层>/out/build/x64-<当前配置>
+#   锁非空 → 锁定版本：Engine/版本缓存/<层>/x64-<配置>/<版本哈希>
+#   手工覆盖 BYJY_ENGINE_<层>_LIB_PATH 非空 → 直接用它（两配置共用）。
+include("${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/接入下层.cmake")
 
 set(BYJY_ENGINE_FOUNDATION_LIB_PATH "" CACHE FILEPATH
     "EngineFoundation 静态库路径；留空则按版本锁解析（锁空 = 跟随最新构建树）")
 set(BYJY_ENGINE_SYSTEM_LIB_PATH "" CACHE FILEPATH
     "EngineSystem 静态库路径；留空则按版本锁解析（锁空 = 跟随最新构建树）")
 
-# 双配置解析（两层）：Debug / Release 各算一份。多配置生成器（VS）下由
-# IMPORTED_LOCATION_<CONFIG> 与 $<CONFIG> 包含根分别选取；单配置生成器（Ninja）只用当前配置那份。
-if("${BYJY_ENGINE_FOUNDATION_LIB_PATH}" STREQUAL "")
-    byjy_banben_jiexi_shuang(EngineFoundation engine_foundation
-        "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation"
-        BYJY_ENGINE_FOUNDATION_LIB BYJY_ENGINE_FOUNDATION_SNAPSHOT BYJY_ENGINE_FOUNDATION_VERSION)
-    if("${CMAKE_BUILD_TYPE}" STREQUAL "Release"
-       OR "${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo"
-       OR "${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
-        set(BYJY_ENGINE_FOUNDATION_LIB_PATH "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-    else()
-        set(BYJY_ENGINE_FOUNDATION_LIB_PATH "${BYJY_ENGINE_FOUNDATION_LIB_Debug}")
-    endif()
-else()
-    set(BYJY_ENGINE_FOUNDATION_LIB_Debug "${BYJY_ENGINE_FOUNDATION_LIB_PATH}")
-    set(BYJY_ENGINE_FOUNDATION_LIB_Release "${BYJY_ENGINE_FOUNDATION_LIB_PATH}")
-endif()
-
-if("${BYJY_ENGINE_SYSTEM_LIB_PATH}" STREQUAL "")
-    byjy_banben_jiexi_shuang(EngineSystem engine_system
-        "${BYJY_PROJECT_ROOT}/Engine/EngineSystem"
-        BYJY_ENGINE_SYSTEM_LIB BYJY_ENGINE_SYSTEM_SNAPSHOT BYJY_ENGINE_SYSTEM_VERSION)
-    if("${CMAKE_BUILD_TYPE}" STREQUAL "Release"
-       OR "${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo"
-       OR "${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
-        set(BYJY_ENGINE_SYSTEM_LIB_PATH "${BYJY_ENGINE_SYSTEM_LIB_Release}")
-    else()
-        set(BYJY_ENGINE_SYSTEM_LIB_PATH "${BYJY_ENGINE_SYSTEM_LIB_Debug}")
-    endif()
-else()
-    set(BYJY_ENGINE_SYSTEM_LIB_Debug "${BYJY_ENGINE_SYSTEM_LIB_PATH}")
-    set(BYJY_ENGINE_SYSTEM_LIB_Release "${BYJY_ENGINE_SYSTEM_LIB_PATH}")
-endif()
-
-# 给导入函数提供分配置库路径：锚点头按 $<CONFIG> 分别注入，必须先于导入设置。
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_DEBUG   "${BYJY_ENGINE_FOUNDATION_LIB_Debug}")
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_RELEASE "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-set(BYJY_ENGINE_SYSTEM_LIB_PATH_DEBUG   "${BYJY_ENGINE_SYSTEM_LIB_Debug}")
-set(BYJY_ENGINE_SYSTEM_LIB_PATH_RELEASE "${BYJY_ENGINE_SYSTEM_LIB_Release}")
-# 分配置头快照根：VS 构建树的布局与 Ninja 不同，锚点不能靠库路径反推
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_INCLUDE_DEBUG   "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug}")
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_INCLUDE_RELEASE "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release}")
-set(BYJY_ENGINE_SYSTEM_LIB_PATH_INCLUDE_DEBUG   "${BYJY_ENGINE_SYSTEM_SNAPSHOT_Debug}")
-set(BYJY_ENGINE_SYSTEM_LIB_PATH_INCLUDE_RELEASE "${BYJY_ENGINE_SYSTEM_SNAPSHOT_Release}")
-
-byjy_jieru_xiaceng(
-    "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/对外接口.cmake"
-    "BYJY_ENGINE_FOUNDATION"
-    "BYJY_ENGINE_FOUNDATION_LIB_PATH"
-)
-
-# 多配置：逐配置设置导入库位置（单配置生成器忽略这些属性）
-foreach(_byjy_cfg IN ITEMS DEBUG RELEASE)
-    set(_byjy_cfg_lib "${BYJY_ENGINE_FOUNDATION_LIB_${_byjy_cfg}}")
-    if(NOT "${_byjy_cfg_lib}" STREQUAL "" AND EXISTS "${_byjy_cfg_lib}")
-        set_target_properties(EngineFoundation PROPERTIES
-            IMPORTED_LOCATION_${_byjy_cfg} "${_byjy_cfg_lib}")
-    endif()
-endforeach()
-if(EXISTS "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-    set_target_properties(EngineFoundation PROPERTIES
-        IMPORTED_LOCATION_RELWITHDEBINFO "${BYJY_ENGINE_FOUNDATION_LIB_Release}"
-        IMPORTED_LOCATION_MINSIZEREL "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-endif()
-
-# 手工覆盖 / 仅解析出单配置时：快照根由导入目标反推，并补齐成双配置同一份
-if(NOT DEFINED BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug OR "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug}" STREQUAL "")
-    byjy_tou_kuaizhao_gen(BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug EngineFoundation)
-endif()
-if(NOT DEFINED BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release OR "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release}" STREQUAL "")
-    set(BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug}")
-endif()
-set(BYJY_ENGINE_FOUNDATION_SNAPSHOT
-    "$<IF:$<CONFIG:Debug>,${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug},${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release}>")
-
-# =============================================================================
-# 1.4 解析 EngineSystem
-# =============================================================================
-# 场景装配 / 粒子宿主 / 资产缓存归本层后，依赖方向为
-#   EngineFoundation → EngineSystem → EngineRenderer → 应用层
-# 系统层只产出中立数据契约（关卡数据 / 场景清单 / 相机光照雾纯数据类型与文本解析），
-# 本层据此创建资源并绘制；系统层不引用本层任何头或符号。
-#
-byjy_jieru_xiaceng(
-    "${BYJY_PROJECT_ROOT}/Engine/EngineSystem/cmake/对外接口.cmake"
-    "BYJY_ENGINE_SYSTEM"
-    "BYJY_ENGINE_SYSTEM_LIB_PATH"
-)
-
-# 多配置：逐配置设置导入库位置（单配置生成器忽略这些属性）
-foreach(_byjy_cfg IN ITEMS DEBUG RELEASE)
-    set(_byjy_cfg_lib "${BYJY_ENGINE_SYSTEM_LIB_${_byjy_cfg}}")
-    if(NOT "${_byjy_cfg_lib}" STREQUAL "" AND EXISTS "${_byjy_cfg_lib}")
-        set_target_properties(EngineSystem PROPERTIES
-            IMPORTED_LOCATION_${_byjy_cfg} "${_byjy_cfg_lib}")
-    endif()
-endforeach()
-if(EXISTS "${BYJY_ENGINE_SYSTEM_LIB_Release}")
-    set_target_properties(EngineSystem PROPERTIES
-        IMPORTED_LOCATION_RELWITHDEBINFO "${BYJY_ENGINE_SYSTEM_LIB_Release}"
-        IMPORTED_LOCATION_MINSIZEREL "${BYJY_ENGINE_SYSTEM_LIB_Release}")
-endif()
-
-# 手工覆盖 / 仅解析出单配置时：快照根由导入目标反推，并补齐成双配置同一份
-if(NOT DEFINED BYJY_ENGINE_SYSTEM_SNAPSHOT_Debug OR "${BYJY_ENGINE_SYSTEM_SNAPSHOT_Debug}" STREQUAL "")
-    byjy_tou_kuaizhao_gen(BYJY_ENGINE_SYSTEM_SNAPSHOT_Debug EngineSystem)
-endif()
-if(NOT DEFINED BYJY_ENGINE_SYSTEM_SNAPSHOT_Release OR "${BYJY_ENGINE_SYSTEM_SNAPSHOT_Release}" STREQUAL "")
-    set(BYJY_ENGINE_SYSTEM_SNAPSHOT_Release "${BYJY_ENGINE_SYSTEM_SNAPSHOT_Debug}")
-endif()
-set(BYJY_ENGINE_SYSTEM_SNAPSHOT
-    "$<IF:$<CONFIG:Debug>,${BYJY_ENGINE_SYSTEM_SNAPSHOT_Debug},${BYJY_ENGINE_SYSTEM_SNAPSHOT_Release}>")
+byjy_jiexi_jieru("EngineRenderer" EngineFoundation engine_foundation
+    "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation"
+    "BYJY_ENGINE_FOUNDATION" "BYJY_ENGINE_FOUNDATION_LIB_PATH")
+byjy_jiexi_jieru("EngineRenderer" EngineSystem engine_system
+    "${BYJY_PROJECT_ROOT}/Engine/EngineSystem"
+    "BYJY_ENGINE_SYSTEM" "BYJY_ENGINE_SYSTEM_LIB_PATH")
 
 # 全链一致性（逐配置）：System 构建时用的 Foundation 版本必须与本次解析一致
 foreach(_byjy_cfg IN ITEMS Debug Release)
@@ -513,6 +400,36 @@ add_custom_target(RendererIncludeSnapshot ALL
 add_dependencies(RendererIncludeSnapshot EngineRenderer)
 
 # =============================================================================
+# 3.5.5 包配置（find_package 原型）
+# =============================================================================
+# 产物：<构建树>/lib/cmake/EngineRenderer/EngineRendererConfig.cmake
+# 依赖：EngineSystem（Config 内 find_dependency 传递，System 再传递 Foundation）
+# 包含目录：本层快照 + Vulkan SDK / SDL3 / VMA 公共根
+# 链接：vulkan-1.lib 与 SDL3 在 Windows 上的系统库
+# 资源：额外导出 EngineRenderer_SHADER_DIR（包根下的 shaders/）
+# 说明：当前只支持单配置布局（Ninja 双树）；VS 多配置留待后续。
+if(NOT CMAKE_CONFIGURATION_TYPES)
+    set(BYJY_RENDERER_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineRenderer")
+    add_custom_target(RendererPackageConfig ALL
+        COMMAND "${CMAKE_COMMAND}"
+            "-DLAYER=EngineRenderer"
+            "-DPKG_DIR=${BYJY_RENDERER_PACKAGE_DIR}"
+            "-DCONFIG=$<CONFIG>"
+            "-DDEPS=EngineSystem"
+            "-DINCLUDE_EXTRA=${BYJY_VULKAN_INCLUDE_DIR};${BYJY_SDL3_DIR}/include;${BYJY_SDL3_DIR}/include/build_config;${BYJY_VMA_DIR}/include"
+            "-DLINK_LIBS=${BYJY_VULKAN_LIB}"
+            "-DSYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
+            "-DSHADER_REL=shaders"
+            -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成包配置.cmake"
+        COMMENT "生成 EngineRenderer 包配置（find_package 原型）"
+        VERBATIM
+    )
+    add_dependencies(RendererPackageConfig RendererIncludeSnapshot)
+else()
+    message(STATUS "包配置原型仅生成单配置布局，当前生成器为多配置，跳过 EngineRenderer")
+endif()
+
+# =============================================================================
 # 3.6 版本缓存发布（版本锁机制的供方）
 # =============================================================================
 # 把本层刚构建好的对外头快照与 EngineRenderer.lib 按版本哈希存入共享缓存，
@@ -531,13 +448,16 @@ add_custom_target(RendererVersionPublish ALL
         "-DCONFIG_TREE=x64-$<CONFIG>"
         "-DCACHE_ROOT=${BYJY_BANBEN_CACHE_ROOT}"
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DEXTRA_DIR=shaders"
+        "-DEXTRA_DIRS=shaders;lib/cmake"
         "-DKEEP=8"
         -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineRenderer 版本缓存"
     VERBATIM
 )
 add_dependencies(RendererVersionPublish RendererIncludeSnapshot)
+if(TARGET RendererPackageConfig)
+    add_dependencies(RendererVersionPublish RendererPackageConfig)
+endif()
 
 # =============================================================================
 # 4. 着色器编译（glslc 离线编译 GLSL → SPIR-V）
