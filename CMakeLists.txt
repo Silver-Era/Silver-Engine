@@ -22,7 +22,7 @@
 #           第三方源码（bullet3 的 LinearMath + BulletCollision、Lua 的 C 运行时）随 external/ 一并编入。
 # 层间契约：
 #     cmake/对外接口.cmake   本层对外自描述（前缀 BYJY_ENGINE_SYSTEM）
-#     cmake/接入下层.cmake   通用接入函数 byjy_jieru_xiaceng()，四份逐字节相同
+#     EngineFoundation/cmake/接入下层.cmake  共享的接入 / 版本解析函数（单一副本）
 # =============================================================================
 cmake_minimum_required(VERSION 3.20)
 
@@ -90,79 +90,18 @@ endif()
 # 本层只消费 EngineFoundation「已经构建好的」EngineFoundation.lib：下层源码不进入本次构建，
 # 也没有任何源码回退路径（层级契约统一）。
 #
-# 版本解析（cmake/版本工具.cmake）：
-#   ① 显式覆盖 BYJY_ENGINE_FOUNDATION_LIB_PATH 非空 → 用它；文件不存在直接报错
-#   ② 否则读 Engine/版本锁.cmake：
-#        锁空   → 跟随最新：Engine/EngineFoundation/out/build/x64-<当前配置>
-#        锁非空 → 锁定版本：Engine/版本缓存/EngineFoundation/x64-<配置>/<版本哈希>
-#   ③ 锁指定但缓存缺失 → FATAL_ERROR（提示先构建该层或清空锁）
-#
-# EngineFoundation 对外面（包含目录 / 编译定义 / 链接库 / 系统库）由
-# Engine/EngineFoundation/cmake/对外接口.cmake 声明，本函数只负责读取并建立导入目标 EngineFoundation。
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/接入下层.cmake")
-include("${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/版本工具.cmake")
+# 解析与接入统一由共享函数完成（版本锁 / 分配置库位置 / 头快照根 / 版次锚点）：
+#   锁空   → 跟随最新：Engine/EngineFoundation/out/build/x64-<当前配置>
+#   锁非空 → 锁定版本：Engine/版本缓存/EngineFoundation/x64-<配置>/<版本哈希>
+#   锁指定但缓存缺失 → FATAL_ERROR；手工覆盖 BYJY_ENGINE_FOUNDATION_LIB_PATH 则两配置共用。
+include("${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/接入下层.cmake")
 
 set(BYJY_ENGINE_FOUNDATION_LIB_PATH "" CACHE FILEPATH
     "EngineFoundation 静态库路径；留空则按版本锁解析（锁空 = 跟随最新构建树）")
 
-# 双配置解析：Debug / Release 各算一份。多配置生成器（VS）下由 IMPORTED_LOCATION_<CONFIG>
-# 与 $<CONFIG> 包含根分别选取；单配置生成器（Ninja）等价于只用当前配置那一份。
-if("${BYJY_ENGINE_FOUNDATION_LIB_PATH}" STREQUAL "")
-    byjy_banben_jiexi_shuang(EngineFoundation engine_foundation
-        "${PROJECT_ROOT_DIR}/../EngineFoundation"
-        BYJY_ENGINE_FOUNDATION_LIB BYJY_ENGINE_FOUNDATION_SNAPSHOT BYJY_ENGINE_FOUNDATION_VERSION)
-    # 单配置生成器取当前配置；多配置生成器稍后由分配置属性覆盖
-    if("${CMAKE_BUILD_TYPE}" STREQUAL "Release"
-       OR "${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo"
-       OR "${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
-        set(BYJY_ENGINE_FOUNDATION_LIB_PATH "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-    else()
-        set(BYJY_ENGINE_FOUNDATION_LIB_PATH "${BYJY_ENGINE_FOUNDATION_LIB_Debug}")
-    endif()
-else()
-    # 手工覆盖：两配置共用同一份库
-    set(BYJY_ENGINE_FOUNDATION_LIB_Debug "${BYJY_ENGINE_FOUNDATION_LIB_PATH}")
-    set(BYJY_ENGINE_FOUNDATION_LIB_Release "${BYJY_ENGINE_FOUNDATION_LIB_PATH}")
-endif()
-
-# 给导入函数提供分配置库路径：锚点头按 $<CONFIG> 分别注入，必须先于导入设置。
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_DEBUG   "${BYJY_ENGINE_FOUNDATION_LIB_Debug}")
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_RELEASE "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-# 分配置头快照根：VS 构建树的布局与 Ninja 不同，锚点不能靠库路径反推
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_INCLUDE_DEBUG   "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug}")
-set(BYJY_ENGINE_FOUNDATION_LIB_PATH_INCLUDE_RELEASE "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release}")
-
-byjy_jieru_xiaceng(
-    "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/对外接口.cmake"
-    "BYJY_ENGINE_FOUNDATION"
-    "BYJY_ENGINE_FOUNDATION_LIB_PATH"
-)
-
-# 多配置：逐配置设置导入库位置（单配置生成器忽略这些属性）
-foreach(_byjy_cfg IN ITEMS DEBUG RELEASE)
-    set(_byjy_cfg_lib "${BYJY_ENGINE_FOUNDATION_LIB_${_byjy_cfg}}")
-    if(NOT "${_byjy_cfg_lib}" STREQUAL "" AND EXISTS "${_byjy_cfg_lib}")
-        set_target_properties(EngineFoundation PROPERTIES
-            IMPORTED_LOCATION_${_byjy_cfg} "${_byjy_cfg_lib}")
-    endif()
-endforeach()
-if(EXISTS "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-    set_target_properties(EngineFoundation PROPERTIES
-        IMPORTED_LOCATION_RELWITHDEBINFO "${BYJY_ENGINE_FOUNDATION_LIB_Release}"
-        IMPORTED_LOCATION_MINSIZEREL "${BYJY_ENGINE_FOUNDATION_LIB_Release}")
-endif()
-
-# 手工覆盖 / 仅解析出单配置时：快照根由导入目标反推，并补齐成双配置同一份
-if(NOT DEFINED BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug OR "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug}" STREQUAL "")
-    byjy_tou_kuaizhao_gen(BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug EngineFoundation)
-endif()
-if(NOT DEFINED BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release OR "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release}" STREQUAL "")
-    set(BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release "${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug}")
-endif()
-
-# 包含根：按 $<CONFIG> 在 Debug / Release 快照之间切换
-set(BYJY_ENGINE_FOUNDATION_SNAPSHOT
-    "$<IF:$<CONFIG:Debug>,${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Debug},${BYJY_ENGINE_FOUNDATION_SNAPSHOT_Release}>")
+byjy_jiexi_jieru("EngineSystem" EngineFoundation engine_foundation
+    "${PROJECT_ROOT_DIR}/../EngineFoundation"
+    "BYJY_ENGINE_FOUNDATION" "BYJY_ENGINE_FOUNDATION_LIB_PATH")
 
 # =============================================================================
 # 2. 源文件收集
@@ -403,6 +342,31 @@ add_custom_target(EngineSystemIncludeSnapshot ALL
 add_dependencies(EngineSystemIncludeSnapshot EngineSystem)
 
 # =============================================================================
+# 3.6.5 包配置（find_package 原型）
+# =============================================================================
+# 产物：<构建树>/lib/cmake/EngineSystem/EngineSystemConfig.cmake
+# 依赖：EngineFoundation（Config 内 find_dependency 传递）
+# 包含目录：本层头快照 + Sol2 / Lua / bullet3 三条第三方根
+# 说明：当前只支持单配置布局（Ninja 双树）；VS 多配置留待后续。
+if(NOT CMAKE_CONFIGURATION_TYPES)
+    set(BYJY_ENGINE_SYSTEM_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineSystem")
+    add_custom_target(EngineSystemPackageConfig ALL
+        COMMAND "${CMAKE_COMMAND}"
+            "-DLAYER=EngineSystem"
+            "-DPKG_DIR=${BYJY_ENGINE_SYSTEM_PACKAGE_DIR}"
+            "-DCONFIG=$<CONFIG>"
+            "-DDEPS=EngineFoundation"
+            "-DINCLUDE_EXTRA=${BYJY_ENGINE_SYSTEM_ROOT}/external/Sol2/include;${BYJY_ENGINE_SYSTEM_ROOT}/external/Lua;${BULLET_ROOT}"
+            -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/生成包配置.cmake"
+        COMMENT "生成 EngineSystem 包配置（find_package 原型）"
+        VERBATIM
+    )
+    add_dependencies(EngineSystemPackageConfig EngineSystemIncludeSnapshot)
+else()
+    message(STATUS "包配置原型仅生成单配置布局，当前生成器为多配置，跳过 EngineSystem")
+endif()
+
+# =============================================================================
 # 3.7 版本缓存发布（版本锁机制的供方）
 # =============================================================================
 # 把本层刚构建好的对外头快照与 EngineSystem.lib 按版本哈希存入共享缓存，
@@ -420,12 +384,16 @@ add_custom_target(EngineSystemVersionPublish ALL
         "-DCONFIG_TREE=x64-$<CONFIG>"
         "-DCACHE_ROOT=${BYJY_BANBEN_CACHE_ROOT}"
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
+        "-DEXTRA_DIR=lib/cmake"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineSystem 版本缓存"
     VERBATIM
 )
 add_dependencies(EngineSystemVersionPublish EngineSystemIncludeSnapshot)
+if(TARGET EngineSystemPackageConfig)
+    add_dependencies(EngineSystemVersionPublish EngineSystemPackageConfig)
+endif()
 
 # =============================================================================
 # 4. 安装规则（与 EngineFoundation 同口径，仅安装本层自有头）
