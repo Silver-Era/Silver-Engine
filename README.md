@@ -1,42 +1,39 @@
-# learning-draw
-OpenGL 学习渲染项目
+# EngineRender · 引擎渲染层
 
-## 环境
-- CMake
-- OpenGL
-- GLM
+> 所属：Silver-Era/Silver-Engine　分支：EngineRender
 
-## 编译
-```bash
-mkdir build
-cd build
-cmake ..
-make
+## 简介
 
+渲染层工程，包含应用层、图形框架、封装层与第三方依赖。
 
-## 更新日志 Changelog
+## 目录结构
 
-###2026-11-12
-- ✅ 弃用数组渲染meshes，改用场景链表，递归渲染场景下的meshes
-- ✅ 配置imgui，实现点光源和探照灯的颜色调试面板
+- .gitignore — —
+- CMakeLists.txt — —
+- README.md — 说明文档
+- application — 应用层代码
+- assets — 资源文件
+- glframework — 图形框架
+- main.cpp — 程序入口
+- thirdParty — 第三方依赖
+- wrapper — 封装层
 
-###2026-11-11
-- ✅ 进一步优化，使用光源数组，可创建多个灯光
+## 分支定位
 
-###2026-11-11
-- ✅ 实现点光源，探照灯
-- ✅ 将平行光，点光源，探照灯实现合并，优化代码架构
+渲染层独立分支。
 
-###2026-11-06
-- ✅ 完成render类的封装
+## 使用说明
 
-###2026-11-03 
-- ✅ 完善轨迹球相机滚轮缩放功能 
-- ✅ 实现物体漫反射渲染
-- ✅ 柔和高光反射渲染
-- ✅ 增加环境光
+使用 CMake Presets 构建。
 
-### 2026-11-02
-- ✅ 完善几何类 Geometry
-- ✅ 实现球体、正方体、平面基础几何体渲染
-- ✅ 几何体可随意贴图
+## 相关仓库
+
+- 白银引擎：https://github.com/Silver-Era/Silver-Engine
+- 白银纪元：https://github.com/Silver-Era/Silver-Era
+- 星屑弹幕：https://github.com/Silver-Era/Stardust-Danmaku
+- 独立测试编排：https://github.com/Silver-Era/Silver-Tester
+- 个人渲染器仓库：https://github.com/yuxingyuzhong/SilverEra-Renderer
+
+---
+
+> 本 README 由 Silver Era 仓库维护流程统一生成。
