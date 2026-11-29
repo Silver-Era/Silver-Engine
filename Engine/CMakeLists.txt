@@ -41,8 +41,7 @@ get_filename_component(PROJECT_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}" ABSOLUTE)
 # 版本解析与其余层同口径（cmake/版本工具.cmake）：
 #   锁空 → 跟随各层最新构建树；锁非空 → 取 Engine/版本缓存 里对应的冻结版本。
 # 说明：渲染层不在聚合面内，故这里只解析 System / Foundation 两层。
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/接入下层.cmake")
-include("${PROJECT_ROOT_DIR}/EngineFoundation/cmake/版本工具.cmake")
+include("${PROJECT_ROOT_DIR}/EngineFoundation/cmake/接入下层.cmake")
 
 set(BYJY_ENGINE_LIB_PATH "" CACHE STRING
     "聚合层静态库路径（分号列表，顺序同 EngineSystem;EngineFoundation）；留空则按版本锁解析")
