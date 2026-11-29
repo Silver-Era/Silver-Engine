@@ -40,11 +40,8 @@ if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja" AND CMAKE_VERSION VERSION_GREATER_EQ
 endif()
 
 # -----------------------------------------------------------------------------
-# 本层对外面（包含根 / 编译定义 / 第三方 / 系统库）
+# 按构建类型选本层静态库，再由共享函数导入（不走版本锁 / 头快照 / 版次锚点）
 # -----------------------------------------------------------------------------
-include("${LAYER_ROOT}/cmake/对外接口.cmake")
-
-# 按构建类型选本层静态库
 if("${CMAKE_BUILD_TYPE}" STREQUAL "Release"
    OR "${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo"
    OR "${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
@@ -59,21 +56,9 @@ if(NOT EXISTS "${TESTS_LAYER_LIB}")
         "  请先构成本层：cmake --preset x64-${TESTS_LIB_CONFIG} && cmake --build --preset build-${TESTS_LIB_CONFIG}")
 endif()
 
-# -----------------------------------------------------------------------------
-# 本层静态库（导入）
-# -----------------------------------------------------------------------------
-add_library(EngineFoundation STATIC IMPORTED)
-set_target_properties(EngineFoundation PROPERTIES IMPORTED_LOCATION "${TESTS_LAYER_LIB}")
-target_include_directories(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_INC})
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_DEF}" STREQUAL "")
-    target_compile_definitions(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_DEF})
-endif()
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_LINK}" STREQUAL "")
-    target_link_libraries(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_LINK})
-endif()
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_SYS}" STREQUAL "")
-    target_link_libraries(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_SYS})
-endif()
+include("${PROJECT_ROOT}/Engine/EngineFoundation/cmake/接入下层.cmake")
+byjy_jieru_yigoujian(EngineFoundation "${LAYER_ROOT}"
+    "BYJY_ENGINE_FOUNDATION" "${TESTS_LAYER_LIB}")
 
 # -----------------------------------------------------------------------------
 # googletest（本层测试专用副本）
@@ -108,5 +93,5 @@ endif()
 
 set_target_properties(EngineFoundationTests PROPERTIES
     OUTPUT_NAME "EngineFoundationTests"
-    RUNTIME_OUTPUT_DIRECTORY "${TESTS_ROOT}"
+    RUNTIME_OUTPUT_DIRECTORY "${TESTS_ROOT}/$<0:>"
 )
