@@ -81,5 +81,16 @@ function(byjy_baogao_jiexi _layer _layer_dir _cfg)
     endif()
 
     set("${_layer}_DIR" "${_pkg}" CACHE PATH "${_layer} 包配置目录（由版本锁解析）" FORCE)
+
+    # Foundation 的公共 ABI 依赖 nlohmann_json（Event 内嵌 json）：
+    # 包配置会 find_dependency(nlohmann_json)，这里把包目录指向随源码附带的 Json 包，
+    # 消费者无需再手工指定 nlohmann_json_DIR。
+    if("${_layer}" STREQUAL "EngineFoundation")
+        set(_json_dir "${_layer_dir}/external/Json")
+        if(EXISTS "${_json_dir}/nlohmann_jsonConfig.cmake")
+            set(nlohmann_json_DIR "${_json_dir}" CACHE PATH "nlohmann_json 包配置目录（随 Foundation 源码）" FORCE)
+        endif()
+    endif()
+
     message(STATUS "包配置：${_layer} / ${_cfg} → ${_source}（${_pkg}）")
 endfunction()

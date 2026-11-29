@@ -129,6 +129,13 @@ if(PACKAGE_LAYER)
             endif()
         endforeach()
     endforeach()
+    # 第三方依赖包版本（nlohmann_json / Vulkan 等）
+    foreach(_third IN LISTS PACKAGE_PKG_DEPS_CONFIG PACKAGE_PKG_DEPS_MODULE)
+        set(_var "PACKAGE_PKG_DEPS_VERSION_${_third}")
+        if(DEFINED ${_var})
+            list(APPEND _pkg_dep_args "-DPKG_DEPS_VERSION_${_third}=${${_var}}")
+        endif()
+    endforeach()
     execute_process(
         COMMAND "${CMAKE_COMMAND}"
             "-DLAYOUT=single"
@@ -137,6 +144,8 @@ if(PACKAGE_LAYER)
             "-DPKG_DIR=${_dest}/lib/cmake/${PACKAGE_LAYER}"
             "-DTOKEN=${PACKAGE_TOKEN}"
             "-DDEPS=${PACKAGE_DEPS}"
+            "-DPKG_DEPS_CONFIG=${PACKAGE_PKG_DEPS_CONFIG}"
+            "-DPKG_DEPS_MODULE=${PACKAGE_PKG_DEPS_MODULE}"
             "-DINCLUDE_EXTRA=${PACKAGE_INCLUDE_EXTRA}"
             "-DLINK_LIBS=${PACKAGE_LINK_LIBS}"
             "-DSYS_LIBS=${PACKAGE_SYS_LIBS}"

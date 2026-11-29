@@ -52,6 +52,28 @@ foreach(_dep IN LISTS DEPS)
     string(APPEND DEP_FIND "find_dependency(${_dep} CONFIG)\n")
     list(APPEND DEP_TARGETS "${_dep}::${_dep}")
 endforeach()
+
+# 第三方依赖包：CONFIG 模式（如 nlohmann_json）与 MODULE 模式（如 Vulkan）
+set(PKG_FIND "")
+foreach(_pkg IN LISTS PKG_DEPS_CONFIG)
+    set(_ver "${PKG_DEPS_VERSION_${_pkg}}")
+    if(NOT "${_ver}" STREQUAL "")
+        string(APPEND PKG_FIND "find_dependency(${_pkg} ${_ver} CONFIG)\n")
+    else()
+        string(APPEND PKG_FIND "find_dependency(${_pkg} CONFIG)\n")
+    endif()
+    list(APPEND DEP_TARGETS "${_pkg}::${_pkg}")
+endforeach()
+foreach(_pkg IN LISTS PKG_DEPS_MODULE)
+    set(_ver "${PKG_DEPS_VERSION_${_pkg}}")
+    if(NOT "${_ver}" STREQUAL "")
+        string(APPEND PKG_FIND "find_dependency(${_pkg} ${_ver})\n")
+    else()
+        string(APPEND PKG_FIND "find_dependency(${_pkg})\n")
+    endif()
+    list(APPEND DEP_TARGETS "${_pkg}::${_pkg}")
+endforeach()
+
 set(LINK_TARGETS "${DEP_TARGETS}")
 foreach(_item IN LISTS LINK_LIBS SYS_LIBS)
     list(APPEND LINK_TARGETS "${_item}")
@@ -67,7 +89,7 @@ if(TARGET ${TARGET_NAME})
 endif()
 
 include(CMakeFindDependencyMacro)
-${DEP_FIND}
+${DEP_FIND}${PKG_FIND}
 # 包根：<包根>/lib/cmake/${LAYER} → 上溯三级
 get_filename_component(_byjy_pkg_root \"\${CMAKE_CURRENT_LIST_DIR}/../../..\" ABSOLUTE)
 

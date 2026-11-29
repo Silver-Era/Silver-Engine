@@ -302,7 +302,8 @@ execute_process(
         "-DLAYER=EngineFoundation"
         "-DPKG_DIR=${BYJY_ENGINE_FOUNDATION_PACKAGE_DIR}"
         "-DTOKEN=engine_foundation"
-        "-DINCLUDE_EXTRA=${JSON_ROOT}"
+        "-DPKG_DEPS_CONFIG=nlohmann_json"
+        "-DPKG_DEPS_VERSION_nlohmann_json=3.12.0"
         -P "${PROJECT_ROOT_DIR}/cmake/生成包配置.cmake"
     RESULT_VARIABLE _byjy_pkg_result
 )
@@ -337,7 +338,8 @@ add_custom_target(EngineFoundationVersionPublish ALL
         "-DPACKAGE_LAYER=EngineFoundation"
         "-DPACKAGE_CONFIG=$<CONFIG>"
         "-DPACKAGE_TOKEN=engine_foundation"
-        "-DPACKAGE_INCLUDE_EXTRA=${JSON_ROOT}"
+        "-DPACKAGE_PKG_DEPS_CONFIG=nlohmann_json"
+        "-DPACKAGE_PKG_DEPS_VERSION_nlohmann_json=3.12.0"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineFoundation 版本缓存"
