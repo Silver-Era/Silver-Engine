@@ -41,11 +41,8 @@ if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja" AND CMAKE_VERSION VERSION_GREATER_EQ
 endif()
 
 # -----------------------------------------------------------------------------
-# 本层对外面（已并入 EngineFoundation 对外面）
+# 按构建类型选静态库，再由共享函数导入（不走版本锁 / 头快照 / 版次锚点）
 # -----------------------------------------------------------------------------
-include("${LAYER_ROOT}/cmake/对外接口.cmake")
-
-# 按构建类型选静态库
 if("${CMAKE_BUILD_TYPE}" STREQUAL "Release"
    OR "${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo"
    OR "${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
@@ -61,38 +58,11 @@ if(NOT EXISTS "${TESTS_FOUNDATION_LIB}" OR NOT EXISTS "${TESTS_LAYER_LIB}")
         "  请先构建 EngineFoundation 与 EngineSystem 的 x64-${TESTS_LIB_CONFIG} 树")
 endif()
 
-# -----------------------------------------------------------------------------
-# EngineFoundation 静态库（导入）
-# -----------------------------------------------------------------------------
-add_library(EngineFoundation STATIC IMPORTED)
-set_target_properties(EngineFoundation PROPERTIES IMPORTED_LOCATION "${TESTS_FOUNDATION_LIB}")
-target_include_directories(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_INC})
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_DEF}" STREQUAL "")
-    target_compile_definitions(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_DEF})
-endif()
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_LINK}" STREQUAL "")
-    target_link_libraries(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_LINK})
-endif()
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_SYS}" STREQUAL "")
-    target_link_libraries(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_SYS})
-endif()
-
-# -----------------------------------------------------------------------------
-# EngineSystem 静态库（导入）
-# -----------------------------------------------------------------------------
-add_library(EngineSystem STATIC IMPORTED)
-set_target_properties(EngineSystem PROPERTIES IMPORTED_LOCATION "${TESTS_LAYER_LIB}")
-target_include_directories(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_INC})
-target_link_libraries(EngineSystem INTERFACE EngineFoundation)
-if(NOT "${BYJY_ENGINE_SYSTEM_OUT_DEF}" STREQUAL "")
-    target_compile_definitions(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_DEF})
-endif()
-if(NOT "${BYJY_ENGINE_SYSTEM_OUT_LINK}" STREQUAL "")
-    target_link_libraries(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_LINK})
-endif()
-if(NOT "${BYJY_ENGINE_SYSTEM_OUT_SYS}" STREQUAL "")
-    target_link_libraries(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_SYS})
-endif()
+include("${PROJECT_ROOT}/Engine/EngineFoundation/cmake/接入下层.cmake")
+byjy_jieru_yigoujian(EngineFoundation "${FOUNDATION_ROOT}"
+    "BYJY_ENGINE_FOUNDATION" "${TESTS_FOUNDATION_LIB}")
+byjy_jieru_yigoujian(EngineSystem "${LAYER_ROOT}"
+    "BYJY_ENGINE_SYSTEM" "${TESTS_LAYER_LIB}" EngineFoundation)
 
 # -----------------------------------------------------------------------------
 # googletest（本层测试专用副本）
@@ -117,6 +87,8 @@ target_include_directories(EngineSystemTests PRIVATE
     "${PROJECT_ROOT}"
     "${TESTS_ROOT}"
     ${BYJY_ENGINE_SYSTEM_OUT_INC}
+    # 层内测试会直接 include backend/内部头，bullet3 是本层私有依赖，此处显式补根
+    "${LAYER_ROOT}/external/bullet3/src"
 )
 target_link_libraries(EngineSystemTests PRIVATE EngineSystem GTest::gtest)
 
@@ -127,5 +99,5 @@ endif()
 
 set_target_properties(EngineSystemTests PROPERTIES
     OUTPUT_NAME "EngineSystemTests"
-    RUNTIME_OUTPUT_DIRECTORY "${TESTS_ROOT}"
+    RUNTIME_OUTPUT_DIRECTORY "${TESTS_ROOT}/$<0:>"
 )
