@@ -107,11 +107,16 @@ namespace engine
 			//内边距与间距（负值按 0）
 			const float padding = container.flow_padding > 0.0f ? container.flow_padding : 0.0f;
 			const float gap = container.flow_gap > 0.0f ? container.flow_gap : 0.0f;
+			//安全区内缩（在排列内边距基础上四边分别累加；第九百八十九轮）
+			const float inset_left = padding + (container.safe_left > 0.0f ? container.safe_left : 0.0f);
+			const float inset_top = padding + (container.safe_top > 0.0f ? container.safe_top : 0.0f);
+			const float inset_right = padding + (container.safe_right > 0.0f ? container.safe_right : 0.0f);
+			const float inset_bottom = padding + (container.safe_bottom > 0.0f ? container.safe_bottom : 0.0f);
 			//内容区尺寸（交叉轴对齐与拉伸用）
-			const float content_width = container.rect.w - padding * 2.0f > 0.0f
-				? container.rect.w - padding * 2.0f : 0.0f;
-			const float content_height = container.rect.h - padding * 2.0f > 0.0f
-				? container.rect.h - padding * 2.0f : 0.0f;
+			const float content_width = container.rect.w - inset_left - inset_right > 0.0f
+				? container.rect.w - inset_left - inset_right : 0.0f;
+			const float content_height = container.rect.h - inset_top - inset_bottom > 0.0f
+				? container.rect.h - inset_top - inset_bottom : 0.0f;
 			//交叉轴对齐系数（Stretch 单独处理）
 			float align_factor = 0.0f;
 			if (container.flow_align == Ui_Align::Center)
@@ -188,13 +193,13 @@ namespace engine
 						//按方向落位
 						if (container.flow == Ui_Flow::Horizontal)
 						{
-							child->rect.x = container.rect.x + padding + cursor_main + margin;
-							child->rect.y = container.rect.y + padding + cross_pos;
+							child->rect.x = container.rect.x + inset_left + cursor_main + margin;
+							child->rect.y = container.rect.y + inset_top + cross_pos;
 						}
 						else
 						{
-							child->rect.y = container.rect.y + padding + cursor_main + margin;
-							child->rect.x = container.rect.x + padding + cross_pos;
+							child->rect.y = container.rect.y + inset_top + cursor_main + margin;
+							child->rect.x = container.rect.x + inset_left + cross_pos;
 						}
 						//排列结果即滚动偏移前的基准矩形
 						child->rect_base = child->rect;
@@ -272,7 +277,7 @@ namespace engine
 			}
 			//内容区起点
 			float cursor = container.flow == Ui_Flow::Horizontal
-				? container.rect.x + padding : container.rect.y + padding;
+				? container.rect.x + inset_left : container.rect.y + inset_top;
 			//按创建顺序排列直接子节点（跳过不可见）
 			for (Ui_Node& child : nodes)
 			{
@@ -283,7 +288,7 @@ namespace engine
 				if (container.flow == Ui_Flow::Horizontal)
 				{
 					child.rect.x = cursor + margin;
-					child.rect.y = container.rect.y + padding;
+					child.rect.y = container.rect.y + inset_top;
 					if (container.flow_align == Ui_Align::Stretch)
 						child.rect.h = content_height;
 					else
@@ -293,7 +298,7 @@ namespace engine
 				else
 				{
 					child.rect.y = cursor + margin;
-					child.rect.x = container.rect.x + padding;
+					child.rect.x = container.rect.x + inset_left;
 					if (container.flow_align == Ui_Align::Stretch)
 						child.rect.w = content_width;
 					else
@@ -325,13 +330,21 @@ namespace engine
 			//无子项不排列
 			if (children.empty())
 				continue;
-			//行列数与单元格尺寸
+			//行列数与单元格尺寸（安全区四边内缩；第九百八十九轮）
 			const std::size_t columns = host.grid_columns;
 			const std::size_t rows = (children.size() + columns - 1) / columns;
 			const float gap = host.grid_gap;
-			const float cell_w = (host.rect.w - gap * static_cast<float>(columns - 1))
+			const float safe_left = host.safe_left > 0.0f ? host.safe_left : 0.0f;
+			const float safe_top = host.safe_top > 0.0f ? host.safe_top : 0.0f;
+			const float safe_right = host.safe_right > 0.0f ? host.safe_right : 0.0f;
+			const float safe_bottom = host.safe_bottom > 0.0f ? host.safe_bottom : 0.0f;
+			const float area_x = host.rect.x + safe_left;
+			const float area_y = host.rect.y + safe_top;
+			const float area_w = host.rect.w - safe_left - safe_right;
+			const float area_h = host.rect.h - safe_top - safe_bottom;
+			const float cell_w = (area_w - gap * static_cast<float>(columns - 1))
 				/ static_cast<float>(columns);
-			const float cell_h = (host.rect.h - gap * static_cast<float>(rows - 1))
+			const float cell_h = (area_h - gap * static_cast<float>(rows - 1))
 				/ static_cast<float>(rows);
 			//空间不足不排列
 			if (cell_w <= 0.0f || cell_h <= 0.0f)
@@ -342,8 +355,8 @@ namespace engine
 				const std::size_t column = index % columns;
 				const std::size_t row = index / columns;
 				children[index]->rect = Ui_Rect{
-					host.rect.x + (cell_w + gap) * static_cast<float>(column),
-					host.rect.y + (cell_h + gap) * static_cast<float>(row),
+					area_x + (cell_w + gap) * static_cast<float>(column),
+					area_y + (cell_h + gap) * static_cast<float>(row),
 					cell_w, cell_h };
 				children[index]->rect_base = children[index]->rect;
 			}

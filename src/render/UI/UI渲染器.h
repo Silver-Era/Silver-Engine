@@ -306,6 +306,8 @@ namespace engine
 		std::vector<Ui_Rect> inherited_round_rects{};
 		//各槽位的继承圆角半径（第九百七十二轮）
 		std::vector<float> inherited_round_radii{};
+		//各槽位的有效可用态（1 = 自身与祖先均可用；第九百九十一轮）
+		std::vector<uint8_t> inherited_enabled{};
 		//当前控件的裁剪矩形（追加几何时写入绘制记录）
 		Ui_Rect current_clip{};
 		//当前控件的圆角裁剪矩形与半径（第九百七十五轮）

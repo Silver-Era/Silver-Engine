@@ -1106,6 +1106,39 @@ namespace engine
 		return node->margin;
 	}
 
+	//设置安全区内边距（负值按 0）
+	bool Ui_Context::safe_area_set(Ui_Handle handle, float left, float top, float right, float bottom)
+	{
+		Ui_Node* node = node_find(handle);
+		if (node == nullptr)
+			return false;
+		node->safe_left = left > 0.0f ? left : 0.0f;
+		node->safe_top = top > 0.0f ? top : 0.0f;
+		node->safe_right = right > 0.0f ? right : 0.0f;
+		node->safe_bottom = bottom > 0.0f ? bottom : 0.0f;
+		//安全区变化需重算
+		layout_dirty = true;
+		return true;
+	}
+
+	//读取安全区内边距
+	bool Ui_Context::safe_area_get(Ui_Handle handle, float& left_out, float& top_out,
+		float& right_out, float& bottom_out) const
+	{
+		left_out = 0.0f;
+		top_out = 0.0f;
+		right_out = 0.0f;
+		bottom_out = 0.0f;
+		const Ui_Node* node = node_find(handle);
+		if (node == nullptr)
+			return false;
+		left_out = node->safe_left;
+		top_out = node->safe_top;
+		right_out = node->safe_right;
+		bottom_out = node->safe_bottom;
+		return true;
+	}
+
 	//设置选中态
 	bool Ui_Context::selected_set(Ui_Handle handle, bool selected)
 	{
@@ -1872,6 +1905,15 @@ namespace engine
 		if (!enabled && focused == handle)
 			focus_set(0);
 		return true;
+	}
+
+	//读取有效可用态（自身与全部祖先）
+	bool Ui_Context::enabled_effective_get(Ui_Handle handle) const
+	{
+		const Ui_Node* node = node_find(handle);
+		if (node == nullptr)
+			return false;
+		return enabled_effective(*node);
 	}
 
 	//取走单击标记

@@ -18,7 +18,7 @@ namespace engine
 		{
 			const Ui_Node& node = nodes[index - 1];
 			//跳过已销毁 / 不可见 / 不可用 / 根节点 / 纯文本标签
-			if (!node.alive || !node.visible || !node.enabled || node.type == Ui_Node_Type::Root
+			if (!node.alive || !node.visible || !enabled_effective(node) || node.type == Ui_Node_Type::Root
 				|| node.type == Ui_Node_Type::Label)
 				continue;
 			//命中矩形即返回
@@ -81,6 +81,20 @@ namespace engine
 			|| node.type == Ui_Node_Type::Combo;
 	}
 
+	//有效可用态（自身与全部祖先；第九百九十一轮）
+	bool Ui_Context::enabled_effective(const Ui_Node& node) const
+	{
+		const Ui_Node* cursor = &node;
+		while (cursor != nullptr)
+		{
+			//自身或任一祖先禁用即不可用
+			if (!cursor->enabled)
+				return false;
+			cursor = cursor->parent != 0 ? node_find(cursor->parent) : nullptr;
+		}
+		return true;
+	}
+
 	//Tab 焦点导航
 	void Ui_Context::focus_navigate(bool forward)
 	{
@@ -89,7 +103,7 @@ namespace engine
 		for (const Ui_Node& node : nodes)
 		{
 			//跳过不可聚焦 / 不可见 / 不可用
-			if (!node.alive || !node.visible || !node.enabled || !node_focusable(node))
+			if (!node.alive || !node.visible || !enabled_effective(node) || !node_focusable(node))
 				continue;
 			focusables.push_back(node.handle);
 		}
@@ -133,7 +147,7 @@ namespace engine
 		for (const Ui_Node& node : nodes)
 		{
 			//跳过不可聚焦 / 不可见 / 不可用
-			if (!node.alive || !node.visible || !node.enabled || !node_focusable(node))
+			if (!node.alive || !node.visible || !enabled_effective(node) || !node_focusable(node))
 				continue;
 			focusables.push_back(node.handle);
 		}
@@ -424,7 +438,7 @@ namespace engine
 		if (focused != 0)
 		{
 			const Ui_Node* node = node_find(focused);
-			if (node == nullptr || !node_focusable(*node) || !node->visible || !node->enabled)
+			if (node == nullptr || !node_focusable(*node) || !node->visible || !enabled_effective(*node))
 				focus_set(0);
 		}
 
@@ -512,7 +526,7 @@ namespace engine
 			{
 				//仅处理可用列表
 				if (node.handle == 0 || !node.alive || node.type != Ui_Node_Type::List_Box
-					|| !node.visible || !node.enabled || node.combo_items.empty())
+					|| !node.visible || !enabled_effective(node) || node.combo_items.empty())
 					continue;
 				//点在行内：按等分行高取下标
 				if (node.rect.contains(pointer_x, pointer_y))
@@ -537,7 +551,7 @@ namespace engine
 			{
 				//非本帧可交互下拉跳过
 				if (node.handle == 0 || !node.alive || node.type != Ui_Node_Type::Combo
-					|| !node.visible || !node.enabled)
+					|| !node.visible || !enabled_effective(node))
 					continue;
 				const float px = pointer_x;
 				const float py = pointer_y;
@@ -579,7 +593,7 @@ namespace engine
 			{
 				//仅处理展开且可用的下拉
 				if (node.handle == 0 || !node.alive || node.type != Ui_Node_Type::Combo
-					|| !node.visible || !node.enabled || !node.combo_open)
+					|| !node.visible || !enabled_effective(node) || !node.combo_open)
 					continue;
 				constexpr std::size_t VISIBLE_ROWS = 8;
 				const float list_y = node.rect.y + node.rect.h;
@@ -641,7 +655,7 @@ namespace engine
 		if (input.pointer.button_down[0] && slider_drag != 0)
 		{
 			Ui_Node* node = node_find(slider_drag);
-			if (node != nullptr && node->visible && node->enabled)
+			if (node != nullptr && node->visible && enabled_effective(*node))
 				slider_value_apply(*node, pointer_x, pointer_y);
 		}
 
@@ -840,7 +854,7 @@ namespace engine
 			return false;
 		Ui_Node* node = node_find(it->second);
 		//目标控件不可用则忽略
-		if (node == nullptr || !node->visible || !node->enabled)
+		if (node == nullptr || !node->visible || !enabled_effective(*node))
 			return false;
 
 		//按钮：触发点击

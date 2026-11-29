@@ -325,6 +325,11 @@ namespace engine
 		float grid_gap = 0.0f;
 		//是否按子项包围盒撑开自身尺寸（第九百八十八轮）
 		bool fit_children = false;
+		//安全区内边距（像素；四边各自内缩；第九百八十九轮）
+		float safe_left = 0.0f;
+		float safe_top = 0.0f;
+		float safe_right = 0.0f;
+		float safe_bottom = 0.0f;
 		//样式角色（Custom = 直接使用下面的 color）
 		Ui_Role role = Ui_Role::Custom;
 		//不透明度（0..1；第八百八十五轮）
@@ -667,6 +672,14 @@ namespace engine
 		bool margin_set(Ui_Handle handle, float margin);
 		float margin_get(Ui_Handle handle) const;
 		/*
+		安全区内边距（第九百八十九轮）
+		流式排列与网格排列的内容区在 padding 基础上再按四边分别内缩；
+		负值按 0；未知句柄设置返回假、读取返回假并清零输出。
+		*/
+		bool safe_area_set(Ui_Handle handle, float left, float top, float right, float bottom);
+		bool safe_area_get(Ui_Handle handle, float& left_out, float& top_out, float& right_out,
+			float& bottom_out) const;
+		/*
 		选中模型（第九百六十二轮）
 		selected 为选中态；select_multi 为多选模式（仅作状态标记，互斥 / 累加由调用方按模式维护）。
 		未知句柄设置返回假、读取返回假。
@@ -900,6 +913,8 @@ namespace engine
 		bool clip_children_get(Ui_Handle handle) const;
 		//设置可用
 		bool enabled_set(Ui_Handle handle, bool enabled);
+		//有效可用态（自身与全部祖先均为可用；未知句柄返回假；第九百九十一轮）
+		bool enabled_effective_get(Ui_Handle handle) const;
 		//取走单击标记（取走即清零）
 		bool clicked_consume(Ui_Handle handle);
 		//是否悬停
@@ -1057,6 +1072,8 @@ namespace engine
 		void focus_set(Ui_Handle handle);
 		//控件是否可获得焦点（按钮 / 文本框 / 复选框 / 滑动条）
 		static bool node_focusable(const Ui_Node& node);
+		//有效可用态（自身与全部祖先；第九百九十一轮）
+		bool enabled_effective(const Ui_Node& node) const;
 		//Tab 焦点导航（forward 为真向前，否则向后）
 		void focus_navigate(bool forward);
 		//方向键焦点导航（按几何相邻；dx / dy 取 -1 / 0 / 1；第九百六十轮）

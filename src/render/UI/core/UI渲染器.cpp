@@ -362,6 +362,11 @@ namespace engine
 			hash_bytes(hash, &node->grid_columns, sizeof(node->grid_columns));
 			hash_bytes(hash, &node->grid_gap, sizeof(node->grid_gap));
 			hash_bytes(hash, &node->fit_children, sizeof(node->fit_children));
+			//安全区参数影响流式 / 网格子项矩形（第九百八十九轮）
+			hash_bytes(hash, &node->safe_left, sizeof(node->safe_left));
+			hash_bytes(hash, &node->safe_top, sizeof(node->safe_top));
+			hash_bytes(hash, &node->safe_right, sizeof(node->safe_right));
+			hash_bytes(hash, &node->safe_bottom, sizeof(node->safe_bottom));
 			hash_bytes(hash, &node->caret, sizeof(node->caret));
 			hash_bytes(hash, &node->select_begin, sizeof(node->select_begin));
 			hash_bytes(hash, &node->select_end, sizeof(node->select_end));
@@ -1417,6 +1422,17 @@ namespace engine
 				quad_append(Ui_Rect{ area.x, area.y, thickness, area.h }, system_focus_color);
 				quad_append(Ui_Rect{ area.x + area.w - thickness, area.y, thickness, area.h }, system_focus_color);
 			};
+		//焦点环优先级：系统焦点存在时只绘制系统环，否则绘制本地焦点环；禁用（含继承）不绘制（第九百九十 / 九百九十一轮）
+		auto focus_rings = [&focus_ring, &system_focus_ring](const Ui_Node& node, bool enabled) -> void
+			{
+				//禁用态不显示焦点环
+				if (!enabled)
+					return;
+				if (node.system_focused)
+					system_focus_ring(node.rect);
+				else if (node.focused)
+					focus_ring(node.rect);
+			};
 
 		//按创建顺序遍历控件（父先于子；逆序命中测试已在交互侧完成）
 		const std::size_t count = ui.node_count();
@@ -1428,6 +1444,8 @@ namespace engine
 		//各槽位继承的圆角裁剪（矩形 + 半径；第九百七十二轮）
 		inherited_round_rects.assign(count, window_clip);
 		inherited_round_radii.assign(count, 0.0f);
+		//各槽位的有效可用态（自身与全部祖先；第九百九十一轮）
+		inherited_enabled.assign(count, 1);
 		for (std::size_t index = 0; index < count; ++index)
 		{
 			const Ui_Node* node = ui.node_at(index);
@@ -1466,6 +1484,12 @@ namespace engine
 				inherited_round_rects[index] = round_rect;
 				inherited_round_radii[index] = round_radius;
 			}
+			//有效可用态：自身可用且父级有效可用（第九百九十一轮）
+			bool enabled_effective = node->enabled;
+			if (node->parent != 0 && node->parent <= count
+				&& inherited_enabled[static_cast<std::size_t>(node->parent - 1)] == 0)
+				enabled_effective = false;
+			inherited_enabled[index] = enabled_effective ? 1 : 0;
 
 			//跳过不可见节点与根节点（其裁剪仍已向下传递）
 			if (!node->visible || node->type == Ui_Node_Type::Root)
@@ -1495,7 +1519,7 @@ namespace engine
 			{
 				const Ui_Color panel_color = node->role == Ui_Role::Custom ? node->color
 					: ui_theme_color(ui.theme_get(), node->role,
-						node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
+						enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
 				//纹理面板：复用九宫格纹理路径（颜色作着色）
 				if (node->texture != 0)
 				{
@@ -1569,7 +1593,7 @@ namespace engine
 				if (node->role != Ui_Role::Custom)
 				{
 					Ui_Visual_State state = Ui_Visual_State::Normal;
-					if (!node->enabled)
+					if (!enabled_effective)
 						state = Ui_Visual_State::Disabled;
 					else if (node->pressed)
 						state = Ui_Visual_State::Pressed;
@@ -1614,11 +1638,7 @@ namespace engine
 				//工具提示（第九百六十三轮）
 				tooltip_append(*node, node_font, logical_extent);
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				//系统焦点环
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			//文本框：背景 + 左对齐文本 + 光标
@@ -1626,7 +1646,7 @@ namespace engine
 			{
 				const Ui_Color box_color = node->role == Ui_Role::Custom ? node->color
 					: ui_theme_color(ui.theme_get(), node->role,
-						node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
+						enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
 				background_append(node->rect, node->corner_radius, node->border_width,
 					with_opacity(node->border_color, node->opacity),
 					with_opacity(box_color, node->opacity));
@@ -1761,7 +1781,7 @@ namespace engine
 				if (node->role != Ui_Role::Custom)
 				{
 					Ui_Visual_State state = Ui_Visual_State::Normal;
-					if (!node->enabled)
+					if (!enabled_effective)
 						state = Ui_Visual_State::Disabled;
 					else if (node->pressed || node->hovered)
 						state = Ui_Visual_State::Hovered;
@@ -1790,11 +1810,7 @@ namespace engine
 						node->rect.y + (node->rect.h - node_text_height) * 0.5f, 0.0f,
 						with_opacity(node->text_color, node->opacity));
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				//系统焦点环
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			//单选按钮：圆形空心环 + 选中圆点 + 右侧标签
@@ -1809,7 +1825,7 @@ namespace engine
 					? ui.theme_get().accent
 					: (node->role == Ui_Role::Custom ? node->color
 						: ui_theme_color(ui.theme_get(), node->role,
-							node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled));
+							enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled));
 				//深色内底 + 1.5 像素环
 				background_append(box_rect, box_size * 0.5f, 1.5f,
 					with_opacity(ring_color, node->opacity),
@@ -1829,11 +1845,7 @@ namespace engine
 						node->rect.y + (node->rect.h - node_text_height) * 0.5f, 0.0f,
 						with_opacity(node->text_color, node->opacity));
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				//系统焦点环
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			//开关：圆角轨道 + 左右滑块
@@ -1847,7 +1859,7 @@ namespace engine
 				const Ui_Color track_color = node->checked ? ui.theme_get().accent
 					: (node->role == Ui_Role::Custom ? node->color
 						: ui_theme_color(ui.theme_get(), node->role,
-							node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled));
+							enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled));
 				rounded_quad_append(track_rect, track_h * 0.5f,
 					with_opacity(track_color, node->opacity));
 				//滑块直径取轨道高减 4，选中靠右、未选中靠左
@@ -1860,11 +1872,7 @@ namespace engine
 				rounded_quad_append(knob_rect, knob_size * 0.5f,
 					with_opacity(Ui_Color{ 0.95f, 0.95f, 0.98f, 1.0f }, node->opacity));
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				//系统焦点环
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			//列表控件：背景 + 等分行 + 当前项高亮 + 行文本
@@ -1872,7 +1880,7 @@ namespace engine
 			{
 				const Ui_Color box_color = node->role == Ui_Role::Custom ? node->color
 					: ui_theme_color(ui.theme_get(), node->role,
-						node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
+						enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
 				background_append(node->rect, node->corner_radius, node->border_width,
 					with_opacity(node->border_color, node->opacity),
 					with_opacity(box_color, node->opacity));
@@ -1900,10 +1908,7 @@ namespace engine
 					}
 				}
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			//滑动条：轨道 + 进度填充 + 滑块
@@ -1920,7 +1925,7 @@ namespace engine
 					: Ui_Rect{ node->rect.x, node->rect.y + node->rect.h * 0.5f - 2.0f, node->rect.w, 4.0f };
 				const Ui_Color track_color = node->role == Ui_Role::Custom ? node->color
 					: ui_theme_color(ui.theme_get(), node->role,
-						node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
+						enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
 				quad_append(track_rect, with_opacity(track_color, node->opacity));
 				//已选进度
 				if (vertical)
@@ -1959,11 +1964,7 @@ namespace engine
 				}
 				rounded_quad_append(knob_rect, node->corner_radius, with_opacity(knob_color, node->opacity));
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				//系统焦点环
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			//进度条：背景 + 按值填充前景 + 可选居中标签
@@ -1972,7 +1973,7 @@ namespace engine
 				//背景按角色取主题色（Custom 用节点颜色）
 				const Ui_Color background_color = node->role == Ui_Role::Custom ? node->color
 					: ui_theme_color(ui.theme_get(), node->role,
-						node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
+						enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
 				background_append(node->rect, node->corner_radius, node->border_width,
 					with_opacity(node->border_color, node->opacity),
 					with_opacity(background_color, node->opacity));
@@ -2000,7 +2001,7 @@ namespace engine
 			{
 				const Ui_Color box_color = node->role == Ui_Role::Custom ? node->color
 					: ui_theme_color(ui.theme_get(), node->role,
-						node->enabled ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
+						enabled_effective ? Ui_Visual_State::Normal : Ui_Visual_State::Disabled);
 				background_append(node->rect, node->corner_radius, node->border_width,
 					with_opacity(node->border_color, node->opacity),
 					with_opacity(box_color, node->opacity));
@@ -2043,10 +2044,7 @@ namespace engine
 					}
 				}
 				//焦点环
-				if (node->focused)
-					focus_ring(node->rect);
-				if (node->system_focused)
-					system_focus_ring(node->rect);
+				focus_rings(*node, enabled_effective);
 				break;
 			}
 			default:
