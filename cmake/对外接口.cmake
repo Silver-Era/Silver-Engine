@@ -30,20 +30,19 @@
 #     本层自有包含由「项目根」统一承担（项目内部一律写项目根相对全路径：
 #     Engine/EngineRenderer/...），它已在 EngineSystem（及 EngineFoundation）对外面的首项里，
 #     故此处只承接即可。
-#     另向本层公共扩展头与「接入 ImGui Vulkan 后端」放开 Vulkan SDK 与 SDL3 公共头
-#     （Vulkan SDK / SDL3/include / SDL3/include/build_config）：
-#       - 公共主头 渲染器.h 仍保持零 Vulkan / SDL 类型（Vulkan-free）；
-#       - 公共扩展头 渲染器_UI通道.h 含 Vulkan / SDL 类型，上层（Test 层）要 include 它、
-#         以及编译 imgui_impl_vulkan.cpp / imgui_impl_sdl3.cpp，必须先拿到这些头。
-#     这是设计文档 §10.1 预留的路线①（「把 Vulkan SDK 包含根提升为 PUBLIC」）的落地。
+#     渲染核心只提供原生 UI（Ui_Context）：不再向任何外部 UI 框架提供集成通道。
+#     Vulkan SDK / SDL3 / VMA 全部为本层私有实现依赖，不进 BYJY_RENDERER_OUT_INC；
+#     公共主头 渲染器.h 的包含闭包保持零 Vulkan / SDL 类型（Vulkan-free）。
 #
 # 私有包含根（对外面的「补集」，本层源码注释中「见 cmake/对外接口.cmake 的私有包含根」即指本节）
 #     下面这些目录只对「本层自身编译」可见，由 Engine/EngineRenderer/CMakeLists.txt 的
 #     target_include_directories(... PRIVATE ...) 段声明，不进 BYJY_RENDERER_OUT_INC，
 #     因此层外拿不到它们：
-#       SDL3/src                       SDL3 内部头（仅本层个别实现用到）
+#       Vulkan SDK 的 Include           Vulkan 公共头
+#       SDL3/include, SDL3/include/build_config   SDL3 公共头
+#       SDL3/src                        SDL3 内部头（仅本层个别实现用到）
 #       external/VulkanMemoryAllocator/include   VMA 头（vk_mem_alloc.h）
-#       external/                     第三方顶层（含 glm）
+#       external/                       第三方顶层（含 glm）
 #     声明落点见 Engine/EngineRenderer/CMakeLists.txt 的 PRIVATE 段。
 #
 # 链接与系统库为什么比 EngineFoundation 面多
@@ -65,13 +64,6 @@ set(BYJY_RENDERER_OUT_LIBDIR "${BYJY_RENDERER_ROOT}")
 
 set(BYJY_RENDERER_OUT_INC
     ${BYJY_ENGINE_SYSTEM_OUT_INC}
-    # 公共扩展头与上层接入 ImGui Vulkan 后端所需的包含根（见上方「包含目录」节说明）
-    "${BYJY_VULKAN_INCLUDE_DIR}"
-    "${BYJY_RENDERER_ROOT}/external/SDL3/include"
-    "${BYJY_RENDERER_ROOT}/external/SDL3/include/build_config"
-    # VMA 头（vk_mem_alloc.h）：公共扩展头 渲染器_UI通道.h 经 帧上下文.h 传递到 交换链.h，
-    # 上层 include 该扩展头时需能解析到 vk_mem_alloc.h，故并入对外面
-    "${BYJY_RENDERER_ROOT}/external/VulkanMemoryAllocator/include"
 )
 
 set(BYJY_RENDERER_OUT_DEF  "${BYJY_ENGINE_SYSTEM_OUT_DEF}")

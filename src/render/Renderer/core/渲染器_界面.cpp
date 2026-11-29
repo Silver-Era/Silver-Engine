@@ -18,15 +18,6 @@ namespace engine
 	{
 	}
 
-	//UI 通道
-	Ui_Channel_Context* Render_Ui::ui_channel(void)
-	{
-		//若状态未分配
-		if (state_ptr == nullptr)
-			return nullptr;
-		return &(*state_ptr).ui_channel;
-	}
-
 	//原生 UI 上下文
 	Ui_Context* Render_Ui::ui_context(void)
 	{
@@ -137,26 +128,15 @@ namespace engine
 		if (state_ptr == nullptr || owner == nullptr)
 			return;
 		/*
-		⑲ UI 通道
-		向上层提供 ImGui Vulkan 后端所需的实例 / 设备 / 队列 / 窗口 / 图像信息与动态渲染口径；
-		绘制回调由上层经 ui_channel() 另行设置（渲染层不代管 UI）。
-		*/
-		(*state_ptr).ui_channel.build(core->device.instance_get(), core->device.physical_device_get(),
-			core->device.device_get(), core->device.graphics_family_get(), core->device.graphics_queue_get(),
-			core->platform.window_get(), effective.frame_overlap, core->swapchain.image_count_get(),
-			core->swapchain.format_get(), core->swapchain.depth_format_get());
-		/*
-		把事件泵的 SDL 事件桥接到 UI 通道
-		上层经 ui_channel()->event_callback_set 注册回调后，事件泵每帧逐个事件转交，
-		供上层平台后端（imgui_impl_sdl3）处理键鼠与文本输入；未注册时该桥接为空操作。
-		桥接不持有资源；解除见 shutdown。
+		平台事件转发
+		事件泵每帧逐个事件转交输入聚合器（原生 UI 的唯一输入来源）。
+		渲染核心不再向外部 UI 框架转发事件。
 		*/
 		core->platform.event_forward_set(
 			[](const SDL_Event* event, void* user_data) {
-				//界面域（先喂输入聚合器，再转交外部 UI 平台后端）
+				//界面域输入聚合器
 				Render_Ui* self = static_cast<Render_Ui*>(user_data);
 				(*self->state_ptr).input.event_feed(event);
-				(*self->state_ptr).ui_channel.event_dispatch(event);
 			},
 			this);
 		/*
@@ -259,8 +239,6 @@ namespace engine
 		(*state_ptr).text.shutdown();
 		//字体图集纹理依赖纹理模块，须先归还
 		(*state_ptr).font.destroy();
-		//UI 通道仅清句柄与回调（不拥有资源）
-		(*state_ptr).ui_channel.destroy();
 	}
 
 	//确保 UI 管线（纯色 / 文字）就绪（惰性登记；失败返回假且不留下半登记状态）
@@ -363,8 +341,5 @@ namespace engine
 			const uint32_t slot = self->core->frame.slot_index_get();
 			(*self->state_ptr).ui_render.draw((*self->state_ptr).ui, command_buffer, extent, slot);
 		}
-		//外部 UI 回调（未注册时为空操作）
-		if (const Frame_Ui_Callback* external = (*self->state_ptr).ui_channel.draw_callback_get())
-			external->fn(command_buffer, external->user_data);
 	}
 }

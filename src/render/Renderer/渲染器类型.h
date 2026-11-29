@@ -29,8 +29,6 @@
 //游戏引擎命名空间
 namespace engine
 {
-	//UI 通道（扩展公共头 渲染器_UI通道.h 定义；此处仅前置声明，保持本公共头零 Vulkan / SDL 类型）
-	class Ui_Channel_Context;
 	//原生 UI 上下文（完整定义见 用户界面.h，SDL / Vulkan-free）
 	class Ui_Context;
 	//帧输入聚合器（完整定义见公共扩展头 输入聚合.h，含 SDL3 类型）

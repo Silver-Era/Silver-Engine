@@ -7,9 +7,6 @@ namespace engine
 	//界面域状态
 	struct Ui_State
 	{
-		//UI 通道（供上层接入 ImGui Vulkan 后端；不代管 UI）
-		Ui_Channel_Context ui_channel;
-
 		Ui_Context ui;
 
 		Ui_Renderer ui_render;

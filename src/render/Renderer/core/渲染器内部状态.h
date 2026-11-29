@@ -22,7 +22,6 @@
 #include "Engine/EngineRenderer/src/render/Thread/线程池.h"
 #include "Engine/EngineRenderer/src/render/Text/字体.h"
 #include "Engine/EngineRenderer/src/render/Text/文字渲染.h"
-#include "Engine/EngineRenderer/src/render/Renderer/渲染器_UI通道.h"
 #include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 #include "Engine/EngineRenderer/src/render/UI/UI渲染器.h"

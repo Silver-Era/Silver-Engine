@@ -24,11 +24,6 @@ namespace engine
 		Render_Ui& operator=(const Render_Ui&) = delete;
 
 		//=== 原界面域接口方法（签名原样照抄）===
-		/*
-		UI 通道（供上层接入 ImGui Vulkan 后端）
-		返回渲染层持有的 UI 通道（完整定义见 渲染器_UI通道.h）；未初始化时返回空。
-		*/
-		Ui_Channel_Context* ui_channel(void);
 		//原生 UI 上下文（保留模式控件树；未初始化时返回空）
 		Ui_Context* ui_context(void);
 		//最近一帧 UI 绘制统计（第八百九十九轮；未初始化时返回全零）
