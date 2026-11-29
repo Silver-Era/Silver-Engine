@@ -252,30 +252,17 @@ file(GLOB_RECURSE BYJY_EXTERNAL_HEADERS CONFIGURE_DEPENDS
 # 编进符号名，生成 版本锚点.h/.cpp；cpp 编入本库，h 随本层头快照发布。
 # 上层（EngineRenderer / Test / Game）编译时由导入目标强制包含该头，头库错配即 LNK2019。
 # 说明：哈希目录默认与头快照镜像范围一致；本层额外把 external/ 下的第三方头
-#       （bullet3 / Lua / Sol2）纳入哈希（HASH_DIRS），使第三方头变更同样触发版次变化。
+#       （bullet3）纳入哈希（HASH_DIRS），使第三方头变更同样触发版次变化。
 # =============================================================================
 set(BYJY_ENGINE_SYSTEM_ANCHOR_REL "Engine/EngineSystem/版本锚点.h")
-set(BYJY_ENGINE_SYSTEM_ANCHOR_DIR "${CMAKE_BINARY_DIR}/生成")
-set(BYJY_ENGINE_SYSTEM_ANCHOR_H "${BYJY_ENGINE_SYSTEM_ANCHOR_DIR}/版本锚点.h")
-set(BYJY_ENGINE_SYSTEM_ANCHOR_CPP "${BYJY_ENGINE_SYSTEM_ANCHOR_DIR}/版本锚点.cpp")
 
-add_custom_command(
-    OUTPUT "${BYJY_ENGINE_SYSTEM_ANCHOR_H}" "${BYJY_ENGINE_SYSTEM_ANCHOR_CPP}"
-    COMMAND "${CMAKE_COMMAND}"
-        "-DSRC_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DMIRROR_DIRS=Engine/EngineSystem/common;Engine/EngineSystem/src"
-        "-DHASH_DIRS=Engine/EngineSystem/common;Engine/EngineSystem/src;Engine/EngineSystem/external"
-        "-DBUILD_TYPE=$<CONFIG>"
-        "-DOUT_H=${BYJY_ENGINE_SYSTEM_ANCHOR_H}"
-        "-DOUT_CPP=${BYJY_ENGINE_SYSTEM_ANCHOR_CPP}"
-        "-DLAYER_TOKEN=engine_system"
-        -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成版本锚点.cmake"
-    DEPENDS ${SYSTEM_HEADERS} ${BYJY_EXTERNAL_HEADERS} "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成版本锚点.cmake"
-    COMMENT "生成 EngineSystem 版次锚点"
-    VERBATIM
-)
-set_source_files_properties("${BYJY_ENGINE_SYSTEM_ANCHOR_CPP}" PROPERTIES GENERATED TRUE)
-target_sources(EngineSystem PRIVATE "${BYJY_ENGINE_SYSTEM_ANCHOR_CPP}")
+# 按生成器配置逐个生成锚点（单配置一个、多配置每配置一个），全部 .cpp 编入本库
+byjy_shengcheng_anchor(EngineSystem engine_system "${BYJY_PROJECT_ROOT}"
+    "Engine/EngineSystem/common;Engine/EngineSystem/src"
+    "Engine/EngineSystem/common;Engine/EngineSystem/src;Engine/EngineSystem/external"
+    BYJY_ENGINE_SYSTEM_ANCHOR_CPPS BYJY_ENGINE_SYSTEM_ANCHOR_H
+    ${SYSTEM_HEADERS} ${BYJY_EXTERNAL_HEADERS})
+target_sources(EngineSystem PRIVATE ${BYJY_ENGINE_SYSTEM_ANCHOR_CPPS})
 
 target_include_directories(EngineSystem PUBLIC
     ${BYJY_ENGINE_SYSTEM_INC}
@@ -346,24 +333,32 @@ add_dependencies(EngineSystemIncludeSnapshot EngineSystem)
 # =============================================================================
 # 产物：<构建树>/lib/cmake/EngineSystem/EngineSystemConfig.cmake
 # 依赖：EngineFoundation（Config 内 find_dependency 传递）
-# 包含目录：本层头快照 + Sol2 / Lua / bullet3 三条第三方根
-# 说明：当前只支持单配置布局（Ninja 双树）；VS 多配置留待后续。
-if(NOT CMAKE_CONFIGURATION_TYPES)
-    set(BYJY_ENGINE_SYSTEM_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineSystem")
-    add_custom_target(EngineSystemPackageConfig ALL
-        COMMAND "${CMAKE_COMMAND}"
-            "-DLAYER=EngineSystem"
-            "-DPKG_DIR=${BYJY_ENGINE_SYSTEM_PACKAGE_DIR}"
-            "-DCONFIG=$<CONFIG>"
-            "-DDEPS=EngineFoundation"
-            "-DINCLUDE_EXTRA=${BYJY_ENGINE_SYSTEM_ROOT}/external/Sol2/include;${BYJY_ENGINE_SYSTEM_ROOT}/external/Lua;${BULLET_ROOT}"
-            -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/生成包配置.cmake"
-        COMMENT "生成 EngineSystem 包配置（find_package 原型）"
-        VERBATIM
-    )
-    add_dependencies(EngineSystemPackageConfig EngineSystemIncludeSnapshot)
+# 包含目录：本层头快照 + bullet3
+# 说明：单配置生成 single 布局，多配置生成 multi 布局（按 $<CONFIG> 选库 / 头 / 锚点）。
+set(BYJY_ENGINE_SYSTEM_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineSystem")
+if(CMAKE_CONFIGURATION_TYPES)
+    set(_byjy_pkg_layout "multi")
+    set(_byjy_pkg_configs "Debug;Release")
+    set(_byjy_pkg_config "Debug")
 else()
-    message(STATUS "包配置原型仅生成单配置布局，当前生成器为多配置，跳过 EngineSystem")
+    set(_byjy_pkg_layout "single")
+    set(_byjy_pkg_configs "${CMAKE_BUILD_TYPE}")
+    set(_byjy_pkg_config "${CMAKE_BUILD_TYPE}")
+endif()
+execute_process(
+    COMMAND "${CMAKE_COMMAND}"
+        "-DLAYOUT=${_byjy_pkg_layout}"
+        "-DCONFIGS=${_byjy_pkg_configs}"
+        "-DCONFIG=${_byjy_pkg_config}"
+        "-DLAYER=EngineSystem"
+        "-DPKG_DIR=${BYJY_ENGINE_SYSTEM_PACKAGE_DIR}"
+        "-DDEPS=EngineFoundation"
+        "-DINCLUDE_EXTRA=${BULLET_ROOT}"
+        -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/生成包配置.cmake"
+    RESULT_VARIABLE _byjy_pkg_result
+)
+if(NOT _byjy_pkg_result EQUAL 0)
+    message(FATAL_ERROR "EngineSystem 包配置生成失败（${_byjy_pkg_result}）")
 endif()
 
 # =============================================================================
@@ -384,22 +379,22 @@ add_custom_target(EngineSystemVersionPublish ALL
         "-DCONFIG_TREE=x64-$<CONFIG>"
         "-DCACHE_ROOT=${BYJY_BANBEN_CACHE_ROOT}"
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DEXTRA_DIR=lib/cmake"
+        "-DPACKAGE_LAYER=EngineSystem"
+        "-DPACKAGE_CONFIG=$<CONFIG>"
+        "-DPACKAGE_DEPS=EngineFoundation"
+        "-DPACKAGE_INCLUDE_EXTRA=${BULLET_ROOT}"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineSystem 版本缓存"
     VERBATIM
 )
 add_dependencies(EngineSystemVersionPublish EngineSystemIncludeSnapshot)
-if(TARGET EngineSystemPackageConfig)
-    add_dependencies(EngineSystemVersionPublish EngineSystemPackageConfig)
-endif()
 
 # =============================================================================
 # 4. 安装规则（与 EngineFoundation 同口径，仅安装本层自有头）
 # =============================================================================
-# 说明：external/ 下的第三方头（Sol2 / Lua / bullet3）不随本层安装 —— 它们在外
-#       对面上是独立的绝对路径条目，不进头快照，也不属于本层产物。
+# 说明：external/ 下的第三方头（bullet3）不随本层安装 —— 它在外对面上是
+#       独立的绝对路径条目，不进头快照，也不属于本层产物。
 #       构建期生成的 版本锚点.h 同样不在安装范围（当前无安装使用方）。
 foreach(_byjy_install_dir IN ITEMS "common" "src")
     install(DIRECTORY "${PROJECT_ROOT_DIR}/${_byjy_install_dir}"
