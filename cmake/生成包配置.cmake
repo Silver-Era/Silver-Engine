@@ -3,40 +3,29 @@
 # -----------------------------------------------------------------------------
 # 位置：Engine/EngineFoundation/cmake/生成包配置.cmake
 #
-# 产物
-#   <PKG_DIR>/<LAYER>Config.cmake
-#
 # 参数
-#   LAYER         层名（EngineFoundation / EngineSystem / EngineRenderer）
-#   PKG_DIR       包目录（.../lib/cmake/<LAYER>）
-#   CONFIG        构建配置（Ninja 下为 Debug / Release）
-#   LIB_NAME      静态库名；缺省 = LAYER
-#   DEPS          依赖层名列表（分号分隔），生成 find_dependency()
-#   INCLUDE_EXTRA 头快照之外的包含目录（第三方头，分号分隔）
-#   LINK_LIBS     额外链接库文件（如 vulkan-1.lib，分号分隔）
-#   SYS_LIBS      系统库（分号分隔）
-#   SHADER_REL    可选的着色器目录（相对包根），用于导出 <LAYER>_SHADER_DIR
-#   ANCHOR_REL    版次锚点头相对快照根；缺省 Engine/<LAYER>/版本锚点.h
+#   LAYER / PKG_DIR / LIB_NAME / DEPS / INCLUDE_EXTRA / LINK_LIBS / SYS_LIBS
+#   SHADER_REL / ANCHOR_REL / TARGET_NAME
+#   LAYOUT   single（默认）| multi
+#   CONFIG   single 布局的构建配置（Debug / Release）
+#   CONFIGS  multi 布局的配置列表（默认 Debug;Release）
 #
-# 要点
-#   1) 路径全部相对包根（Config 所在目录上溯三级），同一份 Config 在
-#      「构建树」与「版本缓存条目」两种布局下都能用：
-#        构建树：<build>/lib/cmake/<LAYER>/<LAYER>Config.cmake
-#        缓存  ：<缓存>/<LAYER>/x64-<配置>/<哈希>/lib/cmake/<LAYER>/...
-#   2) 导入目标名为 <LAYER>::<LAYER>；
-#   3) 包含目录只给头快照根 + 层专属第三方目录，不给项目根；
-#   4) 版次锚点仍按 MSVC /FI、GCC -include 注入；
-#   5) 依赖通过 find_dependency() 传递，保证下层包已先被找到。
+# 两种布局
+#   single：<包根>/lib/<库>.lib、<包根>/include、<包根>/include/<锚点>
+#   multi ：<包根>/lib/<配置>/<库>.lib、<包根>/include/<配置>、按 $<CONFIG> 选择
 #
-# 原型限制
-#   仅覆盖单配置布局（Ninja 双树）；多配置生成器（VS）需要按配置分目录。
-#   第三方头仍引用源码树绝对路径，正式版应随包分发或单独做依赖包。
+# 说明
+#   路径全部相对包根（Config 所在目录上溯三级），构建树与版本缓存条目共用同一写法。
+#   multi 布局的 RelWithDebInfo / MinSizeRel 映射到 Release 的库与锚点。
 # =============================================================================
 
-if(NOT LAYER OR NOT PKG_DIR OR NOT CONFIG)
-    message(FATAL_ERROR "生成包配置：缺少参数 LAYER / PKG_DIR / CONFIG")
+if(NOT LAYER OR NOT PKG_DIR)
+    message(FATAL_ERROR "生成包配置：缺少参数 LAYER / PKG_DIR")
 endif()
 
+if(NOT LAYOUT)
+    set(LAYOUT "single")
+endif()
 if(NOT LIB_NAME)
     set(LIB_NAME "${LAYER}")
 endif()
@@ -46,75 +35,128 @@ endif()
 if(NOT TARGET_NAME)
     set(TARGET_NAME "${LAYER}::${LAYER}")
 endif()
+if(NOT CONFIGS)
+    set(CONFIGS "Debug;Release")
+endif()
+if("${LAYOUT}" STREQUAL "single" AND NOT CONFIG)
+    message(FATAL_ERROR "生成包配置：single 布局缺少 CONFIG")
+endif()
 
 file(TO_CMAKE_PATH "${PKG_DIR}" PKG_DIR)
+file(MAKE_DIRECTORY "${PKG_DIR}")
 
-set(CONFIG_UPPER "")
-string(TOUPPER "${CONFIG}" CONFIG_UPPER)
-
-# 依赖：find_dependency 行 + 链接目标列表
+# 依赖与链接项
 set(DEP_FIND "")
 set(DEP_TARGETS "")
 foreach(_dep IN LISTS DEPS)
     string(APPEND DEP_FIND "find_dependency(${_dep} CONFIG)\n")
     list(APPEND DEP_TARGETS "${_dep}::${_dep}")
 endforeach()
-
-# 链接项：依赖目标 + 额外库 + 系统库
 set(LINK_TARGETS "${DEP_TARGETS}")
 foreach(_item IN LISTS LINK_LIBS SYS_LIBS)
     list(APPEND LINK_TARGETS "${_item}")
 endforeach()
 
-file(MAKE_DIRECTORY "${PKG_DIR}")
-
-set(_template [=[# =============================================================================
-# @LAYER@ 包配置（构建期生成物，勿手改）
+set(_text "# =============================================================================
+# ${LAYER} 包配置（构建期生成物，勿手改）
 # 由 Engine/EngineFoundation/cmake/生成包配置.cmake 生成
 # =============================================================================
 
-if(TARGET @TARGET_NAME@)
+if(TARGET ${TARGET_NAME})
     return()
 endif()
 
 include(CMakeFindDependencyMacro)
-@DEP_FIND@
-# 包根：<包根>/lib/cmake/@LAYER@ → 上溯三级
-get_filename_component(_byjy_pkg_root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+${DEP_FIND}
+# 包根：<包根>/lib/cmake/${LAYER} → 上溯三级
+get_filename_component(_byjy_pkg_root \"\${CMAKE_CURRENT_LIST_DIR}/../../..\" ABSOLUTE)
 
-set(_byjy_lib "${_byjy_pkg_root}/lib/@LIB_NAME@.lib")
-set(_byjy_inc "${_byjy_pkg_root}/include")
-set(_byjy_anchor "${_byjy_inc}/@ANCHOR_REL@")
+add_library(${TARGET_NAME} STATIC IMPORTED)
+")
 
-add_library(@TARGET_NAME@ STATIC IMPORTED)
-set_target_properties(@TARGET_NAME@ PROPERTIES
-    IMPORTED_CONFIGURATIONS "@CONFIG_UPPER@"
-    IMPORTED_LOCATION "${_byjy_lib}"
-    IMPORTED_LOCATION_@CONFIG_UPPER@ "${_byjy_lib}"
-    INTERFACE_INCLUDE_DIRECTORIES "${_byjy_inc};@INCLUDE_EXTRA@"
-    INTERFACE_LINK_LIBRARIES "@LINK_TARGETS@"
+if("${LAYOUT}" STREQUAL "single")
+    string(TOUPPER "${CONFIG}" CONFIG_UPPER)
+    string(APPEND _text "set_target_properties(${TARGET_NAME} PROPERTIES
+    IMPORTED_CONFIGURATIONS \"${CONFIG_UPPER}\"
+    IMPORTED_LOCATION \"\${_byjy_pkg_root}/lib/${LIB_NAME}.lib\"
+    IMPORTED_LOCATION_${CONFIG_UPPER} \"\${_byjy_pkg_root}/lib/${LIB_NAME}.lib\"
+    INTERFACE_INCLUDE_DIRECTORIES \"\${_byjy_pkg_root}/include;${INCLUDE_EXTRA}\"
+    INTERFACE_LINK_LIBRARIES \"${LINK_TARGETS}\"
 )
 
-# 版次锚点：每个消费 TU 强制前置包含，头库错配即链接期 LNK2019
-if(EXISTS "${_byjy_anchor}")
+set(_byjy_anchor \"\${_byjy_pkg_root}/include/${ANCHOR_REL}\")
+if(EXISTS \"\${_byjy_anchor}\")
     if(MSVC)
-        set_property(TARGET @TARGET_NAME@ APPEND PROPERTY
-            INTERFACE_COMPILE_OPTIONS "/FI${_byjy_anchor}")
+        set_property(TARGET ${TARGET_NAME} APPEND PROPERTY
+            INTERFACE_COMPILE_OPTIONS \"/FI\${_byjy_anchor}\")
     else()
-        set_property(TARGET @TARGET_NAME@ APPEND PROPERTY
-            INTERFACE_COMPILE_OPTIONS "-include" "${_byjy_anchor}")
+        set_property(TARGET ${TARGET_NAME} APPEND PROPERTY
+            INTERFACE_COMPILE_OPTIONS \"-include\" \"\${_byjy_anchor}\")
     endif()
 else()
-    message(WARNING "@LAYER@ 包配置：缺少版次锚点头 ${_byjy_anchor}")
+    message(WARNING \"${LAYER} 包配置：缺少版次锚点头 \${_byjy_anchor}\")
+endif()
+")
+else()
+    # multi：按配置给库位置、包含根与锚点
+    set(_upper_cfgs "")
+    foreach(_cfg IN LISTS CONFIGS)
+        string(TOUPPER "${_cfg}" _u)
+        list(APPEND _upper_cfgs "${_u}")
+    endforeach()
+    list(REMOVE_DUPLICATES _upper_cfgs)
+    list(JOIN _upper_cfgs ";" _upper_str)
+
+    string(APPEND _text "set_target_properties(${TARGET_NAME} PROPERTIES
+    IMPORTED_CONFIGURATIONS \"${_upper_str}\"
+    MAP_IMPORTED_CONFIG_RELWITHDEBINFO Release
+    MAP_IMPORTED_CONFIG_MINSIZEREL Release
+")
+    foreach(_cfg IN LISTS CONFIGS)
+        string(TOUPPER "${_cfg}" _u)
+        string(APPEND _text "    IMPORTED_LOCATION_${_u} \"\${_byjy_pkg_root}/lib/${_cfg}/${LIB_NAME}.lib\"\n")
+    endforeach()
+
+    # 包含根：按 $<CONFIG> 选对应快照；额外配置复用 Release
+    set(_inc_exprs "")
+    foreach(_cfg IN LISTS CONFIGS)
+        list(APPEND _inc_exprs "$<$<CONFIG:${_cfg}>:\${_byjy_pkg_root}/include/${_cfg}>")
+    endforeach()
+    if("Release" IN_LIST CONFIGS)
+        list(APPEND _inc_exprs
+            "$<$<CONFIG:RelWithDebInfo>:\${_byjy_pkg_root}/include/Release>"
+            "$<$<CONFIG:MinSizeRel>:\${_byjy_pkg_root}/include/Release>")
+    endif()
+    list(JOIN _inc_exprs ";" _inc_str)
+    if(NOT "${INCLUDE_EXTRA}" STREQUAL "")
+        set(_inc_str "${_inc_str};${INCLUDE_EXTRA}")
+    endif()
+    string(APPEND _text "    INTERFACE_INCLUDE_DIRECTORIES \"${_inc_str}\"\n")
+    string(APPEND _text "    INTERFACE_LINK_LIBRARIES \"${LINK_TARGETS}\"\n)\n\n")
+
+    # 锚点：MSVC 用 /FI 生成器表达式；其他编译器用 -include + 路径两条
+    string(APPEND _text "if(MSVC)\n")
+    foreach(_cfg IN LISTS CONFIGS)
+        string(APPEND _text "    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INTERFACE_COMPILE_OPTIONS\n")
+        string(APPEND _text "        \"$<$<CONFIG:${_cfg}>:/FI\${_byjy_pkg_root}/include/${_cfg}/${ANCHOR_REL}>\")\n")
+    endforeach()
+    if("Release" IN_LIST CONFIGS)
+        string(APPEND _text "    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INTERFACE_COMPILE_OPTIONS\n")
+        string(APPEND _text "        \"$<$<OR:$<CONFIG:RelWithDebInfo>,$<CONFIG:MinSizeRel>>:/FI\${_byjy_pkg_root}/include/Release/${ANCHOR_REL}>\")\n")
+    endif()
+    string(APPEND _text "else()\n")
+    foreach(_cfg IN LISTS CONFIGS)
+        string(APPEND _text "    set_property(TARGET ${TARGET_NAME} APPEND PROPERTY INTERFACE_COMPILE_OPTIONS\n")
+        string(APPEND _text "        \"$<$<CONFIG:${_cfg}>:-include>\"\n")
+        string(APPEND _text "        \"$<$<CONFIG:${_cfg}>:\${_byjy_pkg_root}/include/${_cfg}/${ANCHOR_REL}>\")\n")
+    endforeach()
+    string(APPEND _text "endif()\n")
 endif()
 
-# 可选：本层运行期资源目录（如渲染层 shaders）
-if(NOT "@SHADER_REL@" STREQUAL "")
-    set(@LAYER@_SHADER_DIR "${_byjy_pkg_root}/@SHADER_REL@")
+# 可选：本层运行期资源目录
+if(NOT "${SHADER_REL}" STREQUAL "")
+    string(APPEND _text "\nset(${LAYER}_SHADER_DIR \"\${_byjy_pkg_root}/${SHADER_REL}\")\n")
 endif()
-]=])
 
-string(CONFIGURE "${_template}" _config_text @ONLY)
-file(WRITE "${PKG_DIR}/${LAYER}Config.cmake" "${_config_text}")
-
-message(STATUS "包配置已生成：${PKG_DIR}/${LAYER}Config.cmake（${CONFIG}）")
+file(WRITE "${PKG_DIR}/${LAYER}Config.cmake" "${_text}")
+message(STATUS "包配置已生成：${PKG_DIR}/${LAYER}Config.cmake（${LAYOUT}）")

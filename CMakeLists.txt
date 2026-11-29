@@ -113,6 +113,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)         # 禁用 GCC/MSVC 的编译器扩展，提
 get_filename_component(PROJECT_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}" ABSOLUTE)
 get_filename_component(BYJY_PROJECT_ROOT "${PROJECT_ROOT_DIR}/../.." ABSOLUTE)
 
+# 共享构建工具：版本锚点生成 / 版本解析（本层无下层可接，但函数仍由本层托管）
+include("${PROJECT_ROOT_DIR}/cmake/接入下层.cmake")
+
 # 递归搜索引擎源码目录（src / common / external）下的 .cpp 文件
 # 注：本层源文件统一用 .cpp；external/ 下即便存在 .c 也不收（Lua 等 C 源码不在本层编译）
 # CONFIGURE_DEPENDS 让 CMake 在构建时自动检测新增/删除的源文件（不必手动重新运行 cmake）
@@ -198,26 +201,13 @@ include("${PROJECT_ROOT_DIR}/源文件列表.cmake")
 # 说明：哈希目录与本层头快照的镜像范围严格一致（见第 5.5 节 MIRROR_DIRS）。
 # =============================================================================
 set(BYJY_ENGINE_FOUNDATION_ANCHOR_REL "Engine/EngineFoundation/版本锚点.h")
-set(BYJY_ENGINE_FOUNDATION_ANCHOR_DIR "${CMAKE_BINARY_DIR}/生成")
-set(BYJY_ENGINE_FOUNDATION_ANCHOR_H "${BYJY_ENGINE_FOUNDATION_ANCHOR_DIR}/版本锚点.h")
-set(BYJY_ENGINE_FOUNDATION_ANCHOR_CPP "${BYJY_ENGINE_FOUNDATION_ANCHOR_DIR}/版本锚点.cpp")
 
-add_custom_command(
-    OUTPUT "${BYJY_ENGINE_FOUNDATION_ANCHOR_H}" "${BYJY_ENGINE_FOUNDATION_ANCHOR_CPP}"
-    COMMAND "${CMAKE_COMMAND}"
-        "-DSRC_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DMIRROR_DIRS=Engine/EngineFoundation/common;Engine/EngineFoundation/src"
-        "-DBUILD_TYPE=$<CONFIG>"
-        "-DOUT_H=${BYJY_ENGINE_FOUNDATION_ANCHOR_H}"
-        "-DOUT_CPP=${BYJY_ENGINE_FOUNDATION_ANCHOR_CPP}"
-        "-DLAYER_TOKEN=engine_foundation"
-        -P "${PROJECT_ROOT_DIR}/cmake/生成版本锚点.cmake"
-    DEPENDS ${ENGINE_HEADERS} "${PROJECT_ROOT_DIR}/cmake/生成版本锚点.cmake"
-    COMMENT "生成 EngineFoundation 版次锚点"
-    VERBATIM
-)
-set_source_files_properties("${BYJY_ENGINE_FOUNDATION_ANCHOR_CPP}" PROPERTIES GENERATED TRUE)
-target_sources(EngineFoundation PRIVATE "${BYJY_ENGINE_FOUNDATION_ANCHOR_CPP}")
+# 按生成器配置逐个生成锚点（单配置一个、多配置每配置一个），全部 .cpp 编入本库
+byjy_shengcheng_anchor(EngineFoundation engine_foundation "${BYJY_PROJECT_ROOT}"
+    "Engine/EngineFoundation/common;Engine/EngineFoundation/src" ""
+    BYJY_ENGINE_FOUNDATION_ANCHOR_CPPS BYJY_ENGINE_FOUNDATION_ANCHOR_H
+    ${ENGINE_HEADERS})
+target_sources(EngineFoundation PRIVATE ${BYJY_ENGINE_FOUNDATION_ANCHOR_CPPS})
 
 # =============================================================================
 # 4. 头文件搜索路径设置
@@ -292,23 +282,31 @@ add_dependencies(EngineFoundationIncludeSnapshot EngineFoundation)
 #               target_link_libraries(<target> PRIVATE EngineFoundation::EngineFoundation)
 # 说明：
 #   - Config 内路径相对包根计算，因此同一份文件在构建树与版本缓存条目下都可用；
-#   - 当前只支持单配置布局（Ninja 双树）；VS 多配置按配置分目录，留待后续扩展；
-#   - 包配置随版本缓存一起发布（第 6 节 EXTRA_DIR=lib/cmake）。
-if(NOT CMAKE_CONFIGURATION_TYPES)
-    set(BYJY_ENGINE_FOUNDATION_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineFoundation")
-    add_custom_target(EngineFoundationPackageConfig ALL
-        COMMAND "${CMAKE_COMMAND}"
-            "-DLAYER=EngineFoundation"
-            "-DPKG_DIR=${BYJY_ENGINE_FOUNDATION_PACKAGE_DIR}"
-            "-DCONFIG=$<CONFIG>"
-            "-DINCLUDE_EXTRA=${JSON_ROOT}"
-            -P "${PROJECT_ROOT_DIR}/cmake/生成包配置.cmake"
-        COMMENT "生成 EngineFoundation 包配置（find_package 原型）"
-        VERBATIM
-    )
-    add_dependencies(EngineFoundationPackageConfig EngineFoundationIncludeSnapshot)
+#   - 单配置生成 single 布局，多配置生成 multi 布局（按 $<CONFIG> 选库 / 头 / 锚点）；
+#   - 配置期生成，构建树里直接可用；版本缓存条目由发布脚本另行生成单配置包。
+set(BYJY_ENGINE_FOUNDATION_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineFoundation")
+if(CMAKE_CONFIGURATION_TYPES)
+    set(_byjy_pkg_layout "multi")
+    set(_byjy_pkg_configs "Debug;Release")
+    set(_byjy_pkg_config "Debug")
 else()
-    message(STATUS "包配置原型仅生成单配置布局，当前生成器为多配置，跳过")
+    set(_byjy_pkg_layout "single")
+    set(_byjy_pkg_configs "${CMAKE_BUILD_TYPE}")
+    set(_byjy_pkg_config "${CMAKE_BUILD_TYPE}")
+endif()
+execute_process(
+    COMMAND "${CMAKE_COMMAND}"
+        "-DLAYOUT=${_byjy_pkg_layout}"
+        "-DCONFIGS=${_byjy_pkg_configs}"
+        "-DCONFIG=${_byjy_pkg_config}"
+        "-DLAYER=EngineFoundation"
+        "-DPKG_DIR=${BYJY_ENGINE_FOUNDATION_PACKAGE_DIR}"
+        "-DINCLUDE_EXTRA=${JSON_ROOT}"
+        -P "${PROJECT_ROOT_DIR}/cmake/生成包配置.cmake"
+    RESULT_VARIABLE _byjy_pkg_result
+)
+if(NOT _byjy_pkg_result EQUAL 0)
+    message(FATAL_ERROR "EngineFoundation 包配置生成失败（${_byjy_pkg_result}）")
 endif()
 
 # =============================================================================
@@ -335,17 +333,15 @@ add_custom_target(EngineFoundationVersionPublish ALL
         "-DCONFIG_TREE=x64-$<CONFIG>"
         "-DCACHE_ROOT=${BYJY_BANBEN_CACHE_ROOT}"
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DEXTRA_DIR=lib/cmake"
+        "-DPACKAGE_LAYER=EngineFoundation"
+        "-DPACKAGE_CONFIG=$<CONFIG>"
+        "-DPACKAGE_INCLUDE_EXTRA=${JSON_ROOT}"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineFoundation 版本缓存"
     VERBATIM
 )
 add_dependencies(EngineFoundationVersionPublish EngineFoundationIncludeSnapshot)
-# 包配置也要随版本缓存发布：先产出 Config，再让发布目标拷贝 lib/cmake
-if(TARGET EngineFoundationPackageConfig)
-    add_dependencies(EngineFoundationVersionPublish EngineFoundationPackageConfig)
-endif()
 
 # =============================================================================
 # 7. 平台兼容性设置（编译选项、宏定义、输出目录）

@@ -319,6 +319,63 @@ function(byjy_tou_kuaizhao_gen out_var imported_target)
 endfunction()
 
 # -----------------------------------------------------------------------------
+# 版次锚点生成（单配置 / 多配置通用）
+#   byjy_shengcheng_anchor(<层名> <层标识> <项目根> <镜像目录> <哈希目录>
+#                          <输出CPP列表变量> <输出锚点头变量> [依赖头文件...])
+#
+# 行为
+#   按当前生成器的配置集合逐个生成 版本锚点.h/.cpp：
+#     单配置：<构建树>/生成/<配置>/版本锚点.*
+#     多配置：<构建树>/生成/<Debug|Release|...>/版本锚点.*
+#   把全部 .cpp 通过 <输出CPP列表变量> 返回给调用方加入目标；
+#   <输出锚点头变量> 返回 "$<CONFIG>/版本锚点.h" 形式的路径，供头快照目标按配置取用。
+#   多配置下每个配置的锚点符号都能编进库，消费方按自身配置引用对应符号。
+# -----------------------------------------------------------------------------
+function(byjy_shengcheng_anchor _layer _token _src_root _mirror_dirs _hash_dirs
+        _out_cpp_list _out_anchor_h)
+    set(_anchor_dir "${CMAKE_BINARY_DIR}/生成")
+
+    # 生成器配置集合：多配置取 CMAKE_CONFIGURATION_TYPES，单配置取 CMAKE_BUILD_TYPE
+    if(CMAKE_CONFIGURATION_TYPES)
+        set(_cfgs ${CMAKE_CONFIGURATION_TYPES})
+    else()
+        set(_cfgs "${CMAKE_BUILD_TYPE}")
+    endif()
+
+    set(_cpp_list "")
+    foreach(_cfg IN LISTS _cfgs)
+        set(_h "${_anchor_dir}/${_cfg}/版本锚点.h")
+        set(_cpp "${_anchor_dir}/${_cfg}/版本锚点.cpp")
+
+        set(_hash_args "")
+        if(NOT "${_hash_dirs}" STREQUAL "")
+            set(_hash_args "-DHASH_DIRS=${_hash_dirs}")
+        endif()
+
+        add_custom_command(
+            OUTPUT "${_h}" "${_cpp}"
+            COMMAND "${CMAKE_COMMAND}"
+                "-DSRC_ROOT=${_src_root}"
+                "-DMIRROR_DIRS=${_mirror_dirs}"
+                ${_hash_args}
+                "-DBUILD_TYPE=${_cfg}"
+                "-DOUT_H=${_h}"
+                "-DOUT_CPP=${_cpp}"
+                "-DLAYER_TOKEN=${_token}"
+                -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/生成版本锚点.cmake"
+            DEPENDS ${ARGN} "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/生成版本锚点.cmake"
+            COMMENT "生成 ${_layer} 版次锚点（${_cfg}）"
+            VERBATIM
+        )
+        set_source_files_properties("${_cpp}" PROPERTIES GENERATED TRUE)
+        list(APPEND _cpp_list "${_cpp}")
+    endforeach()
+
+    set(${_out_cpp_list} "${_cpp_list}" PARENT_SCOPE)
+    set(${_out_anchor_h} "${_anchor_dir}/$<CONFIG>/版本锚点.h" PARENT_SCOPE)
+endfunction()
+
+# -----------------------------------------------------------------------------
 # 版本解析 + 接入（主层构建用）
 #   byjy_jiexi_jieru(<标签> <层名> <层标识> <层目录> <对外接口前缀> <覆盖变量名>)
 #

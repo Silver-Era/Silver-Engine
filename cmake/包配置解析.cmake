@@ -32,11 +32,36 @@ include("${CMAKE_CURRENT_LIST_DIR}/版本工具.cmake")
 #   <层名>_DIR  该配置的包目录（含 <层名>Config.cmake）
 # -----------------------------------------------------------------------------
 function(byjy_baogao_jiexi _layer _layer_dir _cfg)
+    # 聚合层无版本锁 / 无版本缓存：直接取构建树里的包
+    if("${_layer}" STREQUAL "Engine")
+        set(_pkg "${_layer_dir}/out/build/x64-${_cfg}/lib/cmake/Engine")
+        if(NOT EXISTS "${_pkg}/EngineConfig.cmake")
+            message(FATAL_ERROR
+                "包配置解析：找不到 Engine 聚合层的 ${_cfg} 包\n"
+                "  期望位置：${_pkg}/EngineConfig.cmake\n"
+                "  处理方式：先配置 Engine 聚合层的 x64-${_cfg} 构建树（包配置在配置期生成）。")
+        endif()
+        set("Engine_DIR" "${_pkg}" CACHE PATH "Engine 包配置目录（聚合层构建树）" FORCE)
+        message(STATUS "包配置：Engine / ${_cfg} → 聚合层构建树（${_pkg}）")
+        return()
+    endif()
+
     if(EXISTS "${BYJY_BANBEN_LOCK_FILE}")
         include("${BYJY_BANBEN_LOCK_FILE}")
     endif()
 
     set(_lock "${BYJY_LOCK_${_layer}_${_cfg}}")
+
+    # 缓存条目按配置分开，而多配置生成器在配置期只有一个 find_package；
+    # 当前无法用单个 <层>_DIR 同时表达两个配置，故锁非空 + 多配置直接硬失败。
+    if(CMAKE_CONFIGURATION_TYPES AND NOT "${_lock}" STREQUAL "")
+        message(FATAL_ERROR
+            "包配置解析：多配置生成器 + 版本锁尚未支持（${_layer} / ${_cfg} 锁定 ${_lock}）\n"
+            "  版本缓存条目按配置分开，单个 <层>_DIR 无法同时表达 Debug / Release。\n"
+            "  处理方式：① 清空 Engine/版本锁.cmake 对应条目（跟随构建树）；\n"
+            "            ② 或改用单配置生成器（Ninja 双树）锁定版本。")
+    endif()
+
     if("${_lock}" STREQUAL "")
         set(_root "${_layer_dir}/out/build/x64-${_cfg}")
         set(_source "跟随最新构建树")

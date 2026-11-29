@@ -112,6 +112,32 @@ foreach(_extra_one IN LISTS _extra_dirs)
     endforeach()
 endforeach()
 
+# ---------- 包配置（可选；按单配置布局生成到缓存条目） ----------
+# 构建树里的包配置可能是 multi 布局；缓存条目按配置分开，必须生成 single 布局，
+# 否则 Config 会指向条目内不存在的 lib/Debug、include/Release。
+if(PACKAGE_LAYER)
+    if(NOT PACKAGE_CONFIG)
+        set(PACKAGE_CONFIG "Debug")
+    endif()
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}"
+            "-DLAYOUT=single"
+            "-DCONFIG=${PACKAGE_CONFIG}"
+            "-DLAYER=${PACKAGE_LAYER}"
+            "-DPKG_DIR=${_dest}/lib/cmake/${PACKAGE_LAYER}"
+            "-DDEPS=${PACKAGE_DEPS}"
+            "-DINCLUDE_EXTRA=${PACKAGE_INCLUDE_EXTRA}"
+            "-DLINK_LIBS=${PACKAGE_LINK_LIBS}"
+            "-DSYS_LIBS=${PACKAGE_SYS_LIBS}"
+            "-DSHADER_REL=${PACKAGE_SHADER_REL}"
+            -P "${CMAKE_CURRENT_LIST_DIR}/生成包配置.cmake"
+        RESULT_VARIABLE _pkg_result
+    )
+    if(NOT _pkg_result EQUAL 0)
+        message(FATAL_ERROR "发布版本缓存：${PACKAGE_LAYER} 包配置生成失败（${_pkg_result}）")
+    endif()
+endif()
+
 # ---------- 依赖版本记录（供上层做全链一致性校验） ----------
 if(EXISTS "${SRC_BUILD_DIR}/依赖版本.cmake")
     file(COPY_FILE "${SRC_BUILD_DIR}/依赖版本.cmake"
