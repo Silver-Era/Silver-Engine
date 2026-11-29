@@ -89,19 +89,28 @@ endforeach()
 # ---------- 静态库 ----------
 file(COPY_FILE "${LIB_FILE}" "${_dest}/lib/${LAYER_NAME}.lib" ONLY_IF_DIFFERENT)
 
-# ---------- 附属运行期目录（可选；如渲染层的 shaders/） ----------
-# 锁定版本时，上层只会从缓存取该版本；着色器等构建期产物必须一并进来，
-# 否则 Test 按 IMPORTED_LOCATION 推导出的 shaders 目录会落空。
-if(EXTRA_DIR AND IS_DIRECTORY "${SRC_BUILD_DIR}/${EXTRA_DIR}")
-    file(GLOB_RECURSE _extra_files "${SRC_BUILD_DIR}/${EXTRA_DIR}/*")
+# ---------- 附属运行期目录（可选；如渲染层的 shaders/、各层的 lib/cmake/） ----------
+# 锁定版本时，上层只会从缓存取该版本；着色器、包配置等构建期产物必须一并进来。
+# EXTRA_DIRS 为分号列表；单目录写法 EXTRA_DIR 保留兼容。
+set(_extra_dirs "")
+if(EXTRA_DIRS)
+    set(_extra_dirs "${EXTRA_DIRS}")
+elseif(EXTRA_DIR)
+    set(_extra_dirs "${EXTRA_DIR}")
+endif()
+foreach(_extra_one IN LISTS _extra_dirs)
+    if(NOT IS_DIRECTORY "${SRC_BUILD_DIR}/${_extra_one}")
+        continue()
+    endif()
+    file(GLOB_RECURSE _extra_files "${SRC_BUILD_DIR}/${_extra_one}/*")
     foreach(_extra_src IN LISTS _extra_files)
         file(RELATIVE_PATH _extra_rel "${SRC_BUILD_DIR}" "${_extra_src}")
         set(_extra_dst "${_dest}/${_extra_rel}")
-        get_filename_component(_extra_dir "${_extra_dst}" DIRECTORY)
-        file(MAKE_DIRECTORY "${_extra_dir}")
+        get_filename_component(_extra_parent "${_extra_dst}" DIRECTORY)
+        file(MAKE_DIRECTORY "${_extra_parent}")
         file(COPY_FILE "${_extra_src}" "${_extra_dst}" ONLY_IF_DIFFERENT)
     endforeach()
-endif()
+endforeach()
 
 # ---------- 依赖版本记录（供上层做全链一致性校验） ----------
 if(EXISTS "${SRC_BUILD_DIR}/依赖版本.cmake")

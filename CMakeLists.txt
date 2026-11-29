@@ -20,11 +20,12 @@
 #           编译包含根 = 项目根 + 本层根（本层不消费任何下层头，无需头快照）
 # 层间契约：
 #     cmake/对外接口.cmake     本层对外自描述（前缀 BYJY_ENGINE_FOUNDATION）
+#     cmake/接入下层.cmake     四层共享的接入 / 版本解析函数（单一副本）
 #     cmake/导出头快照.cmake   对外头快照导出脚本（上层按与本层库同版次的头编译）
 #     cmake/生成版本锚点.cmake 版次锚点生成脚本（头 / 库错配在链接期报错）
 #     源文件列表.cmake         源文件显式清单（生成物，由 cmake/生成源文件列表.cmake
 #                              自动维护；用途见第 2 节「源文件收集」）
-# 说明：本层不含 cmake/接入下层.cmake —— 无下层可接；
+# 说明：本层无下层可接，但四层共用的接入 / 版本解析脚本存放在本层 cmake/ 下；
 #       本层不对外传递任何第三方库或系统库（窗口 / 图形系统库由渲染层提供）。
 # =============================================================================
 cmake_minimum_required(VERSION 3.20)
@@ -283,6 +284,34 @@ add_custom_target(EngineFoundationIncludeSnapshot ALL
 add_dependencies(EngineFoundationIncludeSnapshot EngineFoundation)
 
 # =============================================================================
+# 5.6 包配置（find_package 原型）
+# =============================================================================
+# 目的：验证能否用标准 find_package / imported target 替掉手写的「接入下层」解析。
+# 产物：<构建树>/lib/cmake/EngineFoundation/EngineFoundationConfig.cmake
+#       消费方：find_package(EngineFoundation CONFIG REQUIRED)
+#               target_link_libraries(<target> PRIVATE EngineFoundation::EngineFoundation)
+# 说明：
+#   - Config 内路径相对包根计算，因此同一份文件在构建树与版本缓存条目下都可用；
+#   - 当前只支持单配置布局（Ninja 双树）；VS 多配置按配置分目录，留待后续扩展；
+#   - 包配置随版本缓存一起发布（第 6 节 EXTRA_DIR=lib/cmake）。
+if(NOT CMAKE_CONFIGURATION_TYPES)
+    set(BYJY_ENGINE_FOUNDATION_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineFoundation")
+    add_custom_target(EngineFoundationPackageConfig ALL
+        COMMAND "${CMAKE_COMMAND}"
+            "-DLAYER=EngineFoundation"
+            "-DPKG_DIR=${BYJY_ENGINE_FOUNDATION_PACKAGE_DIR}"
+            "-DCONFIG=$<CONFIG>"
+            "-DINCLUDE_EXTRA=${JSON_ROOT}"
+            -P "${PROJECT_ROOT_DIR}/cmake/生成包配置.cmake"
+        COMMENT "生成 EngineFoundation 包配置（find_package 原型）"
+        VERBATIM
+    )
+    add_dependencies(EngineFoundationPackageConfig EngineFoundationIncludeSnapshot)
+else()
+    message(STATUS "包配置原型仅生成单配置布局，当前生成器为多配置，跳过")
+endif()
+
+# =============================================================================
 # 6. 版本缓存发布（版本锁机制的供方）
 # =============================================================================
 # 快照与库构建成功后，把它们按「版本哈希」存进 Engine/版本缓存/<层>/x64-<配置>/<哈希>/。
@@ -306,12 +335,17 @@ add_custom_target(EngineFoundationVersionPublish ALL
         "-DCONFIG_TREE=x64-$<CONFIG>"
         "-DCACHE_ROOT=${BYJY_BANBEN_CACHE_ROOT}"
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
+        "-DEXTRA_DIR=lib/cmake"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineFoundation 版本缓存"
     VERBATIM
 )
 add_dependencies(EngineFoundationVersionPublish EngineFoundationIncludeSnapshot)
+# 包配置也要随版本缓存发布：先产出 Config，再让发布目标拷贝 lib/cmake
+if(TARGET EngineFoundationPackageConfig)
+    add_dependencies(EngineFoundationVersionPublish EngineFoundationPackageConfig)
+endif()
 
 # =============================================================================
 # 7. 平台兼容性设置（编译选项、宏定义、输出目录）
