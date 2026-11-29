@@ -22,9 +22,9 @@
 #     赋值进来，本层再在自己的列表里直接引用。纯数据赋值，重复 include 无副作用。
 #
 # 包含目录
-#     本层自有部分只有 bullet3：
-#       碰撞相关公共头直接暴露 btRigidBody / btCollisionShape / btTransform 等类型，
-#       上层必须拿到 bullet3 的 include 根才能编译，故纳入对外面。
+#     本层公共头不暴露 bullet3 类型：bt* 仅出现在 backend/内部头与 Common/数学转换.h，
+#     而后者只被 backend .cpp include，公共头闭包不含 bullet3。
+#     bullet3 因此是本层私有编译依赖，由 CMakeLists 的 PRIVATE 包含根提供，不进对外面。
 #     本层不再声明自身层根/src 两个条目：项目内部一律写「项目根相对全路径」
 #       （Engine/EngineSystem/src/...），由 EngineFoundation 对外面首项「项目根」统一解析。
 # =============================================================================
@@ -36,14 +36,12 @@ get_filename_component(BYJY_ENGINE_SYSTEM_ROOT "${CMAKE_CURRENT_LIST_DIR}/.." AB
 set(BYJY_ENGINE_SYSTEM_OUT_LIB "EngineSystem")
 set(BYJY_ENGINE_SYSTEM_OUT_LIBDIR "${BYJY_ENGINE_SYSTEM_ROOT}")
 
-# ---------- bullet3 ---------- 碰撞检测库
+# ---------- bullet3 ---------- 碰撞检测库（本层私有）
 # 位置：Engine/EngineSystem/external/bullet3/（本层 external/ 下）
-# 注意：此处只声明 include 根，不写 target_* —— 本文件是纯数据声明，
-#       真正落到目标上的动作由 CMakeLists.txt 的 target_include_directories 完成。
+# 仅供本层源码与层内测试编译使用；不进 BYJY_ENGINE_SYSTEM_OUT_INC。
 set(BULLET_ROOT "${BYJY_ENGINE_SYSTEM_ROOT}/external/bullet3/src")
 
 set(BYJY_ENGINE_SYSTEM_OUT_INC
-    "${BULLET_ROOT}"
     ${BYJY_ENGINE_FOUNDATION_OUT_INC}
 )
 
@@ -63,4 +61,5 @@ set(BYJY_ENGINE_SYSTEM_OUT_SYS "${BYJY_ENGINE_FOUNDATION_OUT_SYS}")
 #     注意：glfw 不再由 EngineFoundation 对外面提供 —— EngineFoundation 已撤下全部 GLFW / OpenGL
 #     条目；将来本层若需要窗口能力，须自行声明其包含根与 glfw3.lib。
 #     另：external 下的第三方源码随 `external/*.{cpp,c}` 整目录编入 EngineSystem.lib ——
-#     bullet3（LinearMath + BulletCollision）对内提供符号，对外仅暴露其包含根。
+#     bullet3（LinearMath + BulletCollision）对内提供符号；其包含根仅供本层私有编译，
+#     不对外暴露（公共头闭包不含 bullet3 类型）。

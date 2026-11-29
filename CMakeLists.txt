@@ -270,7 +270,8 @@ target_include_directories(EngineSystem PUBLIC
 )
 # 层内实现文件（.cpp）跨目录包含写「本层根相对」src/...；头文件仍写项目根全路径。
 # 仅本层可见、不向外传播（否则消费者用 src/... 可能命中本层源码）。
-target_include_directories(EngineSystem PRIVATE "${PROJECT_ROOT_DIR}")
+# bullet3 仅本层私有编译依赖（backend/内部头与数学转换.h 使用），不进对外面。
+target_include_directories(EngineSystem PRIVATE "${PROJECT_ROOT_DIR}" "${BULLET_ROOT}")
 
 if(BYJY_ENGINE_SYSTEM_OUT_DEF)
     target_compile_definitions(EngineSystem PUBLIC ${BYJY_ENGINE_SYSTEM_OUT_DEF})
@@ -333,7 +334,7 @@ add_dependencies(EngineSystemIncludeSnapshot EngineSystem)
 # =============================================================================
 # 产物：<构建树>/lib/cmake/EngineSystem/EngineSystemConfig.cmake
 # 依赖：EngineFoundation（Config 内 find_dependency 传递）
-# 包含目录：本层头快照 + bullet3
+# 包含目录：本层头快照 + bullet3（私有，不对外暴露）
 # 说明：单配置生成 single 布局，多配置生成 multi 布局（按 $<CONFIG> 选库 / 头 / 锚点）。
 set(BYJY_ENGINE_SYSTEM_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineSystem")
 if(CMAKE_CONFIGURATION_TYPES)
@@ -352,8 +353,10 @@ execute_process(
         "-DCONFIG=${_byjy_pkg_config}"
         "-DLAYER=EngineSystem"
         "-DPKG_DIR=${BYJY_ENGINE_SYSTEM_PACKAGE_DIR}"
+        "-DTOKEN=engine_system"
         "-DDEPS=EngineFoundation"
-        "-DINCLUDE_EXTRA=${BULLET_ROOT}"
+        "-DDEP_VERSION_EngineFoundation_Debug=${BYJY_RESOLVED_VERSION_EngineFoundation_Debug}"
+        "-DDEP_VERSION_EngineFoundation_Release=${BYJY_RESOLVED_VERSION_EngineFoundation_Release}"
         -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/生成包配置.cmake"
     RESULT_VARIABLE _byjy_pkg_result
 )
@@ -381,8 +384,10 @@ add_custom_target(EngineSystemVersionPublish ALL
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
         "-DPACKAGE_LAYER=EngineSystem"
         "-DPACKAGE_CONFIG=$<CONFIG>"
+        "-DPACKAGE_TOKEN=engine_system"
         "-DPACKAGE_DEPS=EngineFoundation"
-        "-DPACKAGE_INCLUDE_EXTRA=${BULLET_ROOT}"
+        "-DPACKAGE_DEP_VERSION_EngineFoundation_Debug=${BYJY_RESOLVED_VERSION_EngineFoundation_Debug}"
+        "-DPACKAGE_DEP_VERSION_EngineFoundation_Release=${BYJY_RESOLVED_VERSION_EngineFoundation_Release}"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineSystem 版本缓存"
