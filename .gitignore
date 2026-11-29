@@ -1,0 +1,9 @@
+# 测试工程构建产物与运行期资源
+out/
+shaders/
+*.exe
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.exp
