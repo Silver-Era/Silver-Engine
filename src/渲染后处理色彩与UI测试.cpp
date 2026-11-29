@@ -6,8 +6,9 @@
 #include "渲染后处理链测试辅助.h"
 #include "测试辅助/渲染测试辅助.h"
 
-//UI 通道（后处理链「UI 后置」用例需要向帧链路挂接绘制回调）
-#include "Engine/EngineRenderer/src/render/Renderer/渲染器_UI通道.h"
+//Vulkan 常量（目标格式）与原生 UI 控件树（UI 后置用例只走原生 UI）
+#include <vulkan/vulkan.h>
+#include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 
 /*
 HDR 场景目标保留高光（方向九第 745 轮）
@@ -364,35 +365,6 @@ TEST_F(Renderer_Post_Chain_Test, 逐级额外四参不改变画面)
 口径：链上挂一级「灰度」。若 UI 仍被后处理，UI 画出的彩色会被去色（三通道相等）；
 现在 UI 在末级之后绘制，故 UI 覆盖处保留明显通道差，而场景本身仍按灰度处理。
 */
-namespace
-{
-	//UI 回调用固定色铺满整帧（验证「UI 不被后处理」只需一处可判读的彩色区域）
-	struct Ui_Clear_Data
-	{
-		//清屏色（线性 RGBA）
-		float color[4];
-	};
-
-	//UI 绘制回调：在帧链路的 UI 通道内以清屏色覆盖整帧
-	void ui_clear_frame(VkCommandBuffer command_buffer, void* user_data)
-	{
-		Ui_Clear_Data* data = static_cast<Ui_Clear_Data*>(user_data);
-		//颜色附件清除（aspect = 颜色、附件序号 0）
-		VkClearAttachment attachment{};
-		attachment.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-		attachment.colorAttachment = 0;
-		for (std::size_t index = 0; index < 4; ++index)
-			attachment.clearValue.color.float32[index] = data->color[index];
-		//整帧清除区域
-		VkClearRect rect{};
-		rect.rect.offset = { 0, 0 };
-		rect.rect.extent = { WINDOW_WIDTH, WINDOW_HEIGHT };
-		rect.baseArrayLayer = 0;
-		rect.layerCount = 1;
-		vkCmdClearAttachments(command_buffer, 1, &attachment, 1, &rect);
-	}
-}
-
 TEST_F(Renderer_Post_Chain_Test, 后处理链上UI不被处理)
 {
 	engine::Renderer renderer;
@@ -417,11 +389,14 @@ TEST_F(Renderer_Post_Chain_Test, 后处理链上UI不被处理)
 		- static_cast<int>(*std::min_element(gray_center.begin(), gray_center.begin() + 3));
 	EXPECT_LE(gray_span, CHAIN_TOLERANCE) << "灰度级未生效：" << pixel_text(gray_center);
 
-	//挂接 UI 回调并再出一帧：UI 色绘在末级之后，通道差应被完整保留
-	engine::Ui_Channel_Context* channel = renderer.ui().ui_channel();
-	ASSERT_NE(channel, nullptr);
-	Ui_Clear_Data ui_data{ { 0.55f, 0.30f, 0.12f, 1.0f } };
-	channel->draw_callback_set(ui_clear_frame, &ui_data);
+	//创建铺满窗口的原生 UI 面板并再出一帧：UI 色绘在末级之后，通道差应被完整保留
+	engine::Ui_Context* ui = renderer.ui().ui_context();
+	ASSERT_NE(ui, nullptr);
+	const engine::Ui_Handle ui_panel = ui->panel_create(ui->root_get(),
+		engine::Ui_Rect{ 0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH),
+			static_cast<float>(WINDOW_HEIGHT) },
+		engine::Ui_Color{ 0.55f, 0.30f, 0.12f, 1.0f });
+	ASSERT_NE(ui_panel, 0u);
 	std::vector<uint8_t> with_ui(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(with_ui.data(), static_cast<uint32_t>(with_ui.size())));
 	std::array<uint8_t, 4> ui_center = pixel_get(with_ui, WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2);
@@ -429,8 +404,7 @@ TEST_F(Renderer_Post_Chain_Test, 后处理链上UI不被处理)
 		- static_cast<int>(*std::min_element(ui_center.begin(), ui_center.begin() + 3));
 	EXPECT_GE(ui_span, 40) << "UI 被后处理去色（三通道差仅 " << ui_span << "）：" << pixel_text(ui_center);
 
-	//收尾：清回调并释放
-	channel->draw_callback_clear();
+	//收尾：释放
 	renderer.resource().mesh_unload(handle);
 	renderer.resource().pipeline_unload(gray);
 	renderer.resource().render_target_destroy(scene_target);
@@ -444,9 +418,7 @@ HDR 默认路径 · UI 显示域混合（方向九第 758 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR默认路径UI不被色调映射)
 {
-	//UI 固定色（线性 RGBA）
-	Ui_Clear_Data ui_data{ { 0.55f, 0.30f, 0.12f, 1.0f } };
-	//按配置出一帧「UI 铺满整帧」，取中心像素
+	//按配置出一帧「原生 UI 铺满整帧」，取中心像素
 	auto frame_ui = [&](bool hdr, std::array<uint8_t, 4>& out)
 	{
 		engine::Renderer renderer;
@@ -459,14 +431,18 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径UI不被色调映射)
 		renderer.resource().texture_bind_set(0);
 		engine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
-		engine::Ui_Channel_Context* channel = renderer.ui().ui_channel();
-		ASSERT_NE(channel, nullptr);
-		channel->draw_callback_set(ui_clear_frame, &ui_data);
+		//铺满窗口的原生 UI 面板（UI 固定色，线性 RGBA）
+		engine::Ui_Context* ui = renderer.ui().ui_context();
+		ASSERT_NE(ui, nullptr);
+		const engine::Ui_Handle ui_panel = ui->panel_create(ui->root_get(),
+			engine::Ui_Rect{ 0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH),
+				static_cast<float>(WINDOW_HEIGHT) },
+			engine::Ui_Color{ 0.55f, 0.30f, 0.12f, 1.0f });
+		ASSERT_NE(ui_panel, 0u);
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
 		ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
 		out = pixel_get(pixels, WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2);
-		channel->draw_callback_clear();
 		renderer.resource().mesh_unload(handle);
 	};
 	std::array<uint8_t, 4> ldr_ui{};

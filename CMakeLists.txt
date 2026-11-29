@@ -44,11 +44,8 @@ if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja" AND CMAKE_VERSION VERSION_GREATER_EQ
 endif()
 
 # -----------------------------------------------------------------------------
-# 本层对外面（已并入 EngineSystem / EngineFoundation 对外面，并携带 Vulkan / SDL3 面）
+# 按构建类型选静态库，再由共享函数导入（不走版本锁 / 头快照 / 版次锚点）
 # -----------------------------------------------------------------------------
-include("${LAYER_ROOT}/cmake/对外接口.cmake")
-
-# 按构建类型选静态库
 if("${CMAKE_BUILD_TYPE}" STREQUAL "Release"
    OR "${CMAKE_BUILD_TYPE}" STREQUAL "RelWithDebInfo"
    OR "${CMAKE_BUILD_TYPE}" STREQUAL "MinSizeRel")
@@ -65,49 +62,13 @@ if(NOT EXISTS "${TESTS_FOUNDATION_LIB}" OR NOT EXISTS "${TESTS_SYSTEM_LIB}" OR N
         "  请先构建 Foundation → System → Renderer 的 x64-${TESTS_LIB_CONFIG} 树")
 endif()
 
-# -----------------------------------------------------------------------------
-# 三个静态库（导入）
-# -----------------------------------------------------------------------------
-add_library(EngineFoundation STATIC IMPORTED)
-set_target_properties(EngineFoundation PROPERTIES IMPORTED_LOCATION "${TESTS_FOUNDATION_LIB}")
-target_include_directories(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_INC})
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_DEF}" STREQUAL "")
-    target_compile_definitions(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_DEF})
-endif()
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_LINK}" STREQUAL "")
-    target_link_libraries(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_LINK})
-endif()
-if(NOT "${BYJY_ENGINE_FOUNDATION_OUT_SYS}" STREQUAL "")
-    target_link_libraries(EngineFoundation INTERFACE ${BYJY_ENGINE_FOUNDATION_OUT_SYS})
-endif()
-
-add_library(EngineSystem STATIC IMPORTED)
-set_target_properties(EngineSystem PROPERTIES IMPORTED_LOCATION "${TESTS_SYSTEM_LIB}")
-target_include_directories(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_INC})
-target_link_libraries(EngineSystem INTERFACE EngineFoundation)
-if(NOT "${BYJY_ENGINE_SYSTEM_OUT_DEF}" STREQUAL "")
-    target_compile_definitions(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_DEF})
-endif()
-if(NOT "${BYJY_ENGINE_SYSTEM_OUT_LINK}" STREQUAL "")
-    target_link_libraries(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_LINK})
-endif()
-if(NOT "${BYJY_ENGINE_SYSTEM_OUT_SYS}" STREQUAL "")
-    target_link_libraries(EngineSystem INTERFACE ${BYJY_ENGINE_SYSTEM_OUT_SYS})
-endif()
-
-add_library(EngineRenderer STATIC IMPORTED)
-set_target_properties(EngineRenderer PROPERTIES IMPORTED_LOCATION "${TESTS_LAYER_LIB}")
-target_include_directories(EngineRenderer INTERFACE ${BYJY_RENDERER_OUT_INC})
-target_link_libraries(EngineRenderer INTERFACE EngineSystem)
-if(NOT "${BYJY_RENDERER_OUT_DEF}" STREQUAL "")
-    target_compile_definitions(EngineRenderer INTERFACE ${BYJY_RENDERER_OUT_DEF})
-endif()
-if(NOT "${BYJY_RENDERER_OUT_LINK}" STREQUAL "")
-    target_link_libraries(EngineRenderer INTERFACE ${BYJY_RENDERER_OUT_LINK})
-endif()
-if(NOT "${BYJY_RENDERER_OUT_SYS}" STREQUAL "")
-    target_link_libraries(EngineRenderer INTERFACE ${BYJY_RENDERER_OUT_SYS})
-endif()
+include("${PROJECT_ROOT}/Engine/EngineFoundation/cmake/接入下层.cmake")
+byjy_jieru_yigoujian(EngineFoundation "${FOUNDATION_ROOT}"
+    "BYJY_ENGINE_FOUNDATION" "${TESTS_FOUNDATION_LIB}")
+byjy_jieru_yigoujian(EngineSystem "${SYSTEM_ROOT}"
+    "BYJY_ENGINE_SYSTEM" "${TESTS_SYSTEM_LIB}" EngineFoundation)
+byjy_jieru_yigoujian(EngineRenderer "${LAYER_ROOT}"
+    "BYJY_RENDERER" "${TESTS_LAYER_LIB}" EngineSystem)
 
 # -----------------------------------------------------------------------------
 # 着色器：从本层构建树拷到本工程根（与所链 EngineRenderer.lib 同版次）
@@ -134,6 +95,13 @@ add_subdirectory("${TESTS_ROOT}/third_party/googletest"
 # -----------------------------------------------------------------------------
 file(GLOB_RECURSE TESTS_SOURCES CONFIGURE_DEPENDS "${TESTS_ROOT}/src/*.cpp")
 
+# -----------------------------------------------------------------------------
+# 测试工程专用私有包含根
+# 渲染核心公共面已收窄为「零 Vulkan / SDL」；本测试工程仍直接包含 SDL3 /
+# Vulkan / VMA 头（输入聚合与底层用例需要），故在此单独补私有包含根。
+# -----------------------------------------------------------------------------
+include("${LAYER_ROOT}/cmake/VulkanSDK探测.cmake")
+
 add_executable(EngineRendererTests
     "${TESTS_ROOT}/entry/薄入口.cpp"
     ${TESTS_SOURCES}
@@ -143,6 +111,10 @@ target_include_directories(EngineRendererTests PRIVATE
     "${PROJECT_ROOT}"
     "${TESTS_ROOT}"
     ${BYJY_RENDERER_OUT_INC}
+    "${BYJY_VULKAN_INCLUDE_DIR}"
+    "${LAYER_ROOT}/external/SDL3/include"
+    "${LAYER_ROOT}/external/SDL3/include/build_config"
+    "${LAYER_ROOT}/external/VulkanMemoryAllocator/include"
 )
 target_link_libraries(EngineRendererTests PRIVATE EngineRenderer GTest::gtest)
 
@@ -153,5 +125,5 @@ endif()
 
 set_target_properties(EngineRendererTests PROPERTIES
     OUTPUT_NAME "EngineRendererTests"
-    RUNTIME_OUTPUT_DIRECTORY "${TESTS_ROOT}"
+    RUNTIME_OUTPUT_DIRECTORY "${TESTS_ROOT}/$<0:>"
 )
