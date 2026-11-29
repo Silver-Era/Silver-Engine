@@ -43,6 +43,25 @@ get_filename_component(PROJECT_ROOT_DIR "${CMAKE_CURRENT_SOURCE_DIR}" ABSOLUTE)
 # 说明：渲染层不在聚合面内，故这里只解析 System / Foundation 两层。
 include("${PROJECT_ROOT_DIR}/EngineFoundation/cmake/接入下层.cmake")
 
+# =============================================================================
+# 0.5 聚合层包配置（find_package 原型）
+# =============================================================================
+# 聚合层不产出库，只生成一个转发 Foundation + System 的 INTERFACE 导入目标。
+# 消费方：find_package(Engine CONFIG REQUIRED) + 链接 Engine::Engine。
+# 与配置无关（INTERFACE 目标），单配置 / 多配置生成器共用一份。
+set(BYJY_ENGINE_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/Engine")
+execute_process(
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPKG_DIR=${BYJY_ENGINE_PACKAGE_DIR}"
+        "-DDEPS=EngineSystem;EngineFoundation"
+        "-DTARGET_NAME=Engine::Engine"
+        -P "${PROJECT_ROOT_DIR}/cmake/生成聚合包配置.cmake"
+    RESULT_VARIABLE _byjy_engine_pkg_result
+)
+if(NOT _byjy_engine_pkg_result EQUAL 0)
+    message(FATAL_ERROR "Engine 聚合层包配置生成失败（${_byjy_engine_pkg_result}）")
+endif()
+
 set(BYJY_ENGINE_LIB_PATH "" CACHE STRING
     "聚合层静态库路径（分号列表，顺序同 EngineSystem;EngineFoundation）；留空则按版本锁解析")
 
@@ -91,11 +110,16 @@ foreach(_byjy_pair IN ITEMS "EngineSystem|BYJY_ENGINE_SYSTEM_LIB" "EngineFoundat
     string(REPLACE "|" ";" _byjy_parts "${_byjy_pair}")
     list(GET _byjy_parts 0 _byjy_target)
     list(GET _byjy_parts 1 _byjy_base)
-    foreach(_byjy_cfg IN ITEMS DEBUG RELEASE)
+    foreach(_byjy_cfg IN ITEMS Debug Release)
+        if("${_byjy_cfg}" STREQUAL "Debug")
+            set(_byjy_prop "DEBUG")
+        else()
+            set(_byjy_prop "RELEASE")
+        endif()
         set(_byjy_cfg_lib "${${_byjy_base}_${_byjy_cfg}}")
         if(NOT "${_byjy_cfg_lib}" STREQUAL "" AND EXISTS "${_byjy_cfg_lib}")
             set_target_properties(${_byjy_target} PROPERTIES
-                IMPORTED_LOCATION_${_byjy_cfg} "${_byjy_cfg_lib}")
+                IMPORTED_LOCATION_${_byjy_prop} "${_byjy_cfg_lib}")
         endif()
     endforeach()
     if(EXISTS "${${_byjy_base}_Release}")
