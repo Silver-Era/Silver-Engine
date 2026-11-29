@@ -277,26 +277,13 @@ include("${PROJECT_ROOT_DIR}/源文件列表.cmake")
 # 说明：哈希目录与本层头快照的镜像范围严格一致（见第 3.5 节 MIRROR_DIRS）。
 # =============================================================================
 set(BYJY_RENDERER_ANCHOR_REL "Engine/EngineRenderer/版本锚点.h")
-set(BYJY_RENDERER_ANCHOR_DIR "${CMAKE_BINARY_DIR}/生成")
-set(BYJY_RENDERER_ANCHOR_H "${BYJY_RENDERER_ANCHOR_DIR}/版本锚点.h")
-set(BYJY_RENDERER_ANCHOR_CPP "${BYJY_RENDERER_ANCHOR_DIR}/版本锚点.cpp")
 
-add_custom_command(
-    OUTPUT "${BYJY_RENDERER_ANCHOR_H}" "${BYJY_RENDERER_ANCHOR_CPP}"
-    COMMAND "${CMAKE_COMMAND}"
-        "-DSRC_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DMIRROR_DIRS=Engine/EngineRenderer/common;Engine/EngineRenderer/src"
-        "-DBUILD_TYPE=$<CONFIG>"
-        "-DOUT_H=${BYJY_RENDERER_ANCHOR_H}"
-        "-DOUT_CPP=${BYJY_RENDERER_ANCHOR_CPP}"
-        "-DLAYER_TOKEN=renderer"
-        -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成版本锚点.cmake"
-    DEPENDS ${RENDERER_HEADERS} "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成版本锚点.cmake"
-    COMMENT "生成 Renderer 版次锚点"
-    VERBATIM
-)
-set_source_files_properties("${BYJY_RENDERER_ANCHOR_CPP}" PROPERTIES GENERATED TRUE)
-target_sources(EngineRenderer PRIVATE "${BYJY_RENDERER_ANCHOR_CPP}")
+# 按生成器配置逐个生成锚点（单配置一个、多配置每配置一个），全部 .cpp 编入本库
+byjy_shengcheng_anchor(EngineRenderer renderer "${BYJY_PROJECT_ROOT}"
+    "Engine/EngineRenderer/common;Engine/EngineRenderer/src" ""
+    BYJY_RENDERER_ANCHOR_CPPS BYJY_RENDERER_ANCHOR_H
+    ${RENDERER_HEADERS})
+target_sources(EngineRenderer PRIVATE ${BYJY_RENDERER_ANCHOR_CPPS})
 
 # 包含根分两级：
 #   PUBLIC  —— 上层使用本层公共头所需的路径（下层快照 ＋ 项目根 ＋ 对外面声明）
@@ -358,16 +345,21 @@ target_compile_definitions(EngineRenderer PRIVATE
     GLM_FORCE_RADIANS
 )
 
-# 静态库输出到构建目录 lib/（与下层一致；显式给每配置指定，避免 VS 生成器再追加 Debug/Release 子目录，
-# 使上层 byjy_jieru_xiaceng() 的 out/build/x64-<树>/lib/<库名>.lib 探测口径保持有效）
+# 静态库输出：单配置固定 lib/，多配置才按 lib/<配置>/ 分目录。
+# 不能无条件设置 ARCHIVE_OUTPUT_DIRECTORY_<CONFIG>：单配置生成器也会选中它，
+# 导致库落到 lib/Debug 而包配置与自动探测仍按 lib/<库>.lib 查找。
 set_target_properties(EngineRenderer PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
 )
+if(CMAKE_CONFIGURATION_TYPES)
+    set_target_properties(EngineRenderer PROPERTIES
+        ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib/Debug"
+        ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/lib/Release"
+        ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib/RelWithDebInfo"
+        ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib/MinSizeRel"
+    )
+endif()
 
 # =============================================================================
 # 3.5 对外头快照导出（供上层按「与本层静态库同版次」的头编译）
@@ -407,26 +399,34 @@ add_dependencies(RendererIncludeSnapshot EngineRenderer)
 # 包含目录：本层快照 + Vulkan SDK / SDL3 / VMA 公共根
 # 链接：vulkan-1.lib 与 SDL3 在 Windows 上的系统库
 # 资源：额外导出 EngineRenderer_SHADER_DIR（包根下的 shaders/）
-# 说明：当前只支持单配置布局（Ninja 双树）；VS 多配置留待后续。
-if(NOT CMAKE_CONFIGURATION_TYPES)
-    set(BYJY_RENDERER_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineRenderer")
-    add_custom_target(RendererPackageConfig ALL
-        COMMAND "${CMAKE_COMMAND}"
-            "-DLAYER=EngineRenderer"
-            "-DPKG_DIR=${BYJY_RENDERER_PACKAGE_DIR}"
-            "-DCONFIG=$<CONFIG>"
-            "-DDEPS=EngineSystem"
-            "-DINCLUDE_EXTRA=${BYJY_VULKAN_INCLUDE_DIR};${BYJY_SDL3_DIR}/include;${BYJY_SDL3_DIR}/include/build_config;${BYJY_VMA_DIR}/include"
-            "-DLINK_LIBS=${BYJY_VULKAN_LIB}"
-            "-DSYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
-            "-DSHADER_REL=shaders"
-            -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成包配置.cmake"
-        COMMENT "生成 EngineRenderer 包配置（find_package 原型）"
-        VERBATIM
-    )
-    add_dependencies(RendererPackageConfig RendererIncludeSnapshot)
+# 说明：单配置生成 single 布局，多配置生成 multi 布局（按 $<CONFIG> 选库 / 头 / 锚点）。
+set(BYJY_RENDERER_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineRenderer")
+if(CMAKE_CONFIGURATION_TYPES)
+    set(_byjy_pkg_layout "multi")
+    set(_byjy_pkg_configs "Debug;Release")
+    set(_byjy_pkg_config "Debug")
 else()
-    message(STATUS "包配置原型仅生成单配置布局，当前生成器为多配置，跳过 EngineRenderer")
+    set(_byjy_pkg_layout "single")
+    set(_byjy_pkg_configs "${CMAKE_BUILD_TYPE}")
+    set(_byjy_pkg_config "${CMAKE_BUILD_TYPE}")
+endif()
+execute_process(
+    COMMAND "${CMAKE_COMMAND}"
+        "-DLAYOUT=${_byjy_pkg_layout}"
+        "-DCONFIGS=${_byjy_pkg_configs}"
+        "-DCONFIG=${_byjy_pkg_config}"
+        "-DLAYER=EngineRenderer"
+        "-DPKG_DIR=${BYJY_RENDERER_PACKAGE_DIR}"
+        "-DDEPS=EngineSystem"
+        "-DINCLUDE_EXTRA=${BYJY_VULKAN_INCLUDE_DIR};${BYJY_SDL3_DIR}/include;${BYJY_SDL3_DIR}/include/build_config;${BYJY_VMA_DIR}/include"
+        "-DLINK_LIBS=${BYJY_VULKAN_LIB}"
+        "-DSYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
+        "-DSHADER_REL=shaders"
+        -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成包配置.cmake"
+    RESULT_VARIABLE _byjy_pkg_result
+)
+if(NOT _byjy_pkg_result EQUAL 0)
+    message(FATAL_ERROR "EngineRenderer 包配置生成失败（${_byjy_pkg_result}）")
 endif()
 
 # =============================================================================
@@ -448,16 +448,20 @@ add_custom_target(RendererVersionPublish ALL
         "-DCONFIG_TREE=x64-$<CONFIG>"
         "-DCACHE_ROOT=${BYJY_BANBEN_CACHE_ROOT}"
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
-        "-DEXTRA_DIRS=shaders;lib/cmake"
+        "-DEXTRA_DIR=shaders"
+        "-DPACKAGE_LAYER=EngineRenderer"
+        "-DPACKAGE_CONFIG=$<CONFIG>"
+        "-DPACKAGE_DEPS=EngineSystem"
+        "-DPACKAGE_INCLUDE_EXTRA=${BYJY_VULKAN_INCLUDE_DIR};${BYJY_SDL3_DIR}/include;${BYJY_SDL3_DIR}/include/build_config;${BYJY_VMA_DIR}/include"
+        "-DPACKAGE_LINK_LIBS=${BYJY_VULKAN_LIB}"
+        "-DPACKAGE_SYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
+        "-DPACKAGE_SHADER_REL=shaders"
         "-DKEEP=8"
         -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/发布版本缓存.cmake"
     COMMENT "发布 EngineRenderer 版本缓存"
     VERBATIM
 )
 add_dependencies(RendererVersionPublish RendererIncludeSnapshot)
-if(TARGET RendererPackageConfig)
-    add_dependencies(RendererVersionPublish RendererPackageConfig)
-endif()
 
 # =============================================================================
 # 4. 着色器编译（glslc 离线编译 GLSL → SPIR-V）
