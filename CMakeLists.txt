@@ -301,6 +301,7 @@ execute_process(
         "-DCONFIG=${_byjy_pkg_config}"
         "-DLAYER=EngineFoundation"
         "-DPKG_DIR=${BYJY_ENGINE_FOUNDATION_PACKAGE_DIR}"
+        "-DTOKEN=engine_foundation"
         "-DINCLUDE_EXTRA=${JSON_ROOT}"
         -P "${PROJECT_ROOT_DIR}/cmake/生成包配置.cmake"
     RESULT_VARIABLE _byjy_pkg_result
@@ -335,6 +336,7 @@ add_custom_target(EngineFoundationVersionPublish ALL
         "-DPROJECT_ROOT=${BYJY_PROJECT_ROOT}"
         "-DPACKAGE_LAYER=EngineFoundation"
         "-DPACKAGE_CONFIG=$<CONFIG>"
+        "-DPACKAGE_TOKEN=engine_foundation"
         "-DPACKAGE_INCLUDE_EXTRA=${JSON_ROOT}"
         "-DKEEP=8"
         -P "${PROJECT_ROOT_DIR}/cmake/发布版本缓存.cmake"

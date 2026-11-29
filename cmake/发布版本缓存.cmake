@@ -119,17 +119,29 @@ if(PACKAGE_LAYER)
     if(NOT PACKAGE_CONFIG)
         set(PACKAGE_CONFIG "Debug")
     endif()
+    # 依赖版本（供包 Config 做配置期一致性校验）
+    set(_pkg_dep_args "")
+    foreach(_dep IN LISTS PACKAGE_DEPS)
+        foreach(_cfg IN ITEMS Debug Release)
+            set(_var "PACKAGE_DEP_VERSION_${_dep}_${_cfg}")
+            if(DEFINED ${_var})
+                list(APPEND _pkg_dep_args "-DDEP_VERSION_${_dep}_${_cfg}=${${_var}}")
+            endif()
+        endforeach()
+    endforeach()
     execute_process(
         COMMAND "${CMAKE_COMMAND}"
             "-DLAYOUT=single"
             "-DCONFIG=${PACKAGE_CONFIG}"
             "-DLAYER=${PACKAGE_LAYER}"
             "-DPKG_DIR=${_dest}/lib/cmake/${PACKAGE_LAYER}"
+            "-DTOKEN=${PACKAGE_TOKEN}"
             "-DDEPS=${PACKAGE_DEPS}"
             "-DINCLUDE_EXTRA=${PACKAGE_INCLUDE_EXTRA}"
             "-DLINK_LIBS=${PACKAGE_LINK_LIBS}"
             "-DSYS_LIBS=${PACKAGE_SYS_LIBS}"
             "-DSHADER_REL=${PACKAGE_SHADER_REL}"
+            ${_pkg_dep_args}
             -P "${CMAKE_CURRENT_LIST_DIR}/生成包配置.cmake"
         RESULT_VARIABLE _pkg_result
     )
