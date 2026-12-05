@@ -156,6 +156,15 @@ if(NOT SYSTEM_SOURCES)
     )
 endif()
 
+# 本层自有源与第三方源分开：第三方（bullet3）单独成 EngineBullet3 静态库，
+# 避免引擎代码改动时重编/重链第三方。
+set(SYSTEM_OWN_SOURCES "")
+foreach(_byjy_src IN LISTS SYSTEM_SOURCES)
+    if(NOT _byjy_src MATCHES "/external/")
+        list(APPEND SYSTEM_OWN_SOURCES "${_byjy_src}")
+    endif()
+endforeach()
+
 # 把扫描结果同步进显式清单 源文件列表.cmake（仅在路径集合有差异时写回），
 # 清单随后以 target_sources 提供全部源与头。
 # 动机：GLOB 工程里构建脚本不含任何「具体文件名」，VS 的文件视图改名 / 迁移操作
@@ -168,7 +177,7 @@ byjy_source_list_sync(
     "${PROJECT_ROOT_DIR}/源文件列表.cmake"
     "${PROJECT_ROOT_DIR}"
     EngineSystem
-    SYSTEM_SOURCES
+    SYSTEM_OWN_SOURCES
     SYSTEM_HEADERS
     "Engine/EngineSystem"
 )
@@ -239,6 +248,17 @@ if(MSVC AND BYJY_EXTERNAL_SOURCES)
     set_source_files_properties(${BYJY_EXTERNAL_SOURCES} PROPERTIES COMPILE_OPTIONS "/W3")
 endif()
 
+# 第三方 static lib：bullet3 独立编译，引擎代码改动不再重编它。
+add_library(EngineBullet3 STATIC ${BYJY_EXTERNAL_SOURCES})
+target_include_directories(EngineBullet3 PRIVATE "${BULLET_ROOT}")
+# 与 EngineSystem.lib 同目录：包配置与旧接入都按「层库目录/EngineBullet3.lib」解析
+set_target_properties(EngineBullet3 PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib")
+
 file(GLOB_RECURSE BYJY_EXTERNAL_HEADERS CONFIGURE_DEPENDS
     "${PROJECT_ROOT_DIR}/external/*.h"
     "${PROJECT_ROOT_DIR}/external/*.hpp"
@@ -273,12 +293,18 @@ target_include_directories(EngineSystem PUBLIC
 # bullet3 仅本层私有编译依赖（backend/内部头与数学转换.h 使用），不进对外面。
 target_include_directories(EngineSystem PRIVATE "${PROJECT_ROOT_DIR}" "${BULLET_ROOT}")
 
+# ---------- 预编译头 ----------
+# 本层 wrapper 转发 Foundation 的清单；只给 C++ 源使用。
+target_precompile_headers(EngineSystem PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/common/前置头文件包含.h>")
+
 if(BYJY_ENGINE_SYSTEM_OUT_DEF)
     target_compile_definitions(EngineSystem PUBLIC ${BYJY_ENGINE_SYSTEM_OUT_DEF})
 endif()
 
 target_link_libraries(EngineSystem PUBLIC
     EngineFoundation
+    EngineBullet3
     ${BYJY_ENGINE_SYSTEM_OUT_LINK}
     ${BYJY_ENGINE_SYSTEM_OUT_SYS}
 )
@@ -355,6 +381,7 @@ execute_process(
         "-DPKG_DIR=${BYJY_ENGINE_SYSTEM_PACKAGE_DIR}"
         "-DTOKEN=engine_system"
         "-DDEPS=EngineFoundation"
+        "-DPRIVATE_LIBS=EngineBullet3.lib"
         "-DDEP_VERSION_EngineFoundation_Debug=${BYJY_RESOLVED_VERSION_EngineFoundation_Debug}"
         "-DDEP_VERSION_EngineFoundation_Release=${BYJY_RESOLVED_VERSION_EngineFoundation_Release}"
         -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/生成包配置.cmake"
@@ -386,6 +413,8 @@ add_custom_target(EngineSystemVersionPublish ALL
         "-DPACKAGE_CONFIG=$<CONFIG>"
         "-DPACKAGE_TOKEN=engine_system"
         "-DPACKAGE_DEPS=EngineFoundation"
+        "-DPACKAGE_PRIVATE_LIBS=EngineBullet3.lib"
+        "-DPACKAGE_EXTRA_LIBS=$<TARGET_FILE:EngineBullet3>"
         "-DPACKAGE_DEP_VERSION_EngineFoundation_Debug=${BYJY_RESOLVED_VERSION_EngineFoundation_Debug}"
         "-DPACKAGE_DEP_VERSION_EngineFoundation_Release=${BYJY_RESOLVED_VERSION_EngineFoundation_Release}"
         "-DKEEP=8"

@@ -50,6 +50,8 @@ set(BYJY_ENGINE_SYSTEM_OUT_DEF  "${BYJY_ENGINE_FOUNDATION_OUT_DEF}")
 # `set(X ${Y})`，CMake 在 Y 为空时会**取消定义** X，导致上层 byjy_jieru_xiaceng()
 # 读不到契约变量（渲染层接入系统层对外面时即会踩到）。
 set(BYJY_ENGINE_SYSTEM_OUT_LINK "${BYJY_ENGINE_FOUNDATION_OUT_LINK}")
+# 本层私有第三方静态库（相对本层库所在目录；构建树 lib/ 与版本缓存 lib/ 通用）
+set(BYJY_ENGINE_SYSTEM_OUT_LINK_REL "EngineBullet3.lib")
 # 本层不直接调用 Win32 窗口 / 图形 API；系统库随渲染层对外面传递，不在此重复声明
 set(BYJY_ENGINE_SYSTEM_OUT_SYS "${BYJY_ENGINE_FOUNDATION_OUT_SYS}")
 
