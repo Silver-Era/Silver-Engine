@@ -12,7 +12,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -46,7 +46,7 @@ class Renderer_Ui_Shadow_Color_Test : public ::testing::Test
 //阴影副本按区间切分：区间使阴影与正文各多一条文字记录
 TEST_F(Renderer_Ui_Shadow_Color_Test, 阴影继承区间色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";

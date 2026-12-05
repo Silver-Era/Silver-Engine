@@ -21,7 +21,7 @@ namespace
 	}
 
 	//登记「接收面 ＋ 近物」两侧几何（每帧重新登记，避免被上一帧消费）
-	void scene_two_layers(engine::Renderer& renderer, engine::Mesh_Handle& receiver, engine::Mesh_Handle& occluder)
+	void scene_two_layers(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& receiver, SilverEngine::Mesh_Handle& occluder)
 	{
 		const std::array<float, 16> near_matrix = near_quad_matrix();
 		ASSERT_TRUE(renderer.resource().mesh_draw(receiver, nullptr));
@@ -41,7 +41,7 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽强度为零原样输出)
 	//参考帧：直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -51,8 +51,8 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽强度为零原样输出)
 		ASSERT_NE(pass, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data()));
 		scene_two_layers(renderer, receiver, occluder);
@@ -65,7 +65,7 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽强度为零原样输出)
 	//对照帧：遮蔽（强度 0）
 	std::vector<uint8_t> disabled(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -76,8 +76,8 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽强度为零原样输出)
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().post_stage_param4_set(0, 0.0f, 10.0f, 0.5f, 1.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data()));
 		scene_two_layers(renderer, receiver, occluder);
@@ -102,7 +102,7 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽在一圈轮廓外压暗)
 	//参考帧：直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -112,8 +112,8 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽在一圈轮廓外压暗)
 		ASSERT_NE(pass, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data()));
 		scene_two_layers(renderer, receiver, occluder);
@@ -126,7 +126,7 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽在一圈轮廓外压暗)
 	//对照帧：遮蔽（强度 1）
 	std::vector<uint8_t> shaded(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -137,8 +137,8 @@ TEST_F(Renderer_Post_Chain_Test, 遮蔽在一圈轮廓外压暗)
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().post_stage_param4_set(0, 1.0f, 10.0f, 0.5f, 1.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data()));
 		scene_two_layers(renderer, receiver, occluder);

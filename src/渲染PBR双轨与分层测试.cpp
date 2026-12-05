@@ -11,14 +11,14 @@
 */
 TEST_F(Renderer_Scene_Test, PBR写实与二次元双轨同帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 24, 12));
 	//斜射主光：球面法线变化产生明暗交界，卡通量化才可观测
 	const float direction[3] = { 0.4f, -0.25f, -0.9f };
@@ -29,21 +29,21 @@ TEST_F(Renderer_Scene_Test, PBR写实与二次元双轨同帧)
 	renderer.scene().pbr_roughness_absolute_set(true);
 	renderer.scene().pbr_roughness_set(0.5f);
 	//写实材质与卡通材质
-	engine::Material_Data realistic;
+	SilverEngine::Material_Data realistic;
 	realistic.texture = texture;
 	realistic.pbr_override = true;
 	realistic.pbr_roughness = 0.4f;
 	realistic.pbr_metallic = 0.0f;
-	engine::Material_Handle realistic_handle = 0;
+	SilverEngine::Material_Handle realistic_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(realistic_handle, realistic));
-	engine::Material_Data anime = realistic;
+	SilverEngine::Material_Data anime = realistic;
 	anime.toon_override = true;
 	anime.toon_steps = 1.0f;
 	anime.toon_rim = 0.6f;
-	engine::Material_Handle anime_handle = 0;
+	SilverEngine::Material_Handle anime_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(anime_handle, anime));
 	//左写实 / 右任意材质的单帧
-	auto draw_frame = [&](engine::Material_Handle right_handle)
+	auto draw_frame = [&](SilverEngine::Material_Handle right_handle)
 	{
 		std::array<float, 16> left_matrix = quad_offset_matrix(-1.1f);
 		std::array<float, 16> right_matrix = quad_offset_matrix(1.1f);
@@ -79,14 +79,14 @@ TEST_F(Renderer_Scene_Test, PBR写实与二次元双轨同帧)
 */
 TEST_F(Renderer_Scene_Test, PBR特性逐物体分层)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 24, 12));
 	//斜射主光：球面法线变化使 sheen 绒边可观测
 	const float direction[3] = { 0.4f, -0.25f, -0.9f };
@@ -103,27 +103,27 @@ TEST_F(Renderer_Scene_Test, PBR特性逐物体分层)
 	renderer.scene().pbr_aniso_set(false);
 	renderer.scene().pbr_skin_sss_set(false);
 	//普通材质（不覆盖特性）
-	engine::Material_Data plain;
+	SilverEngine::Material_Data plain;
 	plain.texture = texture;
 	plain.pbr_override = true;
 	plain.pbr_roughness = 0.4f;
 	plain.pbr_metallic = 0.0f;
-	engine::Material_Handle plain_handle = 0;
+	SilverEngine::Material_Handle plain_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain_handle, plain));
 	//布料 sheen 材质（bit4 仅在右侧物体生效）
-	engine::Material_Data cloth = plain;
+	SilverEngine::Material_Data cloth = plain;
 	cloth.pbr_features_override = true;
-	cloth.pbr_features = engine::PBR_FEATURE_SHEEN;
-	engine::Material_Handle cloth_handle = 0;
+	cloth.pbr_features = SilverEngine::PBR_FEATURE_SHEEN;
+	SilverEngine::Material_Handle cloth_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(cloth_handle, cloth));
 	//光泽度映射材质（bit5 ＋ gloss 1.0 → 本材质粗糙度压到下限）
-	engine::Material_Data glossy = plain;
+	SilverEngine::Material_Data glossy = plain;
 	glossy.pbr_features_override = true;
-	glossy.pbr_features = engine::PBR_FEATURE_GLOSS_MAPPING;
+	glossy.pbr_features = SilverEngine::PBR_FEATURE_GLOSS_MAPPING;
 	glossy.pbr_gloss = 1.0f;
-	engine::Material_Handle glossy_handle = 0;
+	SilverEngine::Material_Handle glossy_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(glossy_handle, glossy));
-	auto draw_frame = [&](engine::Material_Handle left_handle, engine::Material_Handle right_handle)
+	auto draw_frame = [&](SilverEngine::Material_Handle left_handle, SilverEngine::Material_Handle right_handle)
 	{
 		std::array<float, 16> left_matrix = quad_offset_matrix(-1.1f);
 		std::array<float, 16> right_matrix = quad_offset_matrix(1.1f);
@@ -143,10 +143,10 @@ TEST_F(Renderer_Scene_Test, PBR特性逐物体分层)
 	EXPECT_EQ(half_changed(baseline, right_cloth, 0, 1), 0u) << "右侧材质影响了左侧物体";
 	RecordProperty("layer_right_changed", static_cast<int>(half_changed(baseline, right_cloth, 1, 2)));
 	//空掩码覆盖：特性全关，与普通材质逐字节一致
-	engine::Material_Data empty_mask = plain;
+	SilverEngine::Material_Data empty_mask = plain;
 	empty_mask.pbr_features_override = true;
 	empty_mask.pbr_features = 0u;
-	engine::Material_Handle empty_handle = 0;
+	SilverEngine::Material_Handle empty_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(empty_handle, empty_mask));
 	EXPECT_EQ(baseline, draw_frame(plain_handle, empty_handle)) << "空掩码覆盖改变了画面";
 	//光泽度映射：绑定时本材质粗糙度应被改写为下限
@@ -182,15 +182,15 @@ TEST_F(Renderer_Scene_Test, HDR双轨同帧色彩保真)
 	//按算子出一帧，返回右半区域的最大通道差
 	auto right_span_by = [&](uint32_t tone_operator)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.hdr_targets = true;
 		config.hdr_tone_operator = tone_operator;
 		EXPECT_TRUE(renderer.init(config));
 		uint64_t texture = 0;
 		EXPECT_TRUE(renderer.resource().texture_load(texture, blue_texels.data(), 2, 2));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle sphere = 0;
+		SilverEngine::Mesh_Handle sphere = 0;
 		EXPECT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 24, 12));
 		const float direction[3] = { 0.4f, -0.25f, -0.9f };
 		const float color[3] = { 1.0f, 1.0f, 1.0f };
@@ -199,18 +199,18 @@ TEST_F(Renderer_Scene_Test, HDR双轨同帧色彩保真)
 		renderer.scene().pbr_enable_set(true);
 		renderer.scene().pbr_roughness_absolute_set(true);
 		renderer.scene().pbr_roughness_set(0.5f);
-		engine::Material_Data realistic;
+		SilverEngine::Material_Data realistic;
 		realistic.texture = texture;
 		realistic.pbr_override = true;
 		realistic.pbr_roughness = 0.4f;
 		realistic.pbr_metallic = 0.0f;
-		engine::Material_Handle realistic_handle = 0;
+		SilverEngine::Material_Handle realistic_handle = 0;
 		EXPECT_TRUE(renderer.resource().material_load(realistic_handle, realistic));
-		engine::Material_Data anime = realistic;
+		SilverEngine::Material_Data anime = realistic;
 		anime.toon_override = true;
 		anime.toon_steps = 1.0f;
 		anime.toon_rim = 0.6f;
-		engine::Material_Handle anime_handle = 0;
+		SilverEngine::Material_Handle anime_handle = 0;
 		EXPECT_TRUE(renderer.resource().material_load(anime_handle, anime));
 		//左写实 / 右卡通
 		std::array<float, 16> left_matrix = quad_offset_matrix(-1.1f);
@@ -271,8 +271,8 @@ TEST_F(Renderer_Scene_Test, HDR双轨区域色调映射)
 	auto halves_by = [&](uint32_t tone_operator, int& left_red, int& left_blue,
 		int& right_red, int& right_blue)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		config.hdr_tone_operator = tone_operator;
@@ -284,7 +284,7 @@ TEST_F(Renderer_Scene_Test, HDR双轨区域色调映射)
 		const float direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(direction, color, 1.0f, 0.0f);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 		//左 / 右各一枚四边形（与 762 同几何）
 		std::array<float, 16> left_matrix = quad_offset_matrix(-1.1f);
@@ -341,8 +341,8 @@ TEST_F(Renderer_Scene_Test, HDR双轨分轨位置可配)
 	//按 split 出一帧，返回右半中心像素的蓝通道（0 = ACES 纯色、> 50 = AgX 已去饱和）
 	auto right_blue_by = [&](float split) -> int
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		config.hdr_tone_operator = 5;
@@ -355,7 +355,7 @@ TEST_F(Renderer_Scene_Test, HDR双轨分轨位置可配)
 		const float direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(direction, color, 1.0f, 0.0f);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 		std::array<float, 16> right_matrix = quad_offset_matrix(1.1f);
 		EXPECT_TRUE(renderer.resource().mesh_draw(quad, right_matrix.data()));

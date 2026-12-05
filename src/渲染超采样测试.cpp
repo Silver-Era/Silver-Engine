@@ -19,7 +19,7 @@ namespace
 	constexpr uint32_t WINDOW_HEIGHT = 36;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -48,9 +48,9 @@ namespace
 	顶点取 ±2（NDC 约 ±1.15），确保斜边贯穿视口；默认相机在 +Z 3 单位处、默认透视投影。
 	斜边斜率 1，与像素网格不平行，故未开 SSAA 时边缘处不会自然产生中间色。
 	*/
-	engine::Mesh_Data triangle_data(void)
+	SilverEngine::Mesh_Data triangle_data(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -2.0f, -2.0f, 0.0f }, { 0.0f, 1.0f } },
 			{ { 2.0f, -2.0f, 0.0f }, { 1.0f, 1.0f } },
@@ -89,7 +89,7 @@ namespace
 	}
 
 	//渲染一帧并回读（返回 RGBA8 像素）
-	std::vector<uint8_t> render_once(engine::Renderer& renderer)
+	std::vector<uint8_t> render_once(SilverEngine::Renderer& renderer)
 	{
 		//回读缓冲
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -107,7 +107,7 @@ namespace
 TEST(Renderer_Ssaa_Test, UninitializedGuard)
 {
 	//未初始化的渲染器
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_EQ(renderer.device().ssaa_factor(), 1u);
 	//未初始化时设置应静默忽略
 	renderer.device().ssaa_factor_set(4);
@@ -118,9 +118,9 @@ TEST(Renderer_Ssaa_Test, UninitializedGuard)
 TEST(Renderer_Ssaa_Test, FactorClamp)
 {
 	//配置倍率 9（应钳到 4）
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.ssaa_factor = 9;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	EXPECT_EQ(renderer.device().ssaa_factor(), 4u);
 	//运行时设置 0 → 关闭
@@ -138,21 +138,21 @@ TEST(Renderer_Ssaa_Test, FactorClamp)
 TEST(Renderer_Ssaa_Test, EdgeBlend)
 {
 	//构造三角形网格
-	engine::Mesh_Data data = triangle_data();
+	SilverEngine::Mesh_Data data = triangle_data();
 	//(1) 关闭 SSAA 的基准帧
-	engine::Renderer off_renderer;
+	SilverEngine::Renderer off_renderer;
 	ASSERT_TRUE(off_renderer.init(hidden_config()));
-	engine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
 	ASSERT_TRUE(off_renderer.resource().mesh_load(off_mesh, data));
 	ASSERT_TRUE(off_renderer.resource().mesh_draw(off_mesh, nullptr));
 	std::vector<uint8_t> off_pixels = render_once(off_renderer);
 	uint32_t off_intermediate = intermediate_count(off_pixels);
 	//(2) 2× SSAA 帧
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.ssaa_factor = 2;
-	engine::Renderer on_renderer;
+	SilverEngine::Renderer on_renderer;
 	ASSERT_TRUE(on_renderer.init(config));
-	engine::Mesh_Handle on_mesh = 0;
+	SilverEngine::Mesh_Handle on_mesh = 0;
 	ASSERT_TRUE(on_renderer.resource().mesh_load(on_mesh, data));
 	ASSERT_TRUE(on_renderer.resource().mesh_draw(on_mesh, nullptr));
 	std::vector<uint8_t> on_pixels = render_once(on_renderer);

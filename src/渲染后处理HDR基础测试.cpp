@@ -20,12 +20,12 @@ HDR 下简化算子同样保留高光（方向九第 748 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR简化算子保留高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
 	uint64_t exponent = post_pipeline_register(renderer, "指数色调映射.frag.spv");
@@ -46,7 +46,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR简化算子保留高光)
 		renderer.device().extent_width(), renderer.device().extent_height(), hdr_format, depth_format, 1));
 	uint64_t hdr_pipeline = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(hdr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
 	renderer.device().render_target_present_set(hdr_target);
 	renderer.resource().pipeline_bind_set(hdr_pipeline);
 	std::vector<uint8_t> hdr_pixels(pixel_bytes());
@@ -77,14 +77,14 @@ HDR 泛光提取保留高光（方向九第 753 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR泛光提取保留高光)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//曝光 +2（×4）：白四边形输出 4.0
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
@@ -102,9 +102,9 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光提取保留高光)
 	uint64_t scene_hdr_pipeline = 0;
 	uint64_t scene_ldr_pipeline = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(scene_hdr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(scene_ldr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, ldr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, ldr_format));
 	//中间目标与亮部提取管线变体
 	uint64_t mid_hdr = 0;
 	uint64_t mid_ldr = 0;
@@ -113,9 +113,9 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光提取保留高光)
 	uint64_t extract_hdr = 0;
 	uint64_t extract_ldr = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(extract_hdr, "后处理.vert.spv", "亮部提取.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(extract_ldr, "后处理.vert.spv", "亮部提取.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
 	//末级：色调映射（写交换链）
 	uint64_t tone = post_pipeline_register(renderer, "色调映射.frag.spv");
 	ASSERT_NE(tone, 0u);
@@ -191,14 +191,14 @@ HDR 泛光闭环强于 8 位（方向九第 755 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR泛光闭环强于八位)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//曝光 +2（×4）：16F 链路的白四边形输出 4.0，8 位链路截断为 1.0
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
@@ -225,22 +225,22 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光闭环强于八位)
 	uint64_t scene_hdr_pipeline = 0;
 	uint64_t scene_ldr_pipeline = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(scene_hdr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(scene_ldr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, ldr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, ldr_format));
 	//泛光各级管线变体（亮部提取 / 模糊按链路格式，叠加写交换链故跟随上下文）
 	uint64_t extract_hdr = 0;
 	uint64_t extract_ldr = 0;
 	uint64_t blur_hdr = 0;
 	uint64_t blur_ldr = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(extract_hdr, "后处理.vert.spv", "亮部提取.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(extract_ldr, "后处理.vert.spv", "亮部提取.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(blur_hdr, "后处理.vert.spv", "模糊.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(blur_ldr, "后处理.vert.spv", "模糊.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
 	uint64_t overlay = post_pipeline_register(renderer, "泛光叠加.frag.spv");
 	ASSERT_NE(overlay, 0u);
 	//参考帧：8 位场景 ＋ 单级直通（无泛光），用于确定亮暗边界
@@ -337,7 +337,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR目标开关生效)
 	const uint32_t hdr_format = static_cast<uint32_t>(VK_FORMAT_R16G16B16A16_SFLOAT);
 	const uint32_t depth_format = static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT);
 	//读回目标中心 R（16F 原始线性值 / 8 位按 255 归一）
-	auto center_of = [](engine::Renderer& renderer, uint64_t target)
+	auto center_of = [](SilverEngine::Renderer& renderer, uint64_t target)
 	{
 		const uint32_t width = renderer.device().extent_width();
 		const uint32_t height = renderer.device().extent_height();
@@ -353,8 +353,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR目标开关生效)
 	//关闭（默认）：目标为 8 位，中心被写入处截断
 	float ldr_center = 0.0f;
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().readback_supported())
@@ -365,7 +365,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR目标开关生效)
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target,
 			renderer.device().extent_width(), renderer.device().extent_height()));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		renderer.device().render_target_present_set(target);
@@ -378,8 +378,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR目标开关生效)
 	//开启：目标为 16F，中心保留 >1
 	float hdr_center = 0.0f;
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		ASSERT_TRUE(renderer.init(config));
@@ -391,11 +391,11 @@ TEST_F(Renderer_Post_Chain_Test, HDR目标开关生效)
 		//16F 目标需要格式匹配的场景管线变体
 		uint64_t scene_pipeline = 0;
 		ASSERT_TRUE(renderer.resource().pipeline_load_ex(scene_pipeline, "场景.vert.spv", "场景.frag.spv",
-			engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
+			SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target,
 			renderer.device().extent_width(), renderer.device().extent_height()));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		renderer.resource().pipeline_bind_set(scene_pipeline);
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -427,7 +427,7 @@ HDR 默认路径（方向九第 757 轮）
 TEST_F(Renderer_Post_Chain_Test, HDR默认路径出帧)
 {
 	//中心 R 采样（默认路径直接回读交换链）
-	auto center_of = [](engine::Renderer& renderer, const std::vector<uint8_t>& pixels)
+	auto center_of = [](SilverEngine::Renderer& renderer, const std::vector<uint8_t>& pixels)
 	{
 		(void)renderer;
 		return static_cast<int>(pixel_get(pixels, WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2)[0]);
@@ -435,8 +435,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径出帧)
 	//关闭（默认）：既有直通路径
 	int ldr_center = 0;
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().readback_supported())
@@ -444,7 +444,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径出帧)
 		EXPECT_FALSE(renderer.device().hdr_targets());
 		renderer.resource().texture_bind_set(0);
 		ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -456,8 +456,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径出帧)
 	//开启：内部 16F 场景目标 ＋ 内置色调映射
 	int hdr_center = 0;
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		ASSERT_TRUE(renderer.init(config));
@@ -466,7 +466,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径出帧)
 		EXPECT_TRUE(renderer.device().hdr_targets());
 		renderer.resource().texture_bind_set(0);
 		ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -497,8 +497,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径色调算子)
 	//按算子出一帧默认路径画面，返回中心 R
 	auto center_by = [&](uint32_t tone_operator)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		config.hdr_tone_operator = tone_operator;
@@ -507,7 +507,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径色调算子)
 			return -1;
 		renderer.resource().texture_bind_set(0);
 		EXPECT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -560,8 +560,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径AgX去饱和)
 	auto center_by = [&](uint32_t tone_operator)
 	{
 		std::array<uint8_t, 4> center{};
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		config.hdr_tone_operator = tone_operator;
@@ -570,7 +570,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径AgX去饱和)
 		uint64_t red_texture = 0;
 		EXPECT_TRUE(renderer.resource().texture_load(red_texture, red_pixels.data(), 16, 16));
 		EXPECT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		renderer.resource().texture_bind_set(red_texture);
 		EXPECT_TRUE(renderer.resource().mesh_draw(handle, nullptr));

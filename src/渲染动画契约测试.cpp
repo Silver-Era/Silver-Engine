@@ -21,23 +21,23 @@ class Renderer_Animation_Contract_Test : public ::testing::Test
 //步长须为 48 字节（蒙皮管线布局按此登记）
 TEST_F(Renderer_Animation_Contract_Test, 蒙皮顶点步长48)
 {
-	EXPECT_EQ(sizeof(engine::Skinned_Vertex), 48u);
+	EXPECT_EQ(sizeof(SilverEngine::Skinned_Vertex), 48u);
 }
 
 //字段偏移固定（与顶点属性登记一一对应）
 TEST_F(Renderer_Animation_Contract_Test, 蒙皮顶点字段偏移)
 {
-	EXPECT_EQ(offsetof(engine::Skinned_Vertex, position), 0u);
-	EXPECT_EQ(offsetof(engine::Skinned_Vertex, uv), 12u);
-	EXPECT_EQ(offsetof(engine::Skinned_Vertex, normal), 20u);
-	EXPECT_EQ(offsetof(engine::Skinned_Vertex, joint), 32u);
-	EXPECT_EQ(offsetof(engine::Skinned_Vertex, weight), 40u);
+	EXPECT_EQ(offsetof(SilverEngine::Skinned_Vertex, position), 0u);
+	EXPECT_EQ(offsetof(SilverEngine::Skinned_Vertex, uv), 12u);
+	EXPECT_EQ(offsetof(SilverEngine::Skinned_Vertex, normal), 20u);
+	EXPECT_EQ(offsetof(SilverEngine::Skinned_Vertex, joint), 32u);
+	EXPECT_EQ(offsetof(SilverEngine::Skinned_Vertex, weight), 40u);
 }
 
 //默认权重全绑关节 0（权重 1.0），未知蒙皮时等价于单位变换
 TEST_F(Renderer_Animation_Contract_Test, 默认权重绑定关节0)
 {
-	engine::Skinned_Vertex vertex{};
+	SilverEngine::Skinned_Vertex vertex{};
 	EXPECT_EQ(vertex.joint[0], 0u);
 	EXPECT_EQ(vertex.joint[1], 0u);
 	EXPECT_EQ(vertex.joint[2], 0u);
@@ -51,12 +51,12 @@ TEST_F(Renderer_Animation_Contract_Test, 默认权重绑定关节0)
 //前 32 字节与静态 Vertex 完全一致（同一几何语义，仅追加蒙皮字段）
 TEST_F(Renderer_Animation_Contract_Test, 前32字节与静态顶点一致)
 {
-	engine::Vertex plain{};
+	SilverEngine::Vertex plain{};
 	plain.position[0] = 1.5f; plain.position[1] = -2.0f; plain.position[2] = 0.25f;
 	plain.uv[0] = 0.125f; plain.uv[1] = 0.875f;
 	plain.normal[0] = 0.0f; plain.normal[1] = 1.0f; plain.normal[2] = 0.0f;
 
-	engine::Skinned_Vertex skinned{};
+	SilverEngine::Skinned_Vertex skinned{};
 	skinned.position[0] = plain.position[0];
 	skinned.position[1] = plain.position[1];
 	skinned.position[2] = plain.position[2];
@@ -66,18 +66,18 @@ TEST_F(Renderer_Animation_Contract_Test, 前32字节与静态顶点一致)
 	skinned.normal[1] = plain.normal[1];
 	skinned.normal[2] = plain.normal[2];
 
-	EXPECT_EQ(std::memcmp(&plain, &skinned, sizeof(engine::Vertex)), 0);
+	EXPECT_EQ(std::memcmp(&plain, &skinned, sizeof(SilverEngine::Vertex)), 0);
 }
 
 //蒙皮网格数据可承载顶点与索引
 TEST_F(Renderer_Animation_Contract_Test, 蒙皮网格容器可用)
 {
-	engine::Skinned_Mesh_Data data;
+	SilverEngine::Skinned_Mesh_Data data;
 	data.vertices.resize(4);
 	data.indices = { 0, 1, 2, 0, 2, 3 };
 	EXPECT_EQ(data.vertices.size(), 4u);
 	EXPECT_EQ(data.indices.size(), 6u);
 	//逐顶点默认权重保持契约
-	for (const engine::Skinned_Vertex& vertex : data.vertices)
+	for (const SilverEngine::Skinned_Vertex& vertex : data.vertices)
 		EXPECT_EQ(vertex.weight[0], 65535u);
 }

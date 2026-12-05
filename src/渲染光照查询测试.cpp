@@ -11,7 +11,7 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(64, 36);
 	}
@@ -19,10 +19,10 @@ namespace
 
 TEST(Renderer_Light_Query_Test, 点光源状态可查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化：数量为 0、读取失败
 	EXPECT_EQ(renderer.scene().point_light_count(), 0u);
-	engine::Point_Light_State state{};
+	SilverEngine::Point_Light_State state{};
 	EXPECT_FALSE(renderer.scene().point_light_state_get(0, state));
 
 	ASSERT_TRUE(renderer.init(hidden_config()));
@@ -59,19 +59,19 @@ TEST(Renderer_Light_Query_Test, 点光源状态可查询)
 //光源记录快照与有效数截断（第二百六十五轮；阶段 D 数据底座）
 TEST(Renderer_Light_Query_Test, 光源记录快照)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化：总数为 0、读取返回 0
 	EXPECT_EQ(renderer.scene().light_record_count(), 0u);
-	engine::Light_Record records[12];
+	SilverEngine::Light_Record records[12];
 	EXPECT_EQ(renderer.scene().light_records_get(records, 12), 0u);
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//初始两条：主方向光 ＋ 补光
 	EXPECT_EQ(renderer.scene().light_record_count(), 2u);
 	EXPECT_EQ(renderer.scene().light_records_get(records, 12), 2u);
-	EXPECT_EQ(records[0].type, static_cast<uint32_t>(engine::Light_Type::Directional));
+	EXPECT_EQ(records[0].type, static_cast<uint32_t>(SilverEngine::Light_Type::Directional));
 	EXPECT_FLOAT_EQ(records[0].color_intensity[3], 1.0f);
 	EXPECT_FLOAT_EQ(records[0].direction[2], -1.0f);
-	EXPECT_EQ(records[1].type, static_cast<uint32_t>(engine::Light_Type::Directional));
+	EXPECT_EQ(records[1].type, static_cast<uint32_t>(SilverEngine::Light_Type::Directional));
 	EXPECT_EQ(records[1].flags, 0u);
 	//追加一盏点光与一盏聚光
 	const float point_position[3] = { 1.0f, 2.0f, 3.0f };
@@ -92,9 +92,9 @@ TEST(Renderer_Light_Query_Test, 光源记录快照)
 	EXPECT_FLOAT_EQ(records[2].cone[2], 1.0f);
 	EXPECT_FLOAT_EQ(records[2].cone[3], 0.8f);
 	EXPECT_FLOAT_EQ(records[2].shininess, 32.0f);
-	EXPECT_EQ(records[2].type, static_cast<uint32_t>(engine::Light_Type::Point));
+	EXPECT_EQ(records[2].type, static_cast<uint32_t>(SilverEngine::Light_Type::Point));
 	//聚光记录（方向已归一化；锥角余弦）
-	EXPECT_EQ(records[3].type, static_cast<uint32_t>(engine::Light_Type::Spot));
+	EXPECT_EQ(records[3].type, static_cast<uint32_t>(SilverEngine::Light_Type::Spot));
 	EXPECT_FLOAT_EQ(records[3].direction[1], -1.0f);
 	EXPECT_NEAR(records[3].cone[0], std::cos(10.0f * 0.017453292f), 1e-4f);
 	EXPECT_NEAR(records[3].cone[1], std::cos(20.0f * 0.017453292f), 1e-4f);
@@ -103,10 +103,10 @@ TEST(Renderer_Light_Query_Test, 光源记录快照)
 	//空指针返回 0
 	EXPECT_EQ(renderer.scene().light_records_get(nullptr, 3), 0u);
 	//有效数截断（Cluster 关闭 → 32；开启 → 全量；第七百零一轮上限 16 → 32）
-	EXPECT_EQ(engine::light_effective_count(12u, false), 12u);
-	EXPECT_EQ(engine::light_effective_count(20u, false), 20u);
-	EXPECT_EQ(engine::light_effective_count(40u, false), 32u);
-	EXPECT_EQ(engine::light_effective_count(12u, true), 12u);
-	EXPECT_EQ(engine::light_effective_count(3u, false), 3u);
+	EXPECT_EQ(SilverEngine::light_effective_count(12u, false), 12u);
+	EXPECT_EQ(SilverEngine::light_effective_count(20u, false), 20u);
+	EXPECT_EQ(SilverEngine::light_effective_count(40u, false), 32u);
+	EXPECT_EQ(SilverEngine::light_effective_count(12u, true), 12u);
+	EXPECT_EQ(SilverEngine::light_effective_count(3u, false), 3u);
 }
 

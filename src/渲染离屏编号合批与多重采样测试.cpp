@@ -17,7 +17,7 @@
 */
 TEST_F(Renderer_Offscreen_Test, 编号通道开销基线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -29,15 +29,15 @@ TEST_F(Renderer_Offscreen_Test, 编号通道开销基线)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
 	base.tone_operator = 4;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, base));
 	renderer.resource().material_bind_set(material);
 	renderer.device().render_target_set(target);
@@ -84,7 +84,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道开销基线)
 */
 TEST_F(Renderer_Offscreen_Test, 编号通道按纹素应用alpha裁剪)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -104,7 +104,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道按纹素应用alpha裁剪)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	renderer.device().tone_id_pass_set(true);
 	renderer.device().render_target_set(target);
@@ -112,9 +112,9 @@ TEST_F(Renderer_Offscreen_Test, 编号通道按纹素应用alpha裁剪)
 	uint32_t width = 0;
 	uint32_t height = 0;
 	//按给定材质渲染一帧并读回编号中心值
-	auto center_id_by = [&](engine::Material_Data data)
+	auto center_id_by = [&](SilverEngine::Material_Data data)
 	{
-		engine::Material_Handle material = 0;
+		SilverEngine::Material_Handle material = 0;
 		EXPECT_TRUE(renderer.resource().material_load(material, data));
 		renderer.resource().material_bind_set(material);
 		renderer.resource().texture_bind_set(data.texture);
@@ -129,23 +129,23 @@ TEST_F(Renderer_Offscreen_Test, 编号通道按纹素应用alpha裁剪)
 		return ids[static_cast<std::size_t>(WINDOW_HEIGHT / 2) * WINDOW_WIDTH + WINDOW_WIDTH / 2];
 	};
 	//基础材质（AgX 算子 4）
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
 	base.tone_operator = 4;
 	//不透明贴图 ＋ 裁剪：不触发 discard，编号 5
-	engine::Material_Data opaque_clipped = base;
+	SilverEngine::Material_Data opaque_clipped = base;
 	opaque_clipped.texture = opaque_texture;
 	opaque_clipped.alpha_cutoff = 0.5f;
 	EXPECT_EQ(center_id_by(opaque_clipped), 5u) << "不透明纹素不应被裁剪";
 	//全透明贴图 ＋ 裁剪：全像素 discard，编号 0
-	engine::Material_Data clear_clipped = base;
+	SilverEngine::Material_Data clear_clipped = base;
 	clear_clipped.texture = clear_texture;
 	clear_clipped.alpha_cutoff = 0.5f;
 	EXPECT_EQ(center_id_by(clear_clipped), 0u) << "透明纹素应被编号通道裁剪";
 	//全透明贴图 ＋ 不裁剪：照常写编号（关闭阈值时零影响）
-	engine::Material_Data clear_plain = base;
+	SilverEngine::Material_Data clear_plain = base;
 	clear_plain.texture = clear_texture;
 	EXPECT_EQ(center_id_by(clear_plain), 5u) << "未声明裁剪时编号不应丢失";
 	//清理
@@ -162,7 +162,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道按纹素应用alpha裁剪)
 */
 TEST_F(Renderer_Offscreen_Test, 编号通道与静态合批)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -174,15 +174,15 @@ TEST_F(Renderer_Offscreen_Test, 编号通道与静态合批)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.texture = texture;
 	data.pbr_override = true;
 	data.pbr_roughness = 0.4f;
 	data.pbr_metallic = 0.0f;
 	data.tone_operator = 4;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, data));
 	renderer.resource().material_bind_set(material);
 	//开启静态合批与编号通道
@@ -206,7 +206,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道与静态合批)
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
 	//合批：1 个绘制项 / 2 个实例
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.last_draw_items, 1u) << "同材质两物体未合批";
 	EXPECT_EQ(stats.last_instances, 2u);
 	//编号读回：左右测点均为 5
@@ -234,7 +234,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道与静态合批)
 */
 TEST_F(Renderer_Offscreen_Test, 编号通道多重采样目标)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -251,15 +251,15 @@ TEST_F(Renderer_Offscreen_Test, 编号通道多重采样目标)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 0));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.texture = texture;
 	data.pbr_override = true;
 	data.pbr_roughness = 0.4f;
 	data.pbr_metallic = 0.0f;
 	data.tone_operator = 4;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, data));
 	renderer.resource().material_bind_set(material);
 	renderer.device().tone_id_pass_set(true);
@@ -292,7 +292,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道多重采样目标)
 */
 TEST_F(Renderer_Offscreen_Test, 编号通道多重采样解析边界)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -309,21 +309,21 @@ TEST_F(Renderer_Offscreen_Test, 编号通道多重采样解析边界)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 0));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//远景 AgX（算子 4 → 编号 5）、近景 ACES（算子 0 → 编号 1）
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Data far_data = base;
+	SilverEngine::Material_Data far_data = base;
 	far_data.tone_operator = 4;
-	engine::Material_Handle far_material = 0;
+	SilverEngine::Material_Handle far_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(far_material, far_data));
-	engine::Material_Data near_data = base;
+	SilverEngine::Material_Data near_data = base;
 	near_data.tone_operator = 0;
-	engine::Material_Handle near_material = 0;
+	SilverEngine::Material_Handle near_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(near_material, near_data));
 	renderer.device().tone_id_pass_set(true);
 	renderer.device().render_target_set(target);
@@ -411,7 +411,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道多重采样解析边界)
 */
 TEST_F(Renderer_Offscreen_Test, 编号通道单采样与多重采样一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -424,21 +424,21 @@ TEST_F(Renderer_Offscreen_Test, 编号通道单采样与多重采样一致)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(single_target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//远景 AgX（编号 5）与近景 ACES（编号 1）
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Data far_data = base;
+	SilverEngine::Material_Data far_data = base;
 	far_data.tone_operator = 4;
-	engine::Material_Handle far_material = 0;
+	SilverEngine::Material_Handle far_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(far_material, far_data));
-	engine::Material_Data near_data = base;
+	SilverEngine::Material_Data near_data = base;
 	near_data.tone_operator = 0;
-	engine::Material_Handle near_material = 0;
+	SilverEngine::Material_Handle near_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(near_material, near_data));
 	renderer.device().tone_id_pass_set(true);
 	//构造缩放 ＋ 平移矩阵（列主序）
@@ -519,7 +519,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道单采样与多重采样一致)
 */
 TEST_F(Renderer_Offscreen_Test, 场景管线颜色格式查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认路径：场景格式 = 交换链格式
 	const uint32_t scene_format = renderer.device().scene_color_format();
@@ -533,7 +533,7 @@ TEST_F(Renderer_Offscreen_Test, 场景管线颜色格式查询)
 	std::vector<uint8_t> texels = solid_green(2, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	renderer.device().render_target_set(target);
 	std::array<float, 16> full = full_screen_matrix();
@@ -548,9 +548,9 @@ TEST_F(Renderer_Offscreen_Test, 场景管线颜色格式查询)
 	renderer.resource().render_target_destroy(target);
 	renderer.resource().texture_unload(texture);
 	//HDR 默认路径：场景格式为 16F，默认目标创建沿用同一格式
-	engine::Renderer_Config hdr_config = hidden_config();
+	SilverEngine::Renderer_Config hdr_config = hidden_config();
 	hdr_config.hdr_targets = true;
-	engine::Renderer hdr_renderer;
+	SilverEngine::Renderer hdr_renderer;
 	ASSERT_TRUE(hdr_renderer.init(hdr_config));
 	EXPECT_EQ(hdr_renderer.device().scene_color_format(),
 		static_cast<uint32_t>(VK_FORMAT_R16G16B16A16_SFLOAT));
@@ -566,14 +566,14 @@ TEST_F(Renderer_Offscreen_Test, 场景管线颜色格式查询)
 */
 TEST_F(Renderer_Offscreen_Test, 目标原生信息含格式)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const uint32_t scene_format = renderer.device().scene_color_format();
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		scene_format, static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Render_Target_Native_Info info;
+	SilverEngine::Render_Target_Native_Info info;
 	ASSERT_TRUE(renderer.resource().render_target_native_get(target, info));
 	EXPECT_EQ(info.color_format, scene_format);
 	EXPECT_EQ(info.depth_format, static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT));

@@ -38,7 +38,7 @@ namespace
 	}
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(READBACK_WIDTH, READBACK_HEIGHT);
 	}
@@ -91,7 +91,7 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}
@@ -123,7 +123,7 @@ class Renderer_Readback_Test : public ::testing::Test
 //未初始化时回读失败，能力查询亦为假
 TEST_F(Renderer_Readback_Test, 未初始化回读失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	std::vector<uint8_t> pixels(pixel_bytes());
 	uint32_t width = 0;
 	uint32_t height = 0;
@@ -136,7 +136,7 @@ TEST_F(Renderer_Readback_Test, 未初始化回读失败)
 //回读目标容量不足时被拒，且本帧不推进
 TEST_F(Renderer_Readback_Test, 容量不足被拒且不推进帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机交换链不支持传输源用法则跳过（能力查询已在用例句内断言）
 	if (!renderer.compute().readback_supported())
@@ -156,7 +156,7 @@ TEST_F(Renderer_Readback_Test, 容量不足被拒且不推进帧)
 //无障碍缓存回读清屏色，尺寸回填正确
 TEST_F(Renderer_Readback_Test, 回读清屏色正确)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -182,14 +182,14 @@ TEST_F(Renderer_Readback_Test, 回读清屏色正确)
 //白纹理四边形：中心为纹理色，角落仍为清屏色（几何与投影真实生效）
 TEST_F(Renderer_Readback_Test, 白纹理四边形中心覆盖角落留空)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//回落内置默认白纹理
 	renderer.resource().texture_bind_set(0);
 	//加载覆盖视口中央的四边形并登记绘制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -206,7 +206,7 @@ TEST_F(Renderer_Readback_Test, 白纹理四边形中心覆盖角落留空)
 //棋盘格纹理回读出现多色调：证纹理采样与网格绘制真实发生
 TEST_F(Renderer_Readback_Test, 棋盘格纹理回读呈现多色调)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -215,7 +215,7 @@ TEST_F(Renderer_Readback_Test, 棋盘格纹理回读呈现多色调)
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, 64, 64, 8));
 	renderer.resource().texture_bind_set(texture);
 	//加载四边形并登记绘制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());

@@ -36,9 +36,9 @@ namespace
 	}
 
 	//构造隐藏窗口配置，并指定着色器目录
-	engine::Renderer_Config shader_config(const std::string& shader_dir)
+	SilverEngine::Renderer_Config shader_config(const std::string& shader_dir)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 320;
 		config.height = 180;
 		config.hidden = true;
@@ -71,7 +71,7 @@ protected:
 //着色器目录不存在时初始化失败
 TEST_F(Renderer_Shader_Test, 着色器目录缺失初始化失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//指向从未创建的目录
 	EXPECT_FALSE(renderer.init(shader_config(shader_missing_dir)));
 	EXPECT_FALSE(renderer.valid());
@@ -83,7 +83,7 @@ TEST_F(Renderer_Shader_Test, 空着色器文件初始化失败)
 	//创建零字节的顶点着色器
 	const std::filesystem::path path = std::filesystem::path(shader_probe_dir) / vertex_shader_name;
 	ASSERT_TRUE(write_bytes(path, nullptr, 0));
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_FALSE(renderer.init(shader_config(shader_probe_dir)));
 	EXPECT_FALSE(renderer.valid());
 }
@@ -95,7 +95,7 @@ TEST_F(Renderer_Shader_Test, 长度非四倍字节初始化失败)
 	const uint8_t bytes[6] = { 0x03, 0x02, 0x23, 0x07, 0x00, 0x00 };
 	const std::filesystem::path path = std::filesystem::path(shader_probe_dir) / vertex_shader_name;
 	ASSERT_TRUE(write_bytes(path, bytes, sizeof(bytes)));
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_FALSE(renderer.init(shader_config(shader_probe_dir)));
 	EXPECT_FALSE(renderer.valid());
 }
@@ -107,7 +107,7 @@ TEST_F(Renderer_Shader_Test, 魔数不匹配初始化失败)
 	const uint8_t bytes[8] = { 0x00, 0x00, 0x00, 0x00, 0x01, 0x01, 0x01, 0x01 };
 	const std::filesystem::path path = std::filesystem::path(shader_probe_dir) / vertex_shader_name;
 	ASSERT_TRUE(write_bytes(path, bytes, sizeof(bytes)));
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_FALSE(renderer.init(shader_config(shader_probe_dir)));
 	EXPECT_FALSE(renderer.valid());
 }
@@ -119,7 +119,7 @@ TEST_F(Renderer_Shader_Test, 魔数不匹配初始化失败)
 */
 TEST_F(Renderer_Shader_Test, 着色器失败后回滚契约)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//指向从未创建的目录，使第 ⑩ 步失败
 	ASSERT_FALSE(renderer.init(shader_config(shader_missing_dir)));
 	EXPECT_FALSE(renderer.valid());
@@ -127,7 +127,7 @@ TEST_F(Renderer_Shader_Test, 着色器失败后回滚契约)
 	EXPECT_EQ(renderer.device().extent_width(), 0u);
 	EXPECT_EQ(renderer.device().extent_height(), 0u);
 	//资源计数全部归零（网格 / 纹理 / 管线 / 字体 / 渲染目标 / 材质）
-	const engine::Renderer_Resource_Counts counts = renderer.resource_counts();
+	const SilverEngine::Renderer_Resource_Counts counts = renderer.resource_counts();
 	EXPECT_EQ(counts.meshes, 0u);
 	EXPECT_EQ(counts.textures, 0u);
 	EXPECT_EQ(counts.pipelines, 0u);
@@ -145,12 +145,12 @@ TEST_F(Renderer_Shader_Test, 着色器失败后回滚契约)
 //着色器加载失败后可重新初始化成功（回滚未污染实现体）
 TEST_F(Renderer_Shader_Test, 着色器失败后可重新初始化)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//先以缺失目录失败一次
 	ASSERT_FALSE(renderer.init(shader_config(shader_missing_dir)));
 	EXPECT_FALSE(renderer.valid());
 	//再用默认着色器目录初始化（相对可执行目录的 shaders）
-	engine::Renderer_Config good;
+	SilverEngine::Renderer_Config good;
 	good.width = 320;
 	good.height = 180;
 	good.hidden = true;
@@ -167,8 +167,8 @@ TEST_F(Renderer_Shader_Test, 着色器失败后可重新初始化)
 //失败与成功交替：反复初始化 / 关闭不得残留或二次销毁
 TEST_F(Renderer_Shader_Test, 失败成功交替不残留)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config good;
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config good;
 	good.width = 320;
 	good.height = 180;
 	good.hidden = true;

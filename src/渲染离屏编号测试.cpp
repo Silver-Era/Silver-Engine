@@ -18,7 +18,7 @@
 */
 TEST_F(Renderer_Offscreen_Test, 色调编号附件资源层)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//单采样 ＋ R8_UINT 编号附件
 	uint64_t target = 0;
@@ -73,7 +73,7 @@ TEST_F(Renderer_Offscreen_Test, 色调编号附件不影响既有渲染)
 	auto render_frame = [](bool with_tone_id)
 	{
 		std::vector<uint8_t> pixels;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			return pixels;
@@ -89,7 +89,7 @@ TEST_F(Renderer_Offscreen_Test, 色调编号附件不影响既有渲染)
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_green(2, 2);
 		EXPECT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		renderer.device().render_target_set(target);
 		renderer.resource().texture_bind_set(texture);
@@ -120,11 +120,11 @@ TEST_F(Renderer_Offscreen_Test, 色调编号附件不影响既有渲染)
 */
 TEST_F(Renderer_Offscreen_Test, 管线第二颜色附件登记)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t handle = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(handle, "后处理.vert.spv", "反色.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, 0,
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, 0,
 		static_cast<uint32_t>(VK_FORMAT_R8_UNORM)));
 	ASSERT_NE(handle, 0u);
 	EXPECT_TRUE(renderer.resource().pipeline_valid(handle));
@@ -140,7 +140,7 @@ TEST_F(Renderer_Offscreen_Test, 管线第二颜色附件登记)
 */
 TEST_F(Renderer_Offscreen_Test, 逐材质色调编号预通道)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -153,21 +153,21 @@ TEST_F(Renderer_Offscreen_Test, 逐材质色调编号预通道)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//两种材质：AgX（4）与 ACES（0）
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Data agx_data = base;
+	SilverEngine::Material_Data agx_data = base;
 	agx_data.tone_operator = 4;
-	engine::Material_Handle agx_handle = 0;
+	SilverEngine::Material_Handle agx_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(agx_handle, agx_data));
-	engine::Material_Data aces_data = base;
+	SilverEngine::Material_Data aces_data = base;
 	aces_data.tone_operator = 0;
-	engine::Material_Handle aces_handle = 0;
+	SilverEngine::Material_Handle aces_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(aces_handle, aces_data));
 	//开启编号通道
 	renderer.device().tone_id_pass_set(true);
@@ -183,8 +183,8 @@ TEST_F(Renderer_Offscreen_Test, 逐材质色调编号预通道)
 		};
 	};
 	//按给定绘制顺序渲染一帧并读回编号附件
-	auto tone_ids_by = [&](engine::Material_Handle first_material, float first_scale, float first_z,
-		engine::Material_Handle second_material, float second_scale, float second_z)
+	auto tone_ids_by = [&](SilverEngine::Material_Handle first_material, float first_scale, float first_z,
+		SilverEngine::Material_Handle second_material, float second_scale, float second_z)
 	{
 		renderer.resource().material_bind_set(first_material);
 		std::array<float, 16> first_matrix = make_matrix(first_scale, first_z);
@@ -237,7 +237,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道无附件时零影响)
 	auto render_frame = [](bool tone_pass)
 	{
 		std::vector<uint8_t> pixels;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			return pixels;
@@ -248,7 +248,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道无附件时零影响)
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_green(2, 2);
 		EXPECT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		//按开关切换编号通道（目标无编号附件 → 应在录制期跳过）
 		renderer.device().tone_id_pass_set(tone_pass);
@@ -278,7 +278,7 @@ TEST_F(Renderer_Offscreen_Test, 编号通道无附件时零影响)
 */
 TEST_F(Renderer_Offscreen_Test, 逐材质色调编号中间算子)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -290,21 +290,21 @@ TEST_F(Renderer_Offscreen_Test, 逐材质色调编号中间算子)
 	ASSERT_TRUE(renderer.resource().render_target_create_format_ex(target, WINDOW_WIDTH, WINDOW_HEIGHT,
 		renderer.device().scene_color_format(), static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT),
 		static_cast<uint32_t>(VK_FORMAT_R8_UINT), 1));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//两种中间算子材质：胶片（1，近处）与指数（2，远处）
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Data film_data = base;
+	SilverEngine::Material_Data film_data = base;
 	film_data.tone_operator = 1;
-	engine::Material_Handle film_handle = 0;
+	SilverEngine::Material_Handle film_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(film_handle, film_data));
-	engine::Material_Data exponential_data = base;
+	SilverEngine::Material_Data exponential_data = base;
 	exponential_data.tone_operator = 2;
-	engine::Material_Handle exponential_handle = 0;
+	SilverEngine::Material_Handle exponential_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(exponential_handle, exponential_data));
 	renderer.device().tone_id_pass_set(true);
 	//远处铺满屏幕、近处覆盖中央（与第 808 轮同一几何口径，仅替换算子与绘制顺序）

@@ -12,7 +12,7 @@
 */
 TEST_F(Renderer_HiZ_Test, 默认关闭且资源惰性)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//能力不足则跳过（本机应具备计算与 R32 浮点存储图像）
 	if (!renderer.compute().hiz_supported())
@@ -46,9 +46,9 @@ TEST_F(Renderer_HiZ_Test, 默认关闭且资源惰性)
 */
 TEST_F(Renderer_HiZ_Test, 金字塔级数与逐级尺寸)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
@@ -82,10 +82,10 @@ TEST_F(Renderer_HiZ_Test, 金字塔级数与逐级尺寸)
 */
 TEST_F(Renderer_HiZ_Test, 计算关闭时不可用)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.compute_enable = false;
 	config.hiz_enable = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	EXPECT_FALSE(renderer.compute().hiz_supported());
 	EXPECT_FALSE(renderer.compute().hiz_enable_get());
@@ -106,14 +106,14 @@ TEST_F(Renderer_HiZ_Test, 计算关闭时不可用)
 */
 TEST_F(Renderer_HiZ_Test, 金字塔逐帧生成)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//三个实例（同一网格三批）
 	std::array<float, 16> identity = identity_matrix();
@@ -138,14 +138,14 @@ TEST_F(Renderer_HiZ_Test, 金字塔逐帧生成)
 */
 TEST_F(Renderer_HiZ_Test, 深度历史采样句柄)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//未生成前：句柄为假且出参归零
 	uint64_t view = 0;
@@ -183,9 +183,9 @@ TEST_F(Renderer_HiZ_Test, 深度历史采样句柄)
 */
 TEST_F(Renderer_HiZ_Test, 关闭时不生成)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	std::array<float, 16> identity = identity_matrix();
 	for (uint32_t frame = 0; frame < 3; ++frame)
@@ -206,17 +206,17 @@ TEST_F(Renderer_HiZ_Test, 关闭时不生成)
 */
 TEST_F(Renderer_HiZ_Test, 遮挡剔除墙后实例)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
 	//相机与朝向（沿 −Z 观察；墙在 z = 3，实例在 z = 0 / 4.5）
 	renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//近墙：放大 30 倍并平移到 z = 3
 	std::array<float, 16> wall = identity_matrix();
@@ -267,7 +267,7 @@ TEST_F(Renderer_HiZ_Test, 遮挡剔除墙后实例)
 	//墙后全部剔除（含屏幕两侧边缘）、墙前全部可见
 	EXPECT_EQ(corner_visible, 0u);
 	//关闭 Hi-Z 的对照：墙后实例不应因遮挡被剔除
-	engine::Renderer without;
+	SilverEngine::Renderer without;
 	ASSERT_TRUE(without.init(hidden_config()));
 	without.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 	without.scene().camera_target_set(0.0f, 0.0f, 0.0f);
@@ -289,16 +289,16 @@ TEST_F(Renderer_HiZ_Test, 遮挡剔除墙后实例)
 */
 TEST_F(Renderer_HiZ_Test, 部分遮挡场景不误剔)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
 	renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//左右两堵墙：半宽 0.5、半高 1.5（世界），平移 x = ±0.9、z = 3
 	std::array<float, 16> left_wall = identity_matrix();

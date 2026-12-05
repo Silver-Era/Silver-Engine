@@ -8,7 +8,7 @@
 
 TEST_F(Renderer_Texture_Test, 未初始化加载纹理失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//4×4 白色像素（RGBA8 紧排）
 	const uint8_t pixels[64] = {};
 	uint64_t handle = 9999u;
@@ -19,7 +19,7 @@ TEST_F(Renderer_Texture_Test, 未初始化加载纹理失败)
 //以字节流加载 4×4 纹理由成功，绑定后推进一帧
 TEST_F(Renderer_Texture_Test, 加载字节流纹理成功)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//4×4 不透明红（RGBA8 紧排）
 	uint8_t pixels[64] = {};
@@ -40,7 +40,7 @@ TEST_F(Renderer_Texture_Test, 加载字节流纹理成功)
 //程序生成棋盘格纹理，绑定后推进一帧
 TEST_F(Renderer_Texture_Test, 棋盘格纹理绑定跑帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t handle = 0;
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(handle, 64, 64, 8));
@@ -53,7 +53,7 @@ TEST_F(Renderer_Texture_Test, 棋盘格纹理绑定跑帧)
 //绑定无效句柄回落内置默认白纹理，推进一帧不报错
 TEST_F(Renderer_Texture_Test, 绑定无效句柄回落默认)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//句柄为零即回落默认白纹理
 	renderer.resource().texture_bind_set(0);
@@ -63,7 +63,7 @@ TEST_F(Renderer_Texture_Test, 绑定无效句柄回落默认)
 //纹理卸载后再绑定该句柄，回落默认白纹理且推进一帧不崩
 TEST_F(Renderer_Texture_Test, 卸载后重绑定跑帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t handle = 0;
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(handle, 32, 32, 4));
@@ -81,7 +81,7 @@ TEST_F(Renderer_Texture_Test, 卸载后重绑定跑帧)
 //多纹理创建后逐条卸载，随后推进一帧不崩
 TEST_F(Renderer_Texture_Test, 多纹理创建后逐条卸载)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
         //四条独立纹理
         uint64_t handles[4] = {};
@@ -100,7 +100,7 @@ TEST_F(Renderer_Texture_Test, 多纹理创建后逐条卸载)
 */
 TEST_F(Renderer_Texture_Test, 纹理读回与输入一致)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
         //2×2 四色像素（RGBA8 紧排）
         const unsigned char texels[16] = {
@@ -139,7 +139,7 @@ TEST_F(Renderer_Texture_Test, 纹理读回与输入一致)
 */
 TEST_F(Renderer_Texture_Test, 纹理区域更新)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//4×4 全白（RGBA8 紧排）
 	std::vector<uint8_t> white(4 * 4 * 4, 255);
@@ -184,7 +184,7 @@ TEST_F(Renderer_Texture_Test, 纹理区域更新)
 */
 TEST_F(Renderer_Texture_Test, 纹理区域读回与整幅一致)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
         const unsigned char texels[16] = {
                 255, 0, 0, 255,

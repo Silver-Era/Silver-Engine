@@ -9,9 +9,9 @@
 namespace
 {
 	//构造空雾
-	engine::Fog_Data empty_fog(void)
+	SilverEngine::Fog_Data empty_fog(void)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		fog.density = 0.0f;
 		return fog;
 	}
@@ -24,10 +24,10 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 级联配置数据侧生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 
 	//默认与初始一致
 	renderer.scene().scene_apply(camera, light, empty_fog());
@@ -72,17 +72,17 @@ TEST_F(Renderer_Scene_Test, 级联配置数据侧生效)
 */
 TEST_F(Renderer_Scene_Test, 级联默认配置不破坏复用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	renderer.scene().scene_apply(camera, light, empty_fog());
 	renderer.scene().shadow_enable_set(true);
 	std::array<float, 16> model = {
@@ -114,9 +114,9 @@ TEST_F(Renderer_Scene_Test, 级联默认配置不破坏复用)
 */
 TEST_F(Renderer_Scene_Test, 级联配置扁平入口透传)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.shadow_cascade_count = 2;
 	scene.shadow_cascade_far_scale = 3.0f;
 	scene.shadow_cascade_split = 12.0f;

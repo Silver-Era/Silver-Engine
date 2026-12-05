@@ -14,14 +14,14 @@
 */
 TEST_F(Renderer_Scene_Test, 镜面高光提升亮度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -60,14 +60,14 @@ TEST_F(Renderer_Scene_Test, 镜面高光提升亮度)
 */
 TEST_F(Renderer_Scene_Test, 多个点光源累加更亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float white_light[3] = { 1.0f, 1.0f, 1.0f };
@@ -103,14 +103,14 @@ TEST_F(Renderer_Scene_Test, 多个点光源累加更亮)
 */
 TEST_F(Renderer_Scene_Test, 点光源上限与清空)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float white_light[3] = { 1.0f, 1.0f, 1.0f };
@@ -156,14 +156,14 @@ TEST_F(Renderer_Scene_Test, 点光源上限与清空)
 */
 TEST_F(Renderer_Scene_Test, 第八盏点光源参与着色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -204,14 +204,14 @@ TEST_F(Renderer_Scene_Test, 第八盏点光源参与着色)
 */
 TEST_F(Renderer_Scene_Test, 场景描述携带点光源更亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -225,7 +225,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带点光源更亮)
 	};
 
 	//仅方向光（强度 0 → 全黑）
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.light_intensity = 0.0f;
 	renderer.scene().scene_apply(scene);
 	uint32_t without_points = render_brightness();
@@ -257,7 +257,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带点光源更亮)
 */
 TEST_F(Renderer_Scene_Test, 光照场景上的文字仍可见)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -268,12 +268,12 @@ TEST_F(Renderer_Scene_Test, 光照场景上的文字仍可见)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.5f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//场景：方向光（默认）+ 白色文字叠在画面上
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	renderer.scene().scene_apply(scene);
 	const float white_text[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 	renderer.ui().text_color_set(white_text);
@@ -321,14 +321,14 @@ static uint32_t pixel_difference(const std::vector<uint8_t>& left, const std::ve
 */
 TEST_F(Renderer_Scene_Test, 第三十二盏点光源参与着色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -374,14 +374,14 @@ TEST_F(Renderer_Scene_Test, 高八槽零强度逐字节一致)
 	auto run = [](uint32_t extra_count, float extra_intensity)
 	{
 		std::vector<uint8_t> pixels;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(hidden_config()) || !renderer.compute().readback_supported())
 			return pixels;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return pixels;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		if (!renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)))
 			return pixels;
 		renderer.resource().texture_bind_set(texture);
@@ -448,14 +448,14 @@ TEST_F(Renderer_Scene_Test, PBR粗糙度绝对口径解耦光泽度)
 	auto run = [](bool absolute, float shininess)
 	{
 		Outcome outcome;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(hidden_config()) || !renderer.compute().readback_supported())
 			return outcome;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return outcome;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		if (!renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)))
 			return outcome;
 		renderer.resource().texture_bind_set(texture);

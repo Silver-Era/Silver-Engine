@@ -22,7 +22,7 @@ namespace
 	constexpr uint8_t SOURCE_ALPHA = 128;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -102,17 +102,17 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}
 
 	//构造指定深度平面上的覆盖视口中央四边形（第二百二十七轮：加法叠加用例需要两个不同深度）
-	engine::Mesh_Data quad_data_at(float z)
+	SilverEngine::Mesh_Data quad_data_at(float z)
 	{
-		engine::Mesh_Data data = quad_data();
+		SilverEngine::Mesh_Data data = quad_data();
 		//把四个顶点的 z 全部改写为目标深度（平面内平移，不改变覆盖范围）
-		for (engine::Vertex& vertex : data.vertices)
+		for (SilverEngine::Vertex& vertex : data.vertices)
 			vertex.position[2] = z;
 		return data;
 	}
@@ -154,7 +154,7 @@ class Renderer_Blend_Test : public ::testing::Test
 //不透明档：源 alpha 被忽略（颜色写实白），alpha 原样写出
 TEST_F(Renderer_Blend_Test, 不透明档忽略源alpha)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -165,7 +165,7 @@ TEST_F(Renderer_Blend_Test, 不透明档忽略源alpha)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//加载四边形并登记绘制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -187,7 +187,7 @@ TEST_F(Renderer_Blend_Test, 不透明档忽略源alpha)
 //alpha 档：发生半透明叠加（结果严格介于清屏色与纹理白之间）
 TEST_F(Renderer_Blend_Test, alpha档产生半透明叠加)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -197,9 +197,9 @@ TEST_F(Renderer_Blend_Test, alpha档产生半透明叠加)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//切到 alpha 档（触发一次图形管线重建）
-	renderer.resource().blend_mode_set(engine::Blend_Mode::Alpha);
+	renderer.resource().blend_mode_set(SilverEngine::Blend_Mode::Alpha);
 	//加载四边形并登记绘制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -231,7 +231,7 @@ TEST_F(Renderer_Blend_Test, alpha档产生半透明叠加)
 */
 TEST_F(Renderer_Blend_Test, 加法档叠加两层亮度累加)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -242,10 +242,10 @@ TEST_F(Renderer_Blend_Test, 加法档叠加两层亮度累加)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//切到加法档（触发一次图形管线重建）
-	renderer.resource().blend_mode_set(engine::Blend_Mode::Additive);
+	renderer.resource().blend_mode_set(SilverEngine::Blend_Mode::Additive);
 	//两个不同深度的覆盖四边形（深度测试下先后通过，故两层都参与混合）
-	engine::Mesh_Handle far_handle = 0;
-	engine::Mesh_Handle near_handle = 0;
+	SilverEngine::Mesh_Handle far_handle = 0;
+	SilverEngine::Mesh_Handle near_handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(far_handle, quad_data_at(-0.2f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(near_handle, quad_data_at(0.2f)));
 
@@ -278,7 +278,7 @@ TEST_F(Renderer_Blend_Test, 加法档叠加两层亮度累加)
 //切回不透明档：半透明叠加消失，颜色回到实白（档位可往返）
 TEST_F(Renderer_Blend_Test, 切回不透明档后恢复实白)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -288,11 +288,11 @@ TEST_F(Renderer_Blend_Test, 切回不透明档后恢复实白)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//加载四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//第一帧：alpha 档
-	renderer.resource().blend_mode_set(engine::Blend_Mode::Alpha);
+	renderer.resource().blend_mode_set(SilverEngine::Blend_Mode::Alpha);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> blend_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(blend_pixels.data(), static_cast<uint32_t>(blend_pixels.size())));
@@ -301,7 +301,7 @@ TEST_F(Renderer_Blend_Test, 切回不透明档后恢复实白)
 	EXPECT_LE(blend_min, 240) << "混合帧中心未落在混合区间";
 
 	//第二帧：切回不透明档（待绘制项逐帧登记，故须重新 mesh_draw）
-	renderer.resource().blend_mode_set(engine::Blend_Mode::Opaque);
+	renderer.resource().blend_mode_set(SilverEngine::Blend_Mode::Opaque);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> opaque_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(opaque_pixels.data(), static_cast<uint32_t>(opaque_pixels.size())));

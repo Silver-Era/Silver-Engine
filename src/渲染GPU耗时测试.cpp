@@ -15,21 +15,21 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(64, 36);
 	}
 
 	//构造三角形网格（三顶点、三索引）
-	inline engine::Mesh_Data triangle_data(void)
+	inline SilverEngine::Mesh_Data triangle_data(void)
 	{
 		return byjy_render_test::triangle_data();
 	}
 
 	//构造带法线的四边形（阴影用例的接收面 / 遮挡面）
-	engine::Mesh_Data normal_quad(void)
+	SilverEngine::Mesh_Data normal_quad(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -1.0f, -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, -1.0f } },
 			{ { 1.0f, -1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, -1.0f } },
@@ -49,9 +49,9 @@ class Renderer_Gpu_Test : public ::testing::Test
 //未初始化时不支持 GPU 时间戳，统计字段为 0
 TEST_F(Renderer_Gpu_Test, 未初始化不支持GPU时间戳)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_FALSE(renderer.compute().gpu_timestamp_supported());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.gpu_frame_ms, 0.0);
 }
 
@@ -61,16 +61,16 @@ TEST_F(Renderer_Gpu_Test, 未初始化不支持GPU时间戳)
 */
 TEST_F(Renderer_Gpu_Test, 绘制帧GPU耗时随能力分支断言)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 4u);
 	//绘制项与实例数照常累计（与 GPU 能力无关）
 	EXPECT_EQ(stats.draw_items, 4u);
@@ -96,12 +96,12 @@ TEST_F(Renderer_Gpu_Test, 绘制帧GPU耗时随能力分支断言)
 */
 TEST_F(Renderer_Gpu_Test, 空帧GPU耗时随能力分支断言)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//不登记任何绘制项，仅执行清屏与呈现
 	for (uint32_t index = 0; index < 4; ++index)
 		ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.draw_items, 0u);
 	EXPECT_EQ(stats.instances, 0u);
 	//若支持 GPU 时间戳
@@ -128,7 +128,7 @@ TEST_F(Renderer_Gpu_Test, 空帧GPU耗时随能力分支断言)
 */
 TEST_F(Renderer_Gpu_Test, 两级链GPU耗时随能力分支断言)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//场景目标与第二目标（与交换链同尺寸，满足后处理 1:1 取源）
 	uint64_t scene_target = 0;
@@ -146,14 +146,14 @@ TEST_F(Renderer_Gpu_Test, 两级链GPU耗时随能力分支断言)
 	uint64_t chain_targets[2] = { scene_target, second_target };
 	ASSERT_TRUE(renderer.device().render_target_present_chain_set(chain_targets, 2));
 	//登记场景绘制
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 4u);
 	//链路径：每帧 1 个场景项 ＋ 2 级后处理项
 	EXPECT_EQ(stats.draw_items, 12u);
@@ -187,16 +187,16 @@ TEST_F(Renderer_Gpu_Test, 两级链GPU耗时随能力分支断言)
 */
 TEST_F(Renderer_Gpu_Test, 直通路径GPU分解)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	if (renderer.compute().gpu_timestamp_supported())
 	{
 		EXPECT_GT(stats.gpu_scene_ms, 0.0) << "场景阶段未产生 GPU 耗时";
@@ -218,7 +218,7 @@ TEST_F(Renderer_Gpu_Test, 直通路径GPU分解)
 */
 TEST_F(Renderer_Gpu_Test, 后处理链GPU分解)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -226,14 +226,14 @@ TEST_F(Renderer_Gpu_Test, 后处理链GPU分解)
 	ASSERT_TRUE(renderer.resource().pipeline_load(invert, "后处理.vert.spv", "反色.frag.spv"));
 	ASSERT_TRUE(renderer.device().post_chain_set(&invert, 1));
 	renderer.device().render_target_present_set(scene_target);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	if (renderer.compute().gpu_timestamp_supported())
 	{
 		EXPECT_GT(stats.gpu_scene_ms, 0.0) << "链路径场景阶段未产生耗时";
@@ -257,20 +257,20 @@ TEST_F(Renderer_Gpu_Test, 后处理链GPU分解)
 */
 TEST_F(Renderer_Gpu_Test, 阴影pass独立计时)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, normal_quad()));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, normal_quad()));
 
 	//场景：方向光沿 +Z（光源在 -Z 侧），强度 1
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 	ASSERT_TRUE(renderer.scene().shadow_enabled());
@@ -288,7 +288,7 @@ TEST_F(Renderer_Gpu_Test, 阴影pass独立计时)
 		ASSERT_TRUE(renderer.resource().mesh_draw(receiver, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("shadow_pass_gpu_ms", stats.gpu_shadow_ms);
 	if (renderer.compute().gpu_timestamp_supported())
 		EXPECT_GT(stats.gpu_shadow_ms, 0.0) << "阴影 pass 未产生独立 GPU 耗时";
@@ -308,16 +308,16 @@ GPU 分解累计口径（第一百三十一轮）
 */
 TEST_F(Renderer_Gpu_Test, GPU分解累计口径)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("gpu_scene_total_ms", stats.gpu_scene_total_ms);
 	RecordProperty("gpu_total_ms", stats.gpu_total_ms);
 	if (renderer.compute().gpu_timestamp_supported())
@@ -348,18 +348,18 @@ GPU 分解累计随阴影按需重绘递增（第一百三十一轮）
 */
 TEST_F(Renderer_Gpu_Test, 阴影累计随按需重绘递增)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, normal_quad()));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, normal_quad()));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 	float transform[16] = {};
@@ -375,7 +375,7 @@ TEST_F(Renderer_Gpu_Test, 阴影累计随按需重绘递增)
 		ASSERT_TRUE(renderer.resource().mesh_draw(receiver, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("gpu_shadow_samples", static_cast<int>(stats.gpu_shadow_samples));
 	if (renderer.compute().gpu_timestamp_supported())
 	{
@@ -399,9 +399,9 @@ TEST_F(Renderer_Gpu_Test, 阴影累计随按需重绘递增)
 */
 TEST_F(Renderer_Gpu_Test, 清零含分段累计)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
@@ -411,7 +411,7 @@ TEST_F(Renderer_Gpu_Test, 清零含分段累计)
 	const double last_scene_ms = renderer.frame_stats_get().gpu_scene_ms;
 
 	renderer.frame_stats_reset();
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 0u);
 	EXPECT_EQ(stats.gpu_total_ms, 0.0);
 	EXPECT_EQ(stats.gpu_samples, 0u);

@@ -46,7 +46,7 @@ namespace
 */
 TEST_F(Renderer_Post_Chain_Test, 模糊半径可配)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -54,7 +54,7 @@ TEST_F(Renderer_Post_Chain_Test, 模糊半径可配)
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, 64, 64, 8));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//单级模糊链
 	uint64_t target = 0;

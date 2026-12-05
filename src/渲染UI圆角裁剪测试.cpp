@@ -11,7 +11,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -43,7 +43,7 @@ class Renderer_Ui_Round_Clip_Test : public ::testing::Test
 //圆角容器子项：弧形外丢弃、弧内与中心保留
 TEST_F(Renderer_Ui_Round_Clip_Test, 弧形边界裁剪)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -77,7 +77,7 @@ TEST_F(Renderer_Ui_Round_Clip_Test, 弧形边界裁剪)
 //非圆角容器不受影响：子项角落照常绘制
 TEST_F(Renderer_Ui_Round_Clip_Test, 非圆角容器不裁剪)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

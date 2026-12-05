@@ -12,12 +12,12 @@
 */
 TEST_F(Renderer_Material_Test, 清漆层增强高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//球体（法线连续，才有镜面高光）
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 0.6f, 32, 16));
 	//方向光沿 −Z 传播（相机在 +Z 3 单位处），球心正对高光；开启 PBR 与固定高光强度
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
@@ -55,11 +55,11 @@ TEST_F(Renderer_Material_Test, 清漆层增强高光)
 	};
 
 	//基准：材质不带清漆
-	engine::Material_Data plain_data;
+	SilverEngine::Material_Data plain_data;
 	plain_data.pbr_override = true;
 	plain_data.pbr_roughness = 0.5f;
 	plain_data.texture = gray;
-	engine::Material_Handle plain = 0;
+	SilverEngine::Material_Handle plain = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain, plain_data));
 	renderer.resource().material_bind_set(plain);
 	ASSERT_TRUE(renderer.resource().mesh_draw(sphere, nullptr));
@@ -68,13 +68,13 @@ TEST_F(Renderer_Material_Test, 清漆层增强高光)
 	uint64_t base_sum = brightness_sum(base_pixels);
 
 	//对照：清漆强度 1、粗糙度 0.05（更锐利的第二层高光）
-	engine::Material_Data coat_data;
+	SilverEngine::Material_Data coat_data;
 	coat_data.pbr_override = true;
 	coat_data.pbr_roughness = 0.5f;
 	coat_data.clear_coat = 1.0f;
 	coat_data.clear_coat_roughness = 1.0f;
 	coat_data.texture = gray;
-	engine::Material_Handle coat = 0;
+	SilverEngine::Material_Handle coat = 0;
 	ASSERT_TRUE(renderer.resource().material_load(coat, coat_data));
 	renderer.resource().material_bind_set(coat);
 	ASSERT_TRUE(renderer.resource().mesh_draw(sphere, nullptr));
@@ -99,11 +99,11 @@ TEST_F(Renderer_Material_Test, 清漆层增强高光)
 */
 TEST_F(Renderer_Material_Test, 点光源清漆层增强高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 0.6f, 32, 16));
 	//关闭方向光，只留一盏点光源
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
@@ -139,11 +139,11 @@ TEST_F(Renderer_Material_Test, 点光源清漆层增强高光)
 	};
 
 	//基准：不带清漆
-	engine::Material_Data plain_data;
+	SilverEngine::Material_Data plain_data;
 	plain_data.pbr_override = true;
 	plain_data.pbr_roughness = 0.5f;
 	plain_data.texture = gray;
-	engine::Material_Handle plain = 0;
+	SilverEngine::Material_Handle plain = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain, plain_data));
 	renderer.resource().material_bind_set(plain);
 	ASSERT_TRUE(renderer.resource().mesh_draw(sphere, nullptr));
@@ -152,13 +152,13 @@ TEST_F(Renderer_Material_Test, 点光源清漆层增强高光)
 	uint64_t base_sum = brightness_sum(base_pixels);
 
 	//对照：清漆强度 1、粗糙度 1
-	engine::Material_Data coat_data;
+	SilverEngine::Material_Data coat_data;
 	coat_data.pbr_override = true;
 	coat_data.pbr_roughness = 0.5f;
 	coat_data.clear_coat = 1.0f;
 	coat_data.clear_coat_roughness = 1.0f;
 	coat_data.texture = gray;
-	engine::Material_Handle coat = 0;
+	SilverEngine::Material_Handle coat = 0;
 	ASSERT_TRUE(renderer.resource().material_load(coat, coat_data));
 	renderer.resource().material_bind_set(coat);
 	ASSERT_TRUE(renderer.resource().mesh_draw(sphere, nullptr));
@@ -184,11 +184,11 @@ TEST_F(Renderer_Material_Test, 点光源清漆层增强高光)
 */
 TEST_F(Renderer_Material_Test, 清漆参数非法值归一)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 0.6f, 32, 16));
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
@@ -204,7 +204,7 @@ TEST_F(Renderer_Material_Test, 清漆参数非法值归一)
 		ASSERT_TRUE(renderer.resource().texture_load(gray, gray_texels.data(), 4, 4));
 	}
 	//渲染一帧并回读到调用方缓冲
-	auto render_frame = [&](engine::Material_Handle material, std::vector<uint8_t>& pixels)
+	auto render_frame = [&](SilverEngine::Material_Handle material, std::vector<uint8_t>& pixels)
 	{
 		renderer.resource().material_bind_set(material);
 		EXPECT_TRUE(renderer.resource().mesh_draw(sphere, nullptr));
@@ -213,25 +213,25 @@ TEST_F(Renderer_Material_Test, 清漆参数非法值归一)
 	};
 
 	//基准材质：不带清漆
-	engine::Material_Data plain_data;
+	SilverEngine::Material_Data plain_data;
 	plain_data.pbr_override = true;
 	plain_data.pbr_roughness = 0.5f;
 	plain_data.texture = gray;
-	engine::Material_Handle plain = 0;
+	SilverEngine::Material_Handle plain = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain, plain_data));
 
 	//非数强度 / 粗糙度（应归一到 0 / 1，等同于关闭）
-	engine::Material_Data nan_data = plain_data;
+	SilverEngine::Material_Data nan_data = plain_data;
 	nan_data.clear_coat = std::numeric_limits<float>::quiet_NaN();
 	nan_data.clear_coat_roughness = std::numeric_limits<float>::quiet_NaN();
-	engine::Material_Handle nan_coat = 0;
+	SilverEngine::Material_Handle nan_coat = 0;
 	ASSERT_TRUE(renderer.resource().material_load(nan_coat, nan_data));
 
 	//越界强度 / 粗糙度（应回落默认：强度 0、粗糙度 0.15，等同于关闭）
-	engine::Material_Data over_data = plain_data;
+	SilverEngine::Material_Data over_data = plain_data;
 	over_data.clear_coat = 2.0f;
 	over_data.clear_coat_roughness = 5.0f;
-	engine::Material_Handle over_coat = 0;
+	SilverEngine::Material_Handle over_coat = 0;
 	ASSERT_TRUE(renderer.resource().material_load(over_coat, over_data));
 
 	std::vector<uint8_t> plain_pixels;
@@ -260,11 +260,11 @@ TEST_F(Renderer_Material_Test, 清漆参数非法值归一)
 */
 TEST_F(Renderer_Material_Test, 逐物体清漆门面开关)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 0.6f, 32, 16));
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
@@ -345,9 +345,9 @@ TEST_F(Renderer_Material_Test, 逐物体清漆门面开关)
 */
 TEST_F(Renderer_Material_Test, 实例化绘制携带清漆层)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 0.5f, 24, 12));
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };

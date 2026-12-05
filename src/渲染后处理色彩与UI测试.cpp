@@ -18,13 +18,13 @@ HDR 场景目标保留高光（方向九第 745 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR场景目标保留高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//内置白纹理与四边形
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//曝光 +2（×4）：白四边形输出 4.0，超过 8 位目标的表示范围
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
@@ -47,7 +47,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR场景目标保留高光)
 	//16F 场景管线变体（同一对着色器，仅颜色附件格式不同）
 	uint64_t hdr_pipeline = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(hdr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true,
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true,
 		static_cast<uint32_t>(VK_FORMAT_D32_SFLOAT), 1, static_cast<uint32_t>(VK_FORMAT_R16G16B16A16_SFLOAT)));
 	renderer.device().render_target_present_set(hdr_target);
 	renderer.resource().pipeline_bind_set(hdr_pipeline);
@@ -80,7 +80,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR场景目标保留高光)
 */
 TEST_F(Renderer_Post_Chain_Test, 胶片与ACES可混合)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -90,7 +90,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片与ACES可混合)
 	uint64_t aces_stage = post_pipeline_register(renderer, "色调映射.frag.spv");
 	ASSERT_NE(filmic_stage, 0u);
 	ASSERT_NE(aces_stage, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	//纯胶片帧（额外四参全 0）
@@ -142,7 +142,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片与ACES可混合)
 */
 TEST_F(Renderer_Post_Chain_Test, Reinhard色调映射压缩高亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -154,7 +154,7 @@ TEST_F(Renderer_Post_Chain_Test, Reinhard色调映射压缩高亮)
 	ASSERT_NE(aces, 0u);
 	ASSERT_NE(filmic_stage, 0u);
 	ASSERT_NE(reinhard_stage, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	//按指定算子出帧（绘制项按帧提交，每帧重新登记）
@@ -198,7 +198,7 @@ TEST_F(Renderer_Post_Chain_Test, Reinhard色调映射压缩高亮)
 */
 TEST_F(Renderer_Post_Chain_Test, 曝光与色调映射联动)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -207,7 +207,7 @@ TEST_F(Renderer_Post_Chain_Test, 曝光与色调映射联动)
 	uint64_t tone = post_pipeline_register(renderer, "色调映射.frag.spv");
 	ASSERT_NE(tone, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&tone, 1));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	auto frame_at = [&](float ev)
@@ -237,7 +237,7 @@ TEST_F(Renderer_Post_Chain_Test, 曝光与色调映射联动)
 */
 TEST_F(Renderer_Post_Chain_Test, 预设可串联)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -251,7 +251,7 @@ TEST_F(Renderer_Post_Chain_Test, 预设可串联)
 	ASSERT_NE(edge, 0u);
 	uint64_t chain[2] = { gray, edge };
 	ASSERT_TRUE(renderer.device().post_chain_set(chain, 2));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	uint64_t chain_targets[2] = { scene_target, second_target };
@@ -280,7 +280,7 @@ TEST_F(Renderer_Post_Chain_Test, 预设可串联)
 */
 TEST_F(Renderer_Post_Chain_Test, 链参数可批量读回)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	float empty[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 	//未初始化：返回 0 且不写内容
 	EXPECT_EQ(renderer.device().post_chain_params_get(empty, 4), 0u);
@@ -328,11 +328,11 @@ TEST_F(Renderer_Post_Chain_Test, 链参数可批量读回)
 */
 TEST_F(Renderer_Post_Chain_Test, 逐级额外四参不改变画面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t invert = post_pipeline_register(renderer, "反色.frag.spv");
 	ASSERT_NE(invert, 0u);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	scene_register(renderer, quad);
 	//基线（未写 extra）：先出一帧完成目标布局预热，再取基线
 	const uint64_t 链[1] = { invert };
@@ -367,7 +367,7 @@ TEST_F(Renderer_Post_Chain_Test, 逐级额外四参不改变画面)
 */
 TEST_F(Renderer_Post_Chain_Test, 后处理链上UI不被处理)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -377,7 +377,7 @@ TEST_F(Renderer_Post_Chain_Test, 后处理链上UI不被处理)
 	uint64_t gray = post_pipeline_register(renderer, "灰度.frag.spv");
 	ASSERT_NE(gray, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&gray, 1));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 
@@ -390,12 +390,12 @@ TEST_F(Renderer_Post_Chain_Test, 后处理链上UI不被处理)
 	EXPECT_LE(gray_span, CHAIN_TOLERANCE) << "灰度级未生效：" << pixel_text(gray_center);
 
 	//创建铺满窗口的原生 UI 面板并再出一帧：UI 色绘在末级之后，通道差应被完整保留
-	engine::Ui_Context* ui = renderer.ui().ui_context();
+	SilverEngine::Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
-	const engine::Ui_Handle ui_panel = ui->panel_create(ui->root_get(),
-		engine::Ui_Rect{ 0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH),
+	const SilverEngine::Ui_Handle ui_panel = ui->panel_create(ui->root_get(),
+		SilverEngine::Ui_Rect{ 0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH),
 			static_cast<float>(WINDOW_HEIGHT) },
-		engine::Ui_Color{ 0.55f, 0.30f, 0.12f, 1.0f });
+		SilverEngine::Ui_Color{ 0.55f, 0.30f, 0.12f, 1.0f });
 	ASSERT_NE(ui_panel, 0u);
 	std::vector<uint8_t> with_ui(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(with_ui.data(), static_cast<uint32_t>(with_ui.size())));
@@ -421,23 +421,23 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径UI不被色调映射)
 	//按配置出一帧「原生 UI 铺满整帧」，取中心像素
 	auto frame_ui = [&](bool hdr, std::array<uint8_t, 4>& out)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = hdr;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		renderer.resource().texture_bind_set(0);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		//铺满窗口的原生 UI 面板（UI 固定色，线性 RGBA）
-		engine::Ui_Context* ui = renderer.ui().ui_context();
+		SilverEngine::Ui_Context* ui = renderer.ui().ui_context();
 		ASSERT_NE(ui, nullptr);
-		const engine::Ui_Handle ui_panel = ui->panel_create(ui->root_get(),
-			engine::Ui_Rect{ 0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH),
+		const SilverEngine::Ui_Handle ui_panel = ui->panel_create(ui->root_get(),
+			SilverEngine::Ui_Rect{ 0.0f, 0.0f, static_cast<float>(WINDOW_WIDTH),
 				static_cast<float>(WINDOW_HEIGHT) },
-			engine::Ui_Color{ 0.55f, 0.30f, 0.12f, 1.0f });
+			SilverEngine::Ui_Color{ 0.55f, 0.30f, 0.12f, 1.0f });
 		ASSERT_NE(ui_panel, 0u);
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());

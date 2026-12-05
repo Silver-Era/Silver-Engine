@@ -62,14 +62,14 @@ TEST_F(Renderer_Post_Chain_Test, 胶片颗粒增加高频噪声)
 	//参考帧：交换链直通（平坦）
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		uint64_t texture = 0;
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
@@ -79,7 +79,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片颗粒增加高频噪声)
 	//对照帧：单级胶片颗粒链（强度 0.4）
 	std::vector<uint8_t> grained(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -93,7 +93,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片颗粒增加高频噪声)
 		uint64_t texture = 0;
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		renderer.device().render_target_present_set(target);
@@ -169,14 +169,14 @@ TEST_F(Renderer_Post_Chain_Test, 像素化形成马赛克块)
 	//参考帧：交换链直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		uint64_t texture = 0;
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 64, 1));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
@@ -186,7 +186,7 @@ TEST_F(Renderer_Post_Chain_Test, 像素化形成马赛克块)
 	//对照帧：单级像素化链（块尺寸 6）
 	std::vector<uint8_t> pixelated(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -200,7 +200,7 @@ TEST_F(Renderer_Post_Chain_Test, 像素化形成马赛克块)
 		uint64_t texture = 0;
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 64, 1));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		renderer.device().render_target_present_set(target);

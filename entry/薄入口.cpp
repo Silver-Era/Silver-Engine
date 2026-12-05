@@ -28,12 +28,12 @@ public:
 	//套件开始：钉住共享设备
 	void OnTestSuiteStart(const ::testing::TestSuite&) override
 	{
-		engine::device_shared_pin();
+		SilverEngine::device_shared_pin();
 	}
 	//套件结束：释放钉住
 	void OnTestSuiteEnd(const ::testing::TestSuite&) override
 	{
-		engine::device_shared_unpin();
+		SilverEngine::device_shared_unpin();
 	}
 };
 
@@ -56,6 +56,6 @@ int main(int argc, char** argv)
     int result = RUN_ALL_TESTS();
 
     //输出设备核心创建次数（验证套件级共享是否生效：应远小于用例数）
-    std::cout << "设备核心创建次数: " << engine::device_shared_create_count() << std::endl;
+    std::cout << "设备核心创建次数: " << SilverEngine::device_shared_create_count() << std::endl;
     return result;
 }

@@ -26,21 +26,21 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光阴影.level"), false));
 
 	//关闭阴影：基线
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	ASSERT_EQ(灯光.spot_count, 1u);
 	灯光.spot_shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -81,20 +81,20 @@ TEST(Renderer_Level_Test, 关卡聚光阴影强度)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光强度.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	//基线：未开聚光阴影
 	灯光.spot_shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -145,20 +145,20 @@ TEST(Renderer_Level_Test, 关卡聚光阴影软度)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光软度.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	//硬边
 	灯光.spot_shadow_softness = 0.0f;
@@ -203,22 +203,22 @@ TEST(Renderer_Level_Test, 关卡聚光阴影序号)
 		"place 方块 方块材质 -3 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 3 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光序号.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 2u);
 
 	//序号 0：只遮蔽左灯
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_index = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -262,20 +262,20 @@ TEST(Renderer_Level_Test, 关卡聚光阴影序号越界)
 		"place 方块 方块材质 -3 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 3 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光越界.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	//基线：关闭聚光阴影
 	灯光.spot_shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -318,20 +318,20 @@ TEST(Renderer_Level_Test, 关卡聚光与方向光阴影共存)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("共存阴影.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	//基线：两套阴影都关
 	灯光.shadow_enabled = 0;
 	灯光.spot_shadow_enabled = 0;
@@ -384,20 +384,20 @@ TEST(Renderer_Level_Test, 关卡聚光阴影按需重绘)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光重绘.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_index = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -442,19 +442,19 @@ TEST(Renderer_Level_Test, 关卡聚光阴影分辨率切换)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光分辨率.level"), false));
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_index = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);

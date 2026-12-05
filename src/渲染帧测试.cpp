@@ -13,9 +13,9 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(uint32_t frame_overlap, bool vsync)
+	SilverEngine::Renderer_Config hidden_config(uint32_t frame_overlap, bool vsync)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 320;
 		config.height = 180;
 		config.hidden = true;
@@ -33,7 +33,7 @@ class Renderer_Frame_Test : public ::testing::Test
 //连续推进 60 帧全部成功，帧计数与成功帧数一致
 TEST_F(Renderer_Frame_Test, 连续六十帧推进成功)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(2, true))) << "隐藏窗口初始化失败";
 	//成功推进的帧数
 	uint64_t expected = 0;
@@ -55,7 +55,7 @@ TEST_F(Renderer_Frame_Test, 连续六十帧推进成功)
 //在途帧数为 1（单缓冲）时可跑帧
 TEST_F(Renderer_Frame_Test, 单缓冲可跑帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(1, true)));
 	for (uint32_t index = 0; index < 10; ++index)
 		EXPECT_TRUE(renderer.frame_render());
@@ -64,7 +64,7 @@ TEST_F(Renderer_Frame_Test, 单缓冲可跑帧)
 //在途帧数为 3（三缓冲）时可跑帧
 TEST_F(Renderer_Frame_Test, 三缓冲可跑帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(3, true)));
 	for (uint32_t index = 0; index < 10; ++index)
 		EXPECT_TRUE(renderer.frame_render());
@@ -73,7 +73,7 @@ TEST_F(Renderer_Frame_Test, 三缓冲可跑帧)
 //关闭垂直同步（立即呈现模式）时可跑帧
 TEST_F(Renderer_Frame_Test, 关闭垂直同步可跑帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(2, false)));
 	for (uint32_t index = 0; index < 10; ++index)
 		EXPECT_TRUE(renderer.frame_render());
@@ -82,7 +82,7 @@ TEST_F(Renderer_Frame_Test, 关闭垂直同步可跑帧)
 //关闭后推进一帧失败
 TEST_F(Renderer_Frame_Test, 关闭后推进失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(2, true)));
 	renderer.shutdown();
 	//关闭后推进应失败

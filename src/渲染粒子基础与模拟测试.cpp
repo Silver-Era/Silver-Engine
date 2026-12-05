@@ -9,8 +9,8 @@
 
 TEST(Renderer_Particle_Test, 未初始化拒绝)
 {
-	engine::Renderer renderer;
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Renderer renderer;
+	SilverEngine::Particle_Host 粒子(renderer);
 	EXPECT_FALSE(renderer.particle().particle_supported());
 	EXPECT_FALSE(renderer.particle().particle_enable_set(true));
 	EXPECT_FALSE(粒子.capacity_set(16));
@@ -21,12 +21,12 @@ TEST(Renderer_Particle_Test, 未初始化拒绝)
 //默认关闭：初始化后开关关闭、容量为默认值、活跃为 0
 TEST(Renderer_Particle_Test, 默认关闭)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	EXPECT_TRUE(renderer.particle().particle_supported());
 	EXPECT_FALSE(renderer.particle().particle_enable_get());
-	EXPECT_EQ(renderer.particle().particle_capacity_get(), engine::PARTICLE_CAPACITY_DEFAULT);
+	EXPECT_EQ(renderer.particle().particle_capacity_get(), SilverEngine::PARTICLE_CAPACITY_DEFAULT);
 	EXPECT_EQ(粒子.active_count(), 0u);
 	//关闭时发射 / 步进返回 0
 	EXPECT_EQ(粒子.emit(8), 0u);
@@ -36,24 +36,24 @@ TEST(Renderer_Particle_Test, 默认关闭)
 //容量钳制：0 → 1；超上限 → 上限
 TEST(Renderer_Particle_Test, 容量钳制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(0));
 	EXPECT_EQ(renderer.particle().particle_capacity_get(), 1u);
-	ASSERT_TRUE(粒子.capacity_set(engine::PARTICLE_CAPACITY_MAX + 1u));
-	EXPECT_EQ(renderer.particle().particle_capacity_get(), engine::PARTICLE_CAPACITY_MAX);
+	ASSERT_TRUE(粒子.capacity_set(SilverEngine::PARTICLE_CAPACITY_MAX + 1u));
+	EXPECT_EQ(renderer.particle().particle_capacity_get(), SilverEngine::PARTICLE_CAPACITY_MAX);
 }
 
 //发射器 / 参数：关闭时拒绝；开启后非法配置拒绝、合法接受
 TEST(Renderer_Particle_Test, 配置校验)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
-	engine::Particle_Emitter emitter = point_emitter();
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Emitter emitter = point_emitter();
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	params.restitution = 0.4f;
 	params.friction = 0.2f;
@@ -62,11 +62,11 @@ TEST(Renderer_Particle_Test, 配置校验)
 	EXPECT_FALSE(renderer.particle().particle_params_set(params));
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	//非法发射器（数量 0）
-	engine::Particle_Emitter bad_emitter = emitter;
+	SilverEngine::Particle_Emitter bad_emitter = emitter;
 	bad_emitter.count = 0;
 	EXPECT_FALSE(renderer.particle().particle_emitter_set(bad_emitter));
 	//非法参数（阻尼 > 1）
-	engine::Particle_Params bad_params = params;
+	SilverEngine::Particle_Params bad_params = params;
 	bad_params.damping = 2.0f;
 	EXPECT_FALSE(renderer.particle().particle_params_set(bad_params));
 	//合法
@@ -77,13 +77,13 @@ TEST(Renderer_Particle_Test, 配置校验)
 //发射与步进：数量、寿命回收、关闭再开启沿用池内容
 TEST(Renderer_Particle_Test, 发射与步进)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(64));
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(point_emitter()));
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	params.restitution = 0.4f;
 	params.friction = 0.2f;
@@ -111,16 +111,16 @@ TEST(Renderer_Particle_Test, 发射与步进)
 //GPU 推进资源（第三百一十一轮）：关闭态不可用；开启后可用且零步自检为恒等
 TEST(Renderer_Particle_Test, GPU推进自检)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	//关闭态路径不可用
 	EXPECT_FALSE(renderer.particle().particle_gpu_available());
 	EXPECT_FALSE(renderer.particle().particle_gpu_probe());
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(64));
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(point_emitter()));
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	params.restitution = 0.4f;
 	params.friction = 0.2f;
@@ -147,20 +147,20 @@ GPU 单步对照（第三百一十二轮）
 */
 TEST(Renderer_Particle_Test, GPU推进单步对照)
 {
-	engine::Particle_Emitter emitter = point_emitter();
+	SilverEngine::Particle_Emitter emitter = point_emitter();
 	emitter.lifetime_min = 2.0f;
 	emitter.lifetime_max = 3.0f;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.gravity[1] = -2.0f;
 	params.damping = 0.9f;
 	params.restitution = 0.4f;
 	params.friction = 0.2f;
-	engine::Renderer cpu;
-	engine::Renderer gpu;
+	SilverEngine::Renderer cpu;
+	SilverEngine::Renderer gpu;
 	ASSERT_TRUE(cpu.init(hidden_config()));
-	engine::Particle_Host cpu粒子(cpu);
+	SilverEngine::Particle_Host cpu粒子(cpu);
 	ASSERT_TRUE(gpu.init(hidden_config()));
-	engine::Particle_Host gpu粒子(gpu);
+	SilverEngine::Particle_Host gpu粒子(gpu);
 	ASSERT_TRUE(cpu.particle().particle_enable_set(true));
 	ASSERT_TRUE(gpu.particle().particle_enable_set(true));
 	ASSERT_TRUE(cpu粒子.capacity_set(64));
@@ -186,8 +186,8 @@ TEST(Renderer_Particle_Test, GPU推进单步对照)
 	uint32_t compared = 0;
 	for (uint32_t index = 0; index < 64; ++index)
 	{
-		engine::Particle_State expected{};
-		engine::Particle_State actual{};
+		SilverEngine::Particle_State expected{};
+		SilverEngine::Particle_State actual{};
 		//CPU 侧非活跃索引跳过
 		if (!cpu粒子.state_get(index, expected))
 			continue;
@@ -212,20 +212,20 @@ GPU 生命周期与死亡同步（第三百一十三轮）
 */
 TEST(Renderer_Particle_Test, GPU生命周期与死亡同步)
 {
-	engine::Particle_Emitter emitter = point_emitter();
+	SilverEngine::Particle_Emitter emitter = point_emitter();
 	emitter.lifetime_min = 0.25f;
 	emitter.lifetime_max = 0.3f;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.gravity[1] = -1.0f;
 	params.damping = 0.9f;
 	params.restitution = 0.4f;
 	params.friction = 0.2f;
-	engine::Renderer cpu;
-	engine::Renderer gpu;
+	SilverEngine::Renderer cpu;
+	SilverEngine::Renderer gpu;
 	ASSERT_TRUE(cpu.init(hidden_config()));
-	engine::Particle_Host cpu粒子(cpu);
+	SilverEngine::Particle_Host cpu粒子(cpu);
 	ASSERT_TRUE(gpu.init(hidden_config()));
-	engine::Particle_Host gpu粒子(gpu);
+	SilverEngine::Particle_Host gpu粒子(gpu);
 	ASSERT_TRUE(cpu.particle().particle_enable_set(true));
 	ASSERT_TRUE(gpu.particle().particle_enable_set(true));
 	ASSERT_TRUE(cpu粒子.capacity_set(64));
@@ -253,7 +253,7 @@ TEST(Renderer_Particle_Test, GPU生命周期与死亡同步)
 	uint32_t readable = 0;
 	for (uint32_t index = 0; index < 64; ++index)
 	{
-		engine::Particle_State state{};
+		SilverEngine::Particle_State state{};
 		if (gpu粒子.state_get(index, state))
 			++readable;
 	}
@@ -268,7 +268,7 @@ TEST(Renderer_Particle_Test, GPU生命周期与死亡同步)
 	readable = 0;
 	for (uint32_t index = 0; index < 64; ++index)
 	{
-		engine::Particle_State state{};
+		SilverEngine::Particle_State state{};
 		if (gpu粒子.state_get(index, state))
 			++readable;
 	}
@@ -282,28 +282,28 @@ TEST(Renderer_Particle_Test, GPU生命周期与死亡同步)
 */
 TEST(Renderer_Particle_Test, 粒子billboard定位)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(8));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 1.0f;
 	emitter.lifetime_max = 1.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 1;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));
@@ -345,28 +345,28 @@ TEST(Renderer_Particle_Test, 粒子billboard定位)
 */
 TEST(Renderer_Particle_Test, 粒子年龄颜色曲线)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(8));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 1.0f;
 	emitter.lifetime_max = 1.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 1;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));
@@ -414,28 +414,28 @@ TEST(Renderer_Particle_Test, 粒子年龄颜色曲线)
 */
 TEST(Renderer_Particle_Test, 粒子颜色覆盖绘制)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(8));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 1.0f;
 	emitter.lifetime_max = 1.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 1;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	params.color_start[2] = 1.0f;
 	params.color_end[1] = 1.0f;
@@ -471,8 +471,8 @@ TEST(Renderer_Particle_Test, 粒子颜色覆盖绘制)
 	EXPECT_GT(static_cast<uint32_t>(pixels[center + 1]), static_cast<uint32_t>(pixels[center + 0]) + 60u);
 	//常驻 GPU 路径：GPU 侧发射后单步推进（年龄 ≈ 0）
 	ASSERT_TRUE(renderer.particle().particle_resident_set(true));
-	ASSERT_EQ(engine::particle_gpu::emit(renderer, 1), 1u);
-	ASSERT_TRUE(engine::particle_gpu::step_resident(renderer, 0.01f));
+	ASSERT_EQ(SilverEngine::particle_gpu::emit(renderer, 1), 1u);
+	ASSERT_TRUE(SilverEngine::particle_gpu::step_resident(renderer, 0.01f));
 	//GPU 直接绘制
 	ASSERT_TRUE(renderer.particle().particle_gpu_draw(0.6f));
 	ASSERT_TRUE(renderer.frame_render());
@@ -500,28 +500,28 @@ TEST(Renderer_Particle_Test, 粒子颜色覆盖绘制)
 */
 TEST(Renderer_Particle_Test, 粒子软边可配)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(8));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 10.0f;
 	emitter.lifetime_max = 10.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 1;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	params.color_start[2] = 1.0f;
 	params.color_end[2] = 1.0f;
@@ -571,30 +571,30 @@ TEST(Renderer_Particle_Test, 粒子软边可配)
 */
 TEST(Renderer_Particle_Test, 粒子颜色分桶绘制)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(16));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 10.0f;
 	emitter.lifetime_max = 10.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Sphere_Shell);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Sphere_Shell);
 	//球壳半径 1：发射点自带不同视线深度，进入不同桶
 	emitter.extents[0] = 1.0f;
 	emitter.count = 8;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	params.color_start[2] = 1.0f;
 	params.color_end[2] = 1.0f;
@@ -635,37 +635,37 @@ TEST(Renderer_Particle_Test, 粒子颜色分桶绘制)
 */
 TEST(Renderer_Particle_Test, 粒子混合档与深度写入)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(8));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 1.0f;
 	emitter.lifetime_max = 1.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 2;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));
 	ASSERT_EQ(粒子.emit(2), 2u);
 	//默认档位
-	EXPECT_EQ(renderer.particle().particle_blend_get(), engine::Blend_Mode::Alpha);
+	EXPECT_EQ(renderer.particle().particle_blend_get(), SilverEngine::Blend_Mode::Alpha);
 	EXPECT_FALSE(renderer.particle().particle_depth_write_get());
 	//非法档拒绝
-	EXPECT_FALSE(renderer.particle().particle_blend_set(engine::Blend_Mode::Opaque));
+	EXPECT_FALSE(renderer.particle().particle_blend_set(SilverEngine::Blend_Mode::Opaque));
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
 	renderer.device().render_target_set(target);
@@ -674,15 +674,15 @@ TEST(Renderer_Particle_Test, 粒子混合档与深度写入)
 	uint32_t width = 0;
 	uint32_t height = 0;
 	//Alpha 档：单层颜色
-	ASSERT_TRUE(renderer.particle().particle_blend_set(engine::Blend_Mode::Alpha));
+	ASSERT_TRUE(renderer.particle().particle_blend_set(SilverEngine::Blend_Mode::Alpha));
 	ASSERT_TRUE(renderer.particle().particle_draw(0.6f));
 	ASSERT_TRUE(renderer.frame_render());
 	ASSERT_TRUE(renderer.resource().render_target_readback(target, pixels.data(), static_cast<uint32_t>(pixels.size()),
 		&width, &height));
 	uint8_t alpha_blue = pixels[center + 0];
 	//Additive 档：叠加增亮
-	ASSERT_TRUE(renderer.particle().particle_blend_set(engine::Blend_Mode::Additive));
-	EXPECT_EQ(renderer.particle().particle_blend_get(), engine::Blend_Mode::Additive);
+	ASSERT_TRUE(renderer.particle().particle_blend_set(SilverEngine::Blend_Mode::Additive));
+	EXPECT_EQ(renderer.particle().particle_blend_get(), SilverEngine::Blend_Mode::Additive);
 	ASSERT_TRUE(renderer.particle().particle_draw(0.6f));
 	ASSERT_TRUE(renderer.frame_render());
 	std::fill(pixels.begin(), pixels.end(), 0);
@@ -707,20 +707,20 @@ TEST(Renderer_Particle_Test, 粒子混合档与深度写入)
 */
 TEST(Renderer_Particle_Test, 粒子深度分桶稳定性)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 64;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
 	renderer.scene().camera_position_set(0.0f, 0.0f, 4.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(32));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
@@ -729,9 +729,9 @@ TEST(Renderer_Particle_Test, 粒子深度分桶稳定性)
 	emitter.extents[0] = 0.6f;
 	emitter.extents[1] = 0.6f;
 	emitter.extents[2] = 2.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Box);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Box);
 	emitter.count = 16;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));

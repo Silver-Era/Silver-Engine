@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -43,7 +43,7 @@ class Renderer_Ui_Texture_Batch_Test : public ::testing::Test
 //相邻同纹理图片合并为一条纹理记录
 TEST_F(Renderer_Ui_Texture_Batch_Test, 同纹理图片合批)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -65,7 +65,7 @@ TEST_F(Renderer_Ui_Texture_Batch_Test, 同纹理图片合批)
 //不同纹理不得合并
 TEST_F(Renderer_Ui_Texture_Batch_Test, 异纹理分离)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -87,7 +87,7 @@ TEST_F(Renderer_Ui_Texture_Batch_Test, 异纹理分离)
 //同字体同色相邻文字合并为一条文字记录
 TEST_F(Renderer_Ui_Texture_Batch_Test, 同字体文字合批)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";

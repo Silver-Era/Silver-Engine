@@ -10,7 +10,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -52,7 +52,7 @@ class Renderer_Ui_Switch_Test : public ::testing::Test
 //切换：语义命令切换状态并通知，绘制恒为轨道 + 滑块两条
 TEST_F(Renderer_Ui_Switch_Test, 切换与绘制规模)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -86,7 +86,7 @@ TEST_F(Renderer_Ui_Switch_Test, 切换与绘制规模)
 //像素：选中后左侧轨道为强调色，未选中同位置为滑块浅色
 TEST_F(Renderer_Ui_Switch_Test, 选中轨道像素)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

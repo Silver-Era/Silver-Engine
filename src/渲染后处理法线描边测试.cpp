@@ -10,9 +10,9 @@
 namespace
 {
 	//折角网格（顶点 1 / 2 为两块面共享，故接缝处深度连续）
-	engine::Mesh_Data folded_data(void)
+	SilverEngine::Mesh_Data folded_data(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -1.0f, -1.0f, 0.0f }, { 0.0f, 1.0f } },
 			{ { 0.0f, -1.0f, 0.0f }, { 1.0f, 1.0f } },
@@ -29,7 +29,7 @@ namespace
 	std::vector<uint8_t> render_outline_scene(const char* shader, const std::array<float, 4>& params,
 		bool without_mesh = false, const std::array<float, 3>& color = { 0.0f, 0.0f, 0.0f })
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -42,7 +42,7 @@ namespace
 		//描边色（默认黑 = 压暗轮廓）
 		renderer.device().post_stage_color_set(0, color[0], color[1], color[2]);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle folded = 0;
+		SilverEngine::Mesh_Handle folded = 0;
 		//无网格组：只留天空（深度恒 1，法线无效，应原样输出）
 		if (!without_mesh)
 		{
@@ -105,7 +105,7 @@ namespace
 //强度 0 时法线描边原样输出：与直通画面逐通道差不超过 2
 TEST_F(Renderer_Post_Chain_Test, 法线描边强度为零原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";

@@ -16,7 +16,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -49,7 +49,7 @@ class Renderer_Ui_Image_Test : public ::testing::Test
 //图片按纹理铺满矩形绘制
 TEST_F(Renderer_Ui_Image_Test, 图片纹理绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -78,7 +78,7 @@ TEST_F(Renderer_Ui_Image_Test, 图片纹理绘制)
 //纹理句柄存取与未知句柄；无纹理时不绘制，补设纹理后绘制
 TEST_F(Renderer_Ui_Image_Test, 纹理存取与空纹理)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -112,7 +112,7 @@ TEST_F(Renderer_Ui_Image_Test, 纹理存取与空纹理)
 //图片不参与交互命中（悬停不落在图片上）
 TEST_F(Renderer_Ui_Image_Test, 图片不参与命中)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();
@@ -132,7 +132,7 @@ TEST_F(Renderer_Ui_Image_Test, 图片不参与命中)
 //内容阶段性能基线：64 个图片节点交替两种纹理，60 帧（不设硬阈值）
 TEST_F(Renderer_Ui_Image_Test, 内容阶段性能基线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -172,7 +172,7 @@ TEST_F(Renderer_Ui_Image_Test, 内容阶段性能基线)
 //九宫格切分：四边切分后产生 9 条绘制记录，像素仍铺满图片区域
 TEST_F(Renderer_Ui_Image_Test, 九宫格切分绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -225,7 +225,7 @@ TEST_F(Renderer_Ui_Image_Test, 九宫格切分绘制)
 //九宫格切分：全 0 退化为整图，越界参数被钳制，未知句柄返回假
 TEST_F(Renderer_Ui_Image_Test, 九宫格切分退化与钳制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -260,7 +260,7 @@ TEST_F(Renderer_Ui_Image_Test, 九宫格切分退化与钳制)
 //九宫格像素边距：按纹理尺寸换算为归一化切分，非法尺寸返回假
 TEST_F(Renderer_Ui_Image_Test, 九宫格像素边距换算)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -292,7 +292,7 @@ TEST_F(Renderer_Ui_Image_Test, 九宫格像素边距换算)
 //面板纹理背景：整图 / 九宫格绘制，纹理为 0 时回到纯色
 TEST_F(Renderer_Ui_Image_Test, 面板纹理背景)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

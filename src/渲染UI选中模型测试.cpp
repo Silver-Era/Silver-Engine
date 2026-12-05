@@ -12,7 +12,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -67,7 +67,7 @@ TEST_F(Renderer_Ui_Selection_Test, 选中态存取)
 //选中高亮：纯色记录 +1，取消后恢复
 TEST_F(Renderer_Ui_Selection_Test, 选中高亮绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";

@@ -20,8 +20,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径MSAA组合)
 	auto frame_by = [](uint32_t samples, std::vector<uint8_t>& pixels, uint32_t& reported_samples,
 		uint32_t& reported_stages) -> bool
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		config.msaa_samples = samples;
@@ -32,7 +32,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径MSAA组合)
 		const float direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(direction, color, 1.0f, 0.3f);
-		engine::Mesh_Handle sphere = 0;
+		SilverEngine::Mesh_Handle sphere = 0;
 		EXPECT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 		EXPECT_TRUE(renderer.resource().mesh_draw(sphere, nullptr));
 		pixels.assign(pixel_bytes(), 0);
@@ -44,7 +44,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR默认路径MSAA组合)
 	};
 	//能力探测（不支持 4x 则跳过）
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		if (probe.device().msaa_max_samples() < 4)
 			GTEST_SKIP() << "本机 MSAA 上限不足 4";
@@ -95,7 +95,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光组合矩阵)
 	//能力探测（不支持 4x 时只跑单采样组合）
 	uint32_t max_samples = 1;
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		max_samples = probe.device().msaa_max_samples();
 	}
@@ -105,8 +105,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光组合矩阵)
 		//跳过本机不支持的采样数
 		if (combo.samples > max_samples)
 			continue;
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.msaa_samples = combo.samples;
 		//无泛光组合走 HDR 默认路径（单级色调映射）；泛光组合由调用方显式装配
@@ -114,12 +114,12 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光组合矩阵)
 		ASSERT_TRUE(renderer.init(config)) << "组合初始化失败（采样 " << combo.samples << "）";
 		renderer.resource().texture_bind_set(0);
 		ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		Explicit_Bloom_Chain chain;
 		if (combo.bloom)
 		{
-			engine::Bloom_Preset_Desc desc;
+			SilverEngine::Bloom_Preset_Desc desc;
 			desc.half_res = combo.half_res;
 			ASSERT_TRUE(explicit_bloom_chain_build(renderer, chain, desc, combo.samples))
 				<< "组合泛光预设建立失败（采样 " << combo.samples << "）";
@@ -129,7 +129,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光组合矩阵)
 		std::vector<uint8_t> pixels(pixel_bytes());
 		ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())))
 			<< "组合出帧失败（采样 " << combo.samples << "）";
-		engine::Frame_Stats stats = renderer.frame_stats_get();
+		SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		int center = static_cast<int>(pixel_get(pixels, WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2)[0]);
 		RecordProperty("matrix_" + std::to_string(combo.samples) + "_" + (combo.bloom ? "bloom" : "plain")
 			+ (combo.half_res ? "_half" : "") + "_center", center);
@@ -165,8 +165,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光不损失高光算子矩阵)
 	//按（算子, 是否泛光）出一帧，返回中心亮度与链路级数
 	auto frame_by = [](uint32_t tone_operator, bool bloom, int& center_out, uint32_t& stages_out) -> bool
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_tone_operator = tone_operator;
 		//无泛光：HDR 默认路径（内置算子选择）；泛光：调用方显式装配同算子末级
@@ -175,12 +175,12 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光不损失高光算子矩阵)
 			return false;
 		renderer.resource().texture_bind_set(0);
 		EXPECT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		Explicit_Bloom_Chain chain;
 		if (bloom)
 		{
-			engine::Bloom_Preset_Desc desc;
+			SilverEngine::Bloom_Preset_Desc desc;
 			if (!explicit_bloom_chain_build(renderer, chain, desc, 1, tone_operator))
 				return false;
 			renderer.resource().pipeline_bind_set(chain.scene_pipeline);
@@ -224,8 +224,8 @@ HDR 不隐式介入用户链（第 778 轮；取代方向九第 770 轮的「自
 */
 TEST_F(Renderer_Post_Chain_Test, HDR不隐式介入用户链)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	config.hdr_targets = true;
 	ASSERT_TRUE(renderer.init(config));
@@ -238,7 +238,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR不隐式介入用户链)
 	ASSERT_TRUE(renderer.device().post_chain_set(stages, 2));
 	renderer.resource().texture_bind_set(0);
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -261,14 +261,14 @@ TEST_F(Renderer_Post_Chain_Test, HDR不隐式介入用户链)
 //HDR 默认路径不残留链：未显式装配时链恒为空、多帧稳定为单级路径
 TEST_F(Renderer_Post_Chain_Test, HDR默认路径无残留链)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	config.hdr_targets = true;
 	ASSERT_TRUE(renderer.init(config));
 	renderer.resource().texture_bind_set(0);
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	for (uint32_t frame = 0; frame < 3; ++frame)
 	{
@@ -293,14 +293,14 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光参数在尺寸重建后保持)
 	//按阈值出一轮「改尺寸前后」两帧，返回两次边界外侧亮度
 	auto probe_by = [](float threshold, int& before_out, int& after_out) -> bool
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		if (!renderer.init(config))
 			return false;
 		renderer.resource().texture_bind_set(0);
 		EXPECT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		//边界外侧亮度：首个 < 220 的像素（主体 232），取其值
 		auto halo_of = [](const std::vector<uint8_t>& image, uint32_t width, uint32_t height) -> int
@@ -310,7 +310,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光参数在尺寸重建后保持)
 					return static_cast<int>(pixel_get(image, x, height / 2, width)[0]);
 			return -1;
 		};
-		engine::Bloom_Preset_Desc desc;
+		SilverEngine::Bloom_Preset_Desc desc;
 		desc.threshold = threshold;
 		Explicit_Bloom_Chain chain;
 		if (!explicit_bloom_chain_build(renderer, chain, desc))
@@ -362,15 +362,15 @@ HDR 显式泛光半分辨率随尺寸重建（第 778 轮；取代方向九第 7
 */
 TEST_F(Renderer_Post_Chain_Test, HDR显式泛光半分辨率随尺寸重建)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	renderer.resource().texture_bind_set(0);
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset_Desc desc;
 	desc.half_res = true;
 	Explicit_Bloom_Chain chain;
 	ASSERT_TRUE(explicit_bloom_chain_build(renderer, chain, desc));
@@ -440,8 +440,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR算子查询与越界回落)
 	//按配置算子建渲染器并回读生效值
 	auto operator_by = [](uint32_t configured) -> uint32_t
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		config.hdr_tone_operator = configured;
@@ -467,12 +467,12 @@ HDR 浮点读回（方向九第 752 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR浮点读回)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config(320, 180);
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config(320, 180);
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
 	const uint32_t width = renderer.device().extent_width();
@@ -484,7 +484,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR浮点读回)
 	ASSERT_TRUE(renderer.resource().render_target_create_format(hdr_target, width, height, hdr_format, depth_format, 1));
 	uint64_t hdr_pipeline = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(hdr_pipeline, "场景.vert.spv", "场景.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, 1, hdr_format));
 	renderer.resource().pipeline_bind_set(hdr_pipeline);
 	renderer.device().render_target_set(hdr_target);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -529,12 +529,12 @@ HDR 多级链传递（方向九第 746 轮）
 */
 TEST_F(Renderer_Post_Chain_Test, HDR多级链传递)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
 	const uint32_t hdr_format = static_cast<uint32_t>(VK_FORMAT_R16G16B16A16_SFLOAT);
@@ -557,9 +557,9 @@ TEST_F(Renderer_Post_Chain_Test, HDR多级链传递)
 	uint64_t copy_hdr = 0;
 	uint64_t copy_ldr = 0;
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(copy_hdr, "后处理.vert.spv", "后处理.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format));
 	ASSERT_TRUE(renderer.resource().pipeline_load_ex(copy_ldr, "后处理.vert.spv", "后处理.frag.spv",
-		engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
+		SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, ldr_format));
 	uint64_t tone = post_pipeline_register(renderer, "色调映射.frag.spv");
 	ASSERT_NE(tone, 0u);
 	renderer.device().render_target_present_set(scene_hdr);

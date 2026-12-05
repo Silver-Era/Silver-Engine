@@ -11,15 +11,15 @@
 //默认容量与初始状态
 TEST(Particle_System_Test, 默认状态)
 {
-	engine::Particle_System system;
-	EXPECT_EQ(system.capacity_get(), engine::PARTICLE_CAPACITY_DEFAULT);
+	SilverEngine::Particle_System system;
+	EXPECT_EQ(system.capacity_get(), SilverEngine::PARTICLE_CAPACITY_DEFAULT);
 	EXPECT_EQ(system.active_count_get(), 0u);
 }
 
 //满载拒绝：分配次数等于容量后返回假
 TEST(Particle_System_Test, 满载拒绝)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(4);
 	uint32_t index = 0;
 	for (uint32_t count = 0; count < 4; ++count)
@@ -33,7 +33,7 @@ TEST(Particle_System_Test, 满载拒绝)
 //回收复用：LIFO 顺序；重复回收与越界回收被拒
 TEST(Particle_System_Test, 回收复用)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(4);
 	uint32_t first = 0;
 	uint32_t second = 0;
@@ -56,7 +56,7 @@ TEST(Particle_System_Test, 回收复用)
 //清空复位：活跃归零且可再次分配满容量
 TEST(Particle_System_Test, 清空复位)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(3);
 	uint32_t index = 0;
 	for (uint32_t count = 0; count < 3; ++count)
@@ -71,11 +71,11 @@ TEST(Particle_System_Test, 清空复位)
 //容量钳制：0 → 1；超上限 → 上限
 TEST(Particle_System_Test, 容量钳制)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(0);
 	EXPECT_EQ(system.capacity_get(), 1u);
-	system.capacity_set(engine::PARTICLE_CAPACITY_MAX + 1u);
-	EXPECT_EQ(system.capacity_get(), engine::PARTICLE_CAPACITY_MAX);
+	system.capacity_set(SilverEngine::PARTICLE_CAPACITY_MAX + 1u);
+	EXPECT_EQ(system.capacity_get(), SilverEngine::PARTICLE_CAPACITY_MAX);
 }
 
 /*
@@ -84,11 +84,11 @@ v += g·dt → v *= damping(1) → p += v·dt，N 步后 y = -g·dt²·N(N+1)/2�
 */
 TEST(Particle_System_Test, 参考模拟_落体)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(1);
 	uint32_t index = 0;
 	ASSERT_TRUE(system.spawn(index));
-	engine::Particle_State& state = system.data_get()[index];
+	SilverEngine::Particle_State& state = system.data_get()[index];
 	state.position[0] = 0.0f;
 	state.position[1] = 0.0f;
 	state.position[2] = 0.0f;
@@ -97,7 +97,7 @@ TEST(Particle_System_Test, 参考模拟_落体)
 	state.velocity[2] = 0.0f;
 	state.age = 0.0f;
 	state.lifetime = 100.0f;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.gravity[1] = -9.8f;
 	params.damping = 1.0f;
 	params.restitution = 0.5f;
@@ -117,12 +117,12 @@ TEST(Particle_System_Test, 参考模拟_落体)
 //寿命回收：年龄达到寿命即回收，活跃数归零
 TEST(Particle_System_Test, 寿命回收)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(2);
 	uint32_t index = 0;
 	ASSERT_TRUE(system.spawn(index));
 	system.data_get()[index].lifetime = 0.1f;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	const float dt = 1.0f / 60.0f;
 	uint32_t died = 0;
@@ -136,9 +136,9 @@ TEST(Particle_System_Test, 寿命回收)
 //点发射：数量 / 位置 / 速度与寿命区间
 TEST(Particle_System_Test, 发射_点)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(64);
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.position[0] = 1.0f;
 	emitter.position[1] = 2.0f;
 	emitter.position[2] = 3.0f;
@@ -147,11 +147,11 @@ TEST(Particle_System_Test, 发射_点)
 	emitter.speed_max = 2.0f;
 	emitter.lifetime_min = 0.5f;
 	emitter.lifetime_max = 1.5f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 32;
 	const uint32_t spawned = system.emit(emitter, 64);
 	EXPECT_EQ(spawned, 32u);
-	const engine::Particle_State* states = system.data_get();
+	const SilverEngine::Particle_State* states = system.data_get();
 	const uint8_t* alive = system.alive_get();
 	for (uint32_t index = 0; index < system.capacity_get(); ++index)
 	{
@@ -175,9 +175,9 @@ TEST(Particle_System_Test, 发射_点)
 //盒发射：位置落在半尺寸内
 TEST(Particle_System_Test, 发射_盒)
 {
-	engine::Particle_System system;
+	SilverEngine::Particle_System system;
 	system.capacity_set(64);
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.position[0] = 0.0f;
 	emitter.position[1] = 5.0f;
 	emitter.position[2] = 0.0f;
@@ -189,10 +189,10 @@ TEST(Particle_System_Test, 发射_盒)
 	emitter.speed_max = 1.0f;
 	emitter.lifetime_min = 0.2f;
 	emitter.lifetime_max = 2.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Box);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Box);
 	emitter.count = 48;
 	ASSERT_EQ(system.emit(emitter, 48), 48u);
-	const engine::Particle_State* states = system.data_get();
+	const SilverEngine::Particle_State* states = system.data_get();
 	const uint8_t* alive = system.alive_get();
 	//盒内逐分量检查（只查活跃索引）
 	for (uint32_t index = 0; index < system.capacity_get(); ++index)
@@ -208,7 +208,7 @@ TEST(Particle_System_Test, 发射_盒)
 //确定性：同种子两次发射逐字段一致
 TEST(Particle_System_Test, 发射_确定性)
 {
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.position[0] = 0.0f;
 	emitter.position[1] = 1.0f;
 	emitter.position[2] = 0.0f;
@@ -217,19 +217,19 @@ TEST(Particle_System_Test, 发射_确定性)
 	emitter.speed_max = 3.0f;
 	emitter.lifetime_min = 0.5f;
 	emitter.lifetime_max = 1.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Sphere_Shell);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Sphere_Shell);
 	emitter.extents[0] = 0.4f;
 	emitter.count = 16;
-	engine::Particle_System first;
-	engine::Particle_System second;
+	SilverEngine::Particle_System first;
+	SilverEngine::Particle_System second;
 	first.capacity_set(16);
 	second.capacity_set(16);
 	first.seed_set(7u);
 	second.seed_set(7u);
 	ASSERT_EQ(first.emit(emitter, 16), 16u);
 	ASSERT_EQ(second.emit(emitter, 16), 16u);
-	const engine::Particle_State* a = first.data_get();
-	const engine::Particle_State* b = second.data_get();
+	const SilverEngine::Particle_State* a = first.data_get();
+	const SilverEngine::Particle_State* b = second.data_get();
 	for (uint32_t index = 0; index < 16; ++index)
 	{
 		EXPECT_EQ(a[index].position[0], b[index].position[0]);

@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -111,7 +111,7 @@ TEST_F(Renderer_Ui_Text_Block_Test, 多行布局存取)
 //显式换行：两行分别落在各自行高带内，第三带为空
 TEST_F(Renderer_Ui_Text_Block_Test, 显式换行分行绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -143,7 +143,7 @@ TEST_F(Renderer_Ui_Text_Block_Test, 显式换行分行绘制)
 //自动换行：窄区域内的长串折成多行
 TEST_F(Renderer_Ui_Text_Block_Test, 自动换行绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -192,7 +192,7 @@ TEST_F(Renderer_Ui_Text_Block_Test, 首行缩进存取)
 //首行缩进：首行起点右移、第二行不动，End 对齐同样叠加（第九百三十九轮）
 TEST_F(Renderer_Ui_Text_Block_Test, 首行缩进绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

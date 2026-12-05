@@ -15,25 +15,25 @@ using namespace byjy_render_test;
 namespace
 {
 	//单骨骼骨架（绑定为零、逆绑定单位）
-	std::shared_ptr<engine::Animation_Skeleton> single_bone(void)
+	std::shared_ptr<SilverEngine::Animation_Skeleton> single_bone(void)
 	{
-		std::vector<engine::Animation_Bone> bones;
-		engine::Animation_Bone root;
+		std::vector<SilverEngine::Animation_Bone> bones;
+		SilverEngine::Animation_Bone root;
 		root.name = "root";
 		bones.push_back(root);
-		auto skeleton = std::make_shared<engine::Animation_Skeleton>();
-		engine::Animation_Skeleton::build(bones, *skeleton);
+		auto skeleton = std::make_shared<SilverEngine::Animation_Skeleton>();
+		SilverEngine::Animation_Skeleton::build(bones, *skeleton);
 		return skeleton;
 	}
 
 	//定长平移片段
-	engine::Animation_Clip translation_clip(float value)
+	SilverEngine::Animation_Clip translation_clip(float value)
 	{
-		engine::Animation_Clip clip;
+		SilverEngine::Animation_Clip clip;
 		clip.duration = 1.0f;
-		engine::Animation_Track track;
+		SilverEngine::Animation_Track track;
 		track.bone = "root";
-		track.channel = engine::Animation_Channel::Translation;
+		track.channel = SilverEngine::Animation_Channel::Translation;
 		track.keys = {
 			{ 0.0f, { value, 0.0f, 0.0f, 0.0f } },
 			{ 1.0f, { value, 0.0f, 0.0f, 0.0f } },
@@ -43,13 +43,13 @@ namespace
 	}
 
 	//绕 Z 0 → 90° 的旋转片段
-	engine::Animation_Clip rotation_clip(void)
+	SilverEngine::Animation_Clip rotation_clip(void)
 	{
-		engine::Animation_Clip clip;
+		SilverEngine::Animation_Clip clip;
 		clip.duration = 1.0f;
-		engine::Animation_Track track;
+		SilverEngine::Animation_Track track;
 		track.bone = "root";
-		track.channel = engine::Animation_Channel::Rotation;
+		track.channel = SilverEngine::Animation_Channel::Rotation;
 		const float half = 0.70710678f;
 		track.keys = {
 			{ 0.0f, { 0.0f, 0.0f, 0.0f, 1.0f } },
@@ -83,11 +83,11 @@ protected:
 //权重 0：叠加结果与基础片段逐字节一致
 TEST_F(Renderer_Animation_Layer_Test, 权重零等价基础片段)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const auto skeleton = single_bone();
-	const engine::Animation_Clip base = translation_clip(6.0f);
-	const engine::Animation_Clip overlay = translation_clip(20.0f);
+	const SilverEngine::Animation_Clip base = translation_clip(6.0f);
+	const SilverEngine::Animation_Clip overlay = translation_clip(20.0f);
 
 	//基础片段基准
 	uint32_t single = UINT32_MAX;
@@ -110,11 +110,11 @@ TEST_F(Renderer_Animation_Layer_Test, 权重零等价基础片段)
 //平移叠加：base 6 ＋ (overlay 20 - 绑定 0) × 0.5 = 16
 TEST_F(Renderer_Animation_Layer_Test, 平移叠加按权重)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const auto skeleton = single_bone();
-	const engine::Animation_Clip base = translation_clip(6.0f);
-	const engine::Animation_Clip overlay = translation_clip(20.0f);
+	const SilverEngine::Animation_Clip base = translation_clip(6.0f);
+	const SilverEngine::Animation_Clip overlay = translation_clip(20.0f);
 	uint32_t offset = UINT32_MAX;
 	ASSERT_TRUE(renderer.animation().actor_create(1, offset));
 	ASSERT_TRUE(renderer.animation().actor_layer_write(offset, base, overlay, skeleton, 0.0f, 0.0f, 0.5f, false));
@@ -131,11 +131,11 @@ TEST_F(Renderer_Animation_Layer_Test, 平移叠加按权重)
 //旋转叠加：base 90° ＋ overlay 90° × 0.5 = 135°
 TEST_F(Renderer_Animation_Layer_Test, 旋转叠加按权重)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const auto skeleton = single_bone();
-	const engine::Animation_Clip base = rotation_clip();
-	const engine::Animation_Clip overlay = rotation_clip();
+	const SilverEngine::Animation_Clip base = rotation_clip();
+	const SilverEngine::Animation_Clip overlay = rotation_clip();
 	uint32_t offset = UINT32_MAX;
 	ASSERT_TRUE(renderer.animation().actor_create(1, offset));
 	ASSERT_TRUE(renderer.animation().actor_layer_write(offset, base, overlay, skeleton, 1.0f, 1.0f, 0.5f, false));
@@ -150,12 +150,12 @@ TEST_F(Renderer_Animation_Layer_Test, 旋转叠加按权重)
 //非法叠加：非有限权重、非法基础 / 叠加片段
 TEST_F(Renderer_Animation_Layer_Test, 非法叠加输入拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const auto skeleton = single_bone();
-	const engine::Animation_Clip base = translation_clip(1.0f);
-	const engine::Animation_Clip overlay = translation_clip(2.0f);
-	engine::Animation_Clip invalid;
+	const SilverEngine::Animation_Clip base = translation_clip(1.0f);
+	const SilverEngine::Animation_Clip overlay = translation_clip(2.0f);
+	SilverEngine::Animation_Clip invalid;
 	uint32_t offset = UINT32_MAX;
 	ASSERT_TRUE(renderer.animation().actor_create(1, offset));
 	//非有限权重
@@ -179,27 +179,27 @@ TEST_F(Renderer_Animation_Layer_Test, 装配层设置与清除)
 			"keys":[{"time":0.0,"value":[20,0,0]},{"time":1.0,"value":[20,0,0]}]}]})");
 	write_text("out/anim_layer_test/level.txt",
 		"level 层\ncamera position 0 1 3\nskeleton 甲 skeleton.json\nanim 甲 base.anim\n");
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Level_Data level;
-	engine::Asset_Scene scene;
-	ASSERT_TRUE(engine::level_bridge_load(renderer, level, scene, "out/anim_layer_test/level.txt"));
+	SilverEngine::Level_Data level;
+	SilverEngine::Asset_Scene scene;
+	ASSERT_TRUE(SilverEngine::level_bridge_load(renderer, level, scene, "out/anim_layer_test/level.txt"));
 
 	//设置 0.5 权重叠加层：6 ＋ 20 × 0.5 = 16
-	std::shared_ptr<const engine::Animation_Clip> overlay;
+	std::shared_ptr<const SilverEngine::Animation_Clip> overlay;
 	ASSERT_TRUE(renderer.animation().clip_load("out/anim_layer_test/overlay.anim", overlay));
-	ASSERT_TRUE(engine::level_bridge_animation_layer_set(scene, "甲", overlay, 0.5f));
-	ASSERT_EQ(engine::level_bridge_animation_update(renderer, scene, 0.0f), 1u);
+	ASSERT_TRUE(SilverEngine::level_bridge_animation_layer_set(scene, "甲", overlay, 0.5f));
+	ASSERT_EQ(SilverEngine::level_bridge_animation_update(renderer, scene, 0.0f), 1u);
 	float matrix[16] = {};
 	ASSERT_TRUE(renderer.resource().animation_palette_readback(matrix, 1, scene.actors[0].palette_offset));
 	EXPECT_FLOAT_EQ(matrix[12], 16.0f);
 	//清除叠加层：回到基础片段 6
-	ASSERT_TRUE(engine::level_bridge_animation_layer_set(scene, "甲", nullptr, 0.0f));
-	ASSERT_EQ(engine::level_bridge_animation_update(renderer, scene, 0.0f), 1u);
+	ASSERT_TRUE(SilverEngine::level_bridge_animation_layer_set(scene, "甲", nullptr, 0.0f));
+	ASSERT_EQ(SilverEngine::level_bridge_animation_update(renderer, scene, 0.0f), 1u);
 	ASSERT_TRUE(renderer.resource().animation_palette_readback(matrix, 1, scene.actors[0].palette_offset));
 	EXPECT_FLOAT_EQ(matrix[12], 6.0f);
 	//非法权重与未知演员
-	EXPECT_FALSE(engine::level_bridge_animation_layer_set(scene, "甲", overlay, 1.5f));
-	EXPECT_FALSE(engine::level_bridge_animation_layer_set(scene, "乙", overlay, 0.5f));
-	engine::level_bridge_unload(renderer, scene);
+	EXPECT_FALSE(SilverEngine::level_bridge_animation_layer_set(scene, "甲", overlay, 1.5f));
+	EXPECT_FALSE(SilverEngine::level_bridge_animation_layer_set(scene, "乙", overlay, 0.5f));
+	SilverEngine::level_bridge_unload(renderer, scene);
 }

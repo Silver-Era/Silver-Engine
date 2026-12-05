@@ -13,27 +13,27 @@
 */
 TEST(Renderer_Particle_Test, 粒子绘制路径观测)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	//未开启粒子：未登记
 	EXPECT_EQ(renderer.frame_stats_get().particle_draw_path, 0u);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(256));
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[1] = 1.0f;
 	emitter.speed_min = 0.5f;
 	emitter.speed_max = 1.0f;
 	emitter.lifetime_min = 10.0f;
 	emitter.lifetime_max = 10.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Sphere_Shell);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Sphere_Shell);
 	emitter.extents[0] = 0.3f;
 	emitter.count = 64;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));
@@ -48,9 +48,9 @@ TEST(Renderer_Particle_Test, 粒子绘制路径观测)
 	EXPECT_EQ(renderer.frame_stats_get().particle_draw_path, 1u);
 	//GPU 直接路径（常驻）
 	ASSERT_TRUE(renderer.particle().particle_resident_set(true));
-	ASSERT_EQ(engine::particle_gpu::emit(renderer, 64), 64u);
+	ASSERT_EQ(SilverEngine::particle_gpu::emit(renderer, 64), 64u);
 	for (uint32_t step = 0; step < 3; ++step)
-		ASSERT_TRUE(engine::particle_gpu::step_resident(renderer, 0.05f));
+		ASSERT_TRUE(SilverEngine::particle_gpu::step_resident(renderer, 0.05f));
 	ASSERT_TRUE(renderer.particle().particle_gpu_draw(0.2f));
 	EXPECT_EQ(renderer.frame_stats_get().particle_draw_path, 2u);
 	//GPU 间接路径
@@ -66,33 +66,33 @@ TEST(Renderer_Particle_Test, 粒子绘制路径观测)
 */
 TEST(Renderer_Particle_Test, 粒子三路径绘制对照)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 320;
 	config.height = 180;
 	config.hidden = true;
 	//实例容量与粒子容量同规模（CPU 路径逐实例上传模型矩阵，默认 256 不够）
-	config.instance_capacity = engine::PARTICLE_EMIT_COUNT_MAX;
-	engine::Renderer renderer;
+	config.instance_capacity = SilverEngine::PARTICLE_EMIT_COUNT_MAX;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
-	ASSERT_TRUE(粒子.capacity_set(engine::PARTICLE_EMIT_COUNT_MAX));
-	engine::Particle_Emitter emitter{};
+	ASSERT_TRUE(粒子.capacity_set(SilverEngine::PARTICLE_EMIT_COUNT_MAX));
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[1] = 1.0f;
 	emitter.speed_min = 0.5f;
 	emitter.speed_max = 1.0f;
 	emitter.lifetime_min = 100.0f;
 	emitter.lifetime_max = 100.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Sphere_Shell);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Sphere_Shell);
 	emitter.extents[0] = 1.0f;
-	emitter.count = engine::PARTICLE_EMIT_COUNT_MAX;
-	engine::Particle_Params params{};
+	emitter.count = SilverEngine::PARTICLE_EMIT_COUNT_MAX;
+	SilverEngine::Particle_Params params{};
 	params.gravity[1] = -0.5f;
 	params.damping = 0.99f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));
 	ASSERT_TRUE(renderer.particle().particle_resident_set(true));
-	ASSERT_EQ(engine::particle_gpu::emit(renderer, engine::PARTICLE_EMIT_COUNT_MAX), engine::PARTICLE_EMIT_COUNT_MAX);
+	ASSERT_EQ(SilverEngine::particle_gpu::emit(renderer, SilverEngine::PARTICLE_EMIT_COUNT_MAX), SilverEngine::PARTICLE_EMIT_COUNT_MAX);
 	//相机与清屏
 	const float clear[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(clear);
@@ -119,7 +119,7 @@ TEST(Renderer_Particle_Test, 粒子三路径绘制对照)
 		//最近一次绘制路径（0 未登记 / 1 CPU / 2 GPU 直接 / 3 GPU 间接）
 		uint32_t draw_path = 0;
 	};
-	auto 测量 = [&](const std::function<bool(engine::Renderer&)>& 绘制) -> 路径结果
+	auto 测量 = [&](const std::function<bool(SilverEngine::Renderer&)>& 绘制) -> 路径结果
 	{
 		路径结果 结果{};
 		//每路径从零统计（累计量含上一路径的数据）
@@ -127,7 +127,7 @@ TEST(Renderer_Particle_Test, 粒子三路径绘制对照)
 		结果.ok = 绘制(renderer) && renderer.frame_render();
 		if (!结果.ok)
 			return 结果;
-		const engine::Frame_Stats 统计 = renderer.frame_stats_get();
+		const SilverEngine::Frame_Stats 统计 = renderer.frame_stats_get();
 		结果.record_ms = 统计.host_record_ms;
 		结果.gpu_ms = 统计.gpu_frame_ms;
 		结果.items = 统计.drawn_items;
@@ -144,16 +144,16 @@ TEST(Renderer_Particle_Test, 粒子三路径绘制对照)
 		return 结果;
 	};
 	//三路径（同一帧内容：常驻状态未推进，绘制输入一致；边长 0.2 保证在 320×180 下可见）
-	路径结果 CPU路径 = 测量([](engine::Renderer& 渲染器) { return 渲染器.particle().particle_draw(0.2f); });
-	路径结果 GPU路径 = 测量([](engine::Renderer& 渲染器) { return 渲染器.particle().particle_gpu_draw(0.2f); });
-	路径结果 间接路径 = 测量([](engine::Renderer& 渲染器) { return 渲染器.particle().particle_indirect_draw(0.2f); });
+	路径结果 CPU路径 = 测量([](SilverEngine::Renderer& 渲染器) { return 渲染器.particle().particle_draw(0.2f); });
+	路径结果 GPU路径 = 测量([](SilverEngine::Renderer& 渲染器) { return 渲染器.particle().particle_gpu_draw(0.2f); });
+	路径结果 间接路径 = 测量([](SilverEngine::Renderer& 渲染器) { return 渲染器.particle().particle_indirect_draw(0.2f); });
 	EXPECT_TRUE(CPU路径.ok);
 	EXPECT_TRUE(GPU路径.ok);
 	EXPECT_TRUE(间接路径.ok);
 	//绘制量一致（每路径 1 个绘制项、65536 实例）
-	EXPECT_EQ(CPU路径.instances, engine::PARTICLE_EMIT_COUNT_MAX);
-	EXPECT_EQ(GPU路径.instances, engine::PARTICLE_EMIT_COUNT_MAX);
-	EXPECT_EQ(间接路径.instances, engine::PARTICLE_EMIT_COUNT_MAX);
+	EXPECT_EQ(CPU路径.instances, SilverEngine::PARTICLE_EMIT_COUNT_MAX);
+	EXPECT_EQ(GPU路径.instances, SilverEngine::PARTICLE_EMIT_COUNT_MAX);
+	EXPECT_EQ(间接路径.instances, SilverEngine::PARTICLE_EMIT_COUNT_MAX);
 	EXPECT_EQ(CPU路径.items, 1u);
 	EXPECT_EQ(GPU路径.items, 1u);
 	EXPECT_EQ(间接路径.items, 1u);
@@ -198,15 +198,15 @@ TEST(Renderer_Particle_Test, 粒子软粒子深度淡化)
 	//单场景测量（soft_range 为 0 表示关闭软粒子）
 	auto run_scene = [&](float soft_range, uint64_t& blue_sum_out) -> void
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 64;
 		config.height = 36;
 		config.hidden = true;
 		config.hiz_enable = true;
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		//能力不足：交由测试体统一跳过
 		if (!renderer.compute().hiz_supported())
 		{
@@ -218,16 +218,16 @@ TEST(Renderer_Particle_Test, 粒子软粒子深度淡化)
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 		ASSERT_TRUE(粒子.capacity_set(8));
-		engine::Particle_Emitter emitter{};
+		SilverEngine::Particle_Emitter emitter{};
 		emitter.position[2] = 0.6f;
 		emitter.direction[2] = -1.0f;
 		emitter.speed_min = 0.0f;
 		emitter.speed_max = 0.0f;
 		emitter.lifetime_min = 10.0f;
 		emitter.lifetime_max = 10.0f;
-		emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+		emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 		emitter.count = 1;
-		engine::Particle_Params params{};
+		SilverEngine::Particle_Params params{};
 		params.damping = 1.0f;
 		params.color_start[2] = 1.0f;
 		params.color_end[2] = 1.0f;
@@ -237,7 +237,7 @@ TEST(Renderer_Particle_Test, 粒子软粒子深度淡化)
 		ASSERT_TRUE(renderer.particle().particle_params_set(params));
 		ASSERT_EQ(粒子.emit(1), 1u);
 		//墙面（4×4，向相机方向平移到 z=0.58；染黑避免其蓝通道遮挡比较）
-		engine::Mesh_Handle wall = 0;
+		SilverEngine::Mesh_Handle wall = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(wall, 4.0f, 4.0f));
 		ASSERT_TRUE(renderer.resource().material_tint_set(0.0f, 0.0f, 0.0f, 1.0f));
 		/*
@@ -295,15 +295,15 @@ TEST(Renderer_Particle_Test, 离屏软粒子深度淡化)
 	//单场景测量（indirect 为真走间接绘制；soft_range 为 0 表示关闭软粒子）
 	auto run_scene = [&](bool indirect, float soft_range, uint64_t& blue_sum_out) -> void
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 64;
 		config.height = 36;
 		config.hidden = true;
 		config.hiz_enable = true;
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		//能力不足：交由测试体统一跳过
 		if (!renderer.compute().hiz_supported())
 		{
@@ -315,16 +315,16 @@ TEST(Renderer_Particle_Test, 离屏软粒子深度淡化)
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 		ASSERT_TRUE(粒子.capacity_set(8));
-		engine::Particle_Emitter emitter{};
+		SilverEngine::Particle_Emitter emitter{};
 		emitter.position[2] = 0.6f;
 		emitter.direction[2] = -1.0f;
 		emitter.speed_min = 0.0f;
 		emitter.speed_max = 0.0f;
 		emitter.lifetime_min = 10.0f;
 		emitter.lifetime_max = 10.0f;
-		emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+		emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 		emitter.count = 1;
-		engine::Particle_Params params{};
+		SilverEngine::Particle_Params params{};
 		params.damping = 1.0f;
 		params.color_start[2] = 1.0f;
 		params.color_end[2] = 1.0f;
@@ -334,9 +334,9 @@ TEST(Renderer_Particle_Test, 离屏软粒子深度淡化)
 		ASSERT_TRUE(renderer.particle().particle_params_set(params));
 		//GPU 路径须常驻；发射一枚后不推进（粒子停在发射点 z=0.6）
 		ASSERT_TRUE(renderer.particle().particle_resident_set(true));
-		ASSERT_EQ(engine::particle_gpu::emit(renderer, 1), 1u);
+		ASSERT_EQ(SilverEngine::particle_gpu::emit(renderer, 1), 1u);
 		//墙面（4×4，向相机方向平移到 z=0.58；染黑避免其蓝通道遮挡比较）
-		engine::Mesh_Handle wall = 0;
+		SilverEngine::Mesh_Handle wall = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(wall, 4.0f, 4.0f));
 		ASSERT_TRUE(renderer.resource().material_tint_set(0.0f, 0.0f, 0.0f, 1.0f));
 		//离屏目标与交换链同尺寸（Hi-Z 按交换链范围构建，尺寸不一致时回调跳过）
@@ -401,15 +401,15 @@ TEST(Renderer_Particle_Test, 软粒子档位开销)
 	{
 		record_ms_out = 0.0;
 		gpu_ms_out = 0.0;
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 320;
 		config.height = 180;
 		config.hidden = true;
 		config.hiz_enable = true;
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		//能力不足：交由测试体统一跳过
 		if (!renderer.compute().hiz_supported())
 		{
@@ -421,23 +421,23 @@ TEST(Renderer_Particle_Test, 软粒子档位开销)
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 		ASSERT_TRUE(粒子.capacity_set(16384));
-		engine::Particle_Emitter emitter{};
+		SilverEngine::Particle_Emitter emitter{};
 		emitter.direction[1] = 1.0f;
 		emitter.speed_min = 0.5f;
 		emitter.speed_max = 1.0f;
 		emitter.lifetime_min = 100.0f;
 		emitter.lifetime_max = 100.0f;
-		emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Sphere_Shell);
+		emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Sphere_Shell);
 		emitter.extents[0] = 1.0f;
 		emitter.count = 10000;
-		engine::Particle_Params params{};
+		SilverEngine::Particle_Params params{};
 		params.gravity[1] = -0.5f;
 		params.damping = 0.99f;
 		params.soft_depth_range = soft_range;
 		ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 		ASSERT_TRUE(renderer.particle().particle_params_set(params));
 		ASSERT_TRUE(renderer.particle().particle_resident_set(true));
-		ASSERT_EQ(engine::particle_gpu::emit(renderer, 10000), 10000u);
+		ASSERT_EQ(SilverEngine::particle_gpu::emit(renderer, 10000), 10000u);
 		//八帧：前两帧建历史（第 1 帧无历史、档位自动清零），取第 3..8 帧稳定段
 		double record_sum = 0.0;
 		double gpu_sum = 0.0;
@@ -449,7 +449,7 @@ TEST(Renderer_Particle_Test, 软粒子档位开销)
 			//稳定段采样（此时 GPU 时间戳与历史均已就绪）
 			if (frame >= 2)
 			{
-				const engine::Frame_Stats stats = renderer.frame_stats_get();
+				const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 				record_sum += stats.host_record_ms;
 				gpu_sum += stats.gpu_frame_ms;
 				++samples;
@@ -477,25 +477,25 @@ TEST(Renderer_Particle_Test, 软粒子档位开销)
 TEST(Renderer_Particle_Test, 粒子参数快照读取)
 {
 	//未初始化：全零默认
-	engine::Renderer renderer;
-	const engine::Particle_Params empty = renderer.particle().particle_params_get();
+	SilverEngine::Renderer renderer;
+	const SilverEngine::Particle_Params empty = renderer.particle().particle_params_get();
 	EXPECT_FLOAT_EQ(empty.soft_depth_range, 0.0f);
 	EXPECT_EQ(empty.color_enabled, 0u);
 	//初始化并开启粒子
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.soft_depth_range = 0.01f;
 	params.color_start[2] = 1.0f;
 	params.color_enabled = 1;
 	ASSERT_TRUE(renderer.particle().particle_params_set(params));
 	//快照与设置值一致
-	const engine::Particle_Params applied = renderer.particle().particle_params_get();
+	const SilverEngine::Particle_Params applied = renderer.particle().particle_params_get();
 	EXPECT_FLOAT_EQ(applied.soft_depth_range, 0.01f);
 	EXPECT_EQ(applied.color_enabled, 1u);
 	//非法档位整次拒绝：快照保持既有值
-	engine::Particle_Params invalid = params;
+	SilverEngine::Particle_Params invalid = params;
 	invalid.soft_depth_range = 2.0f;
 	EXPECT_FALSE(renderer.particle().particle_params_set(invalid));
 	EXPECT_FLOAT_EQ(renderer.particle().particle_params_get().soft_depth_range, 0.01f);
@@ -514,15 +514,15 @@ TEST(Renderer_Particle_Test, 软粒子档位扫掠)
 	auto measure = [&](float soft_range, uint64_t& sum_out) -> void
 	{
 		sum_out = 0;
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 64;
 		config.height = 36;
 		config.hidden = true;
 		config.hiz_enable = true;
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		//能力不足：交由测试体统一跳过
 		if (!renderer.compute().hiz_supported())
 		{
@@ -534,16 +534,16 @@ TEST(Renderer_Particle_Test, 软粒子档位扫掠)
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 		ASSERT_TRUE(粒子.capacity_set(8));
-		engine::Particle_Emitter emitter{};
+		SilverEngine::Particle_Emitter emitter{};
 		emitter.position[2] = 0.6f;
 		emitter.direction[2] = -1.0f;
 		emitter.speed_min = 0.0f;
 		emitter.speed_max = 0.0f;
 		emitter.lifetime_min = 10.0f;
 		emitter.lifetime_max = 10.0f;
-		emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+		emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 		emitter.count = 1;
-		engine::Particle_Params params{};
+		SilverEngine::Particle_Params params{};
 		params.damping = 1.0f;
 		params.color_start[2] = 1.0f;
 		params.color_end[2] = 1.0f;
@@ -552,9 +552,9 @@ TEST(Renderer_Particle_Test, 软粒子档位扫掠)
 		ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
 		ASSERT_TRUE(renderer.particle().particle_params_set(params));
 		ASSERT_TRUE(renderer.particle().particle_resident_set(true));
-		ASSERT_EQ(engine::particle_gpu::emit(renderer, 1), 1u);
+		ASSERT_EQ(SilverEngine::particle_gpu::emit(renderer, 1), 1u);
 		//墙面（4×4，向相机方向平移到 z=0.58；染黑避免其蓝通道遮挡比较）
-		engine::Mesh_Handle wall = 0;
+		SilverEngine::Mesh_Handle wall = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(wall, 4.0f, 4.0f));
 		ASSERT_TRUE(renderer.resource().material_tint_set(0.0f, 0.0f, 0.0f, 1.0f));
 		uint64_t target = 0;

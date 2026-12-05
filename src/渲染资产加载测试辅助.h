@@ -70,9 +70,9 @@ namespace
 	}
 
 	//第 index 个顶点的法线长度
-	float normal_length(const engine::Mesh_Data& data, std::size_t index)
+	float normal_length(const SilverEngine::Mesh_Data& data, std::size_t index)
 	{
-		const engine::Vertex& vertex = data.vertices[index];
+		const SilverEngine::Vertex& vertex = data.vertices[index];
 		return std::sqrt(vertex.normal[0] * vertex.normal[0]
 			+ vertex.normal[1] * vertex.normal[1] + vertex.normal[2] * vertex.normal[2]);
 	}

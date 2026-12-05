@@ -13,7 +13,7 @@
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 //渲染 UI 文本框测试夹具
 class Renderer_Ui_Text_Box_Test : public ::testing::Test
@@ -197,7 +197,7 @@ TEST_F(Renderer_Ui_Text_Box_Test, 选中高亮绘制规模)
 {
 	if (!std::filesystem::exists(std::filesystem::path("C:\\Windows\\Fonts\\consola.ttf")))
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	Renderer_Config config;
 	config.width = 320;
 	config.height = 180;
@@ -384,7 +384,7 @@ TEST_F(Renderer_Ui_Text_Box_Test, 组合文本绘制规模)
 {
 	if (!std::filesystem::exists(std::filesystem::path("C:\\Windows\\Fonts\\consola.ttf")))
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	Renderer_Config config;
 	config.width = 320;
 	config.height = 180;

@@ -21,9 +21,9 @@ namespace
 	}
 
 	//构造「2 盏聚光灯 ＋ 多盏聚光阴影 ＋ 方向光阴影关闭」的光照组
-	engine::Light_Data two_spot_light(void)
+	SilverEngine::Light_Data two_spot_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.spot_count = 2;
 		for (uint32_t index = 0; index < 2; ++index)
 		{
@@ -44,7 +44,7 @@ namespace
 	}
 
 	//推进一帧并返回本帧参与投影的聚光瓦片数
-	uint32_t render_tiles(engine::Renderer& renderer, engine::Mesh_Handle occluder)
+	uint32_t render_tiles(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle occluder)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(occluder, occluder_model(0.0f, 0.0f, -1.0f).data()));
 		EXPECT_TRUE(renderer.frame_render());
@@ -96,20 +96,20 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 聚光逐盏阴影默认全开)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, two_spot_light(), fog);
 	const uint32_t tiles = render_tiles(renderer, occluder);
-	const engine::Frame_Stats stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("default_tiles", tiles);
 	RecordProperty("default_spot_passes", stats.spot_shadow_passes);
 	EXPECT_EQ(tiles, 2u) << "默认全开时应有 2 张聚光瓦片";
@@ -125,19 +125,19 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏阴影默认全开)
 */
 TEST_F(Renderer_Scene_Test, 聚光逐盏阴影数据侧开关)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 
 	//关闭第 1 盏的阴影
-	engine::Light_Data light = two_spot_light();
+	SilverEngine::Light_Data light = two_spot_light();
 	light.spot_shadow_on[0] = 0;
 	renderer.scene().scene_apply(camera, light, fog);
 	uint32_t tiles = render_tiles(renderer, occluder);
@@ -162,16 +162,16 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏阴影数据侧开关)
 */
 TEST_F(Renderer_Scene_Test, 聚光逐盏阴影门面开关)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, two_spot_light(), fog);
 
 	//经门面关闭第 1 盏
@@ -197,7 +197,7 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏阴影门面开关)
 */
 TEST_F(Renderer_Scene_Test, 聚光逐盏质量缩放)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -206,21 +206,21 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏质量缩放)
 	auto render = [](bool apply, float softness_scale, float strength_scale)
 	{
 		std::vector<uint8_t> pixels(pixel_bytes());
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(hidden_config()))
 			return pixels;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return pixels;
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		if (!renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, 1.0f))
 			|| !renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, 1.0f)))
 			return pixels;
 		renderer.resource().texture_bind_set(texture);
 
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		//方向光关闭（只用聚光照明），环境光 0.2
 		light.intensity = 0.0f;
 		light.ambient = 0.2f;
@@ -250,8 +250,8 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏质量缩放)
 			light.spot_shadow_softness_scale[0] = softness_scale;
 			light.spot_shadow_strength_scale[0] = strength_scale;
 		}
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 
@@ -295,7 +295,7 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏质量缩放)
 */
 TEST_F(Renderer_Scene_Test, 聚光逐盏阴影优先级)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -304,21 +304,21 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏阴影优先级)
 	auto render = [](bool boost)
 	{
 		std::vector<uint8_t> pixels(pixel_bytes());
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(hidden_config()))
 			return pixels;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return pixels;
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		if (!renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, 1.0f))
 			|| !renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, 1.0f)))
 			return pixels;
 		renderer.resource().texture_bind_set(texture);
 
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.intensity = 0.0f;
 		light.ambient = 0.15f;
 		light.shadow_enabled = 1;
@@ -344,8 +344,8 @@ TEST_F(Renderer_Scene_Test, 聚光逐盏阴影优先级)
 			light.spot_shadow_priority[8] = 10.0f;
 			light.spot_shadow_priority[9] = 10.0f;
 		}
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 

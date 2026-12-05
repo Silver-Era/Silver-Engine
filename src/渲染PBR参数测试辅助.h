@@ -4,7 +4,7 @@
 namespace
 {
 	//构造中性灰立方体场景（方向光正对相机）
-	void pbr_param_scene_register(engine::Renderer& renderer, engine::Mesh_Handle& mesh, uint64_t& texture)
+	void pbr_param_scene_register(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& mesh, uint64_t& texture)
 	{
 		std::vector<uint8_t> texels = solid_gray();
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
@@ -21,7 +21,7 @@ namespace
 	}
 
 	//画一帧并回读
-	std::vector<uint8_t> pbr_param_frame(engine::Renderer& renderer, engine::Mesh_Handle mesh)
+	std::vector<uint8_t> pbr_param_frame(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mesh)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());

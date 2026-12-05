@@ -8,10 +8,10 @@
 
 TEST_F(Renderer_Scene_Test, PBR全局非法参数被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, mesh, texture);
 	//合法基线
@@ -43,23 +43,23 @@ TEST_F(Renderer_Scene_Test, PBR全局非法参数被忽略)
 */
 TEST_F(Renderer_Scene_Test, PBR逐物体覆盖优先于全局)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, mesh, texture);
 	//覆盖材质：偏光滑（0.2）与偏粗糙（0.8）
-	engine::Material_Data smooth_data;
+	SilverEngine::Material_Data smooth_data;
 	smooth_data.pbr_override = true;
 	smooth_data.pbr_roughness = 0.2f;
 	smooth_data.pbr_metallic = 0.0f;
 	smooth_data.texture = texture;
-	engine::Material_Handle smooth_handle = 0;
+	SilverEngine::Material_Handle smooth_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(smooth_handle, smooth_data));
-	engine::Material_Data rough_data = smooth_data;
+	SilverEngine::Material_Data rough_data = smooth_data;
 	rough_data.pbr_roughness = 0.8f;
-	engine::Material_Handle rough_handle = 0;
+	SilverEngine::Material_Handle rough_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(rough_handle, rough_data));
 
 	//全局粗糙度 0.9：覆盖材质画面
@@ -88,10 +88,10 @@ TEST_F(Renderer_Scene_Test, PBR逐物体覆盖优先于全局)
 //多重散射能量补偿：高粗糙金属提亮，低粗糙几乎不变
 TEST_F(Renderer_Scene_Test, PBR多重散射补偿)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, mesh, texture);
 	//纯白反照率使金属 F0 接近 1，放大补偿差异
@@ -132,10 +132,10 @@ TEST_F(Renderer_Scene_Test, PBR多重散射补偿)
 //镜面抗锯齿：球面高频法线处粗糙度被加宽，关闭态两帧稳定
 TEST_F(Renderer_Scene_Test, PBR镜面抗锯齿)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle cube = 0;
+	SilverEngine::Mesh_Handle cube = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, cube, texture);
 	//白色金属球（球面法线导数在轮廓处显著）
@@ -143,7 +143,7 @@ TEST_F(Renderer_Scene_Test, PBR镜面抗锯齿)
 	std::vector<uint8_t> white_texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(white, white_texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(white);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	renderer.scene().pbr_metallic_set(1.0f);
 	renderer.scene().pbr_roughness_set(0.15f);
@@ -176,7 +176,7 @@ Fresnel-roughness 与 F90 口径统一（方向九第 718 轮）
 */
 TEST_F(Renderer_Scene_Test, PBR介电掠射菲涅尔收敛)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	//纯黑反照率（漫反射为零，只保留环境镜面）
@@ -184,7 +184,7 @@ TEST_F(Renderer_Scene_Test, PBR介电掠射菲涅尔收敛)
 	std::vector<uint8_t> black_texels(2 * 2 * 4, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(black, black_texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(black);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	//介电 ＋ 中高粗糙度 ＋ 白色环境
 	renderer.scene().pbr_enable_set(true);
@@ -213,10 +213,10 @@ TEST_F(Renderer_Scene_Test, PBR介电掠射菲涅尔收敛)
 //Fresnel-roughness 与 F90 口径统一（方向九第 718 轮）：白色金属 F0 ≈ 1 → F90 仍为 1，两态逐字节一致
 TEST_F(Renderer_Scene_Test, PBR金属菲涅尔口径不变)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle cube = 0;
+	SilverEngine::Mesh_Handle cube = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, cube, texture);
 	//纯白反照率使金属 F0 接近 1
@@ -224,7 +224,7 @@ TEST_F(Renderer_Scene_Test, PBR金属菲涅尔口径不变)
 	std::vector<uint8_t> white_texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(white, white_texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(white);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	renderer.scene().pbr_metallic_set(1.0f);
 	renderer.scene().pbr_roughness_set(0.5f);
@@ -250,14 +250,14 @@ TEST_F(Renderer_Scene_Test, PBR金属菲涅尔口径不变)
 */
 TEST_F(Renderer_Scene_Test, PBR环境BRDF近似生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	uint64_t black = 0;
 	std::vector<uint8_t> black_texels(2 * 2 * 4, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(black, black_texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(black);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	renderer.scene().pbr_enable_set(true);
 	renderer.scene().pbr_roughness_absolute_set(true);
@@ -283,14 +283,14 @@ TEST_F(Renderer_Scene_Test, PBR环境BRDF近似生效)
 //环境镜面 split-sum BRDF 近似（方向九第 719 轮）：关闭时与粗糙度无关，开启后随粗糙度变化
 TEST_F(Renderer_Scene_Test, PBR环境BRDF随粗糙度变化)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	uint64_t white = 0;
 	std::vector<uint8_t> white_texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(white, white_texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(white);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	renderer.scene().pbr_enable_set(true);
 	renderer.scene().pbr_roughness_absolute_set(true);
@@ -327,10 +327,10 @@ TEST_F(Renderer_Scene_Test, PBR环境BRDF随粗糙度变化)
 */
 TEST_F(Renderer_Scene_Test, PBR光泽度映射修正)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, mesh, texture);
 	//回到光泽度换算路径
@@ -358,14 +358,14 @@ TEST_F(Renderer_Scene_Test, PBR光泽度映射修正)
 */
 TEST_F(Renderer_Scene_Test, PBR各向异性改变高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	uint64_t white = 0;
 	std::vector<uint8_t> white_texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(white, white_texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(white);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	renderer.scene().pbr_enable_set(true);
 	renderer.scene().pbr_roughness_absolute_set(true);
@@ -404,13 +404,13 @@ TEST_F(Renderer_Scene_Test, PBR各向异性改变高光)
 */
 TEST_F(Renderer_Scene_Test, PBR皮肤wrap漫反射)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, mesh, texture);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	//斜射方向光（光传播方向偏离相机轴）
 	const float direction[3] = { 0.6f, -0.5f, -0.8f };
@@ -442,13 +442,13 @@ TEST_F(Renderer_Scene_Test, PBR皮肤wrap漫反射)
 */
 TEST_F(Renderer_Scene_Test, PBR布料绒感sheen)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_param_scene_register(renderer, mesh, texture);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 32, 16));
 	//关闭态基线
 	renderer.scene().pbr_sheen_set(false);

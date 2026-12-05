@@ -54,13 +54,13 @@ namespace
 	}
 
 	//按给定纹理登记场景并渲染一帧（链式路径；返回整帧像素）
-	std::vector<uint8_t> render_with_chain(engine::Renderer& renderer, const std::vector<uint8_t>& texels)
+	std::vector<uint8_t> render_with_chain(SilverEngine::Renderer& renderer, const std::vector<uint8_t>& texels)
 	{
 		uint64_t texture = 0;
 		EXPECT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 		//先绑定本用例的纹理（辅助的 scene_register 会回绑默认白纹理，故此处自行登记）
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -81,7 +81,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色恒等与直通一致)
 	//参考帧：直通 → 反色
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -102,7 +102,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色恒等与直通一致)
 	//对照帧：分级调色（恒等）→ 反色
 	std::vector<uint8_t> graded(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -134,7 +134,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色恒等与直通一致)
 */
 TEST_F(Renderer_Post_Chain_Test, 分级调色增益与伽马方向)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -183,7 +183,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色增益与伽马方向)
 */
 TEST_F(Renderer_Post_Chain_Test, 分级调色饱和度归零)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -228,7 +228,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色饱和度归零)
 */
 TEST_F(Renderer_Post_Chain_Test, 分级调色非法参数忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t pass = post_pipeline_register(renderer, "分级调色.frag.spv");
 	ASSERT_NE(pass, 0u);
@@ -268,7 +268,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色串联反色可逆)
 	//链 B：单级恒等调色（参考）
 	std::vector<uint8_t> single(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -286,7 +286,7 @@ TEST_F(Renderer_Post_Chain_Test, 分级调色串联反色可逆)
 	//链 A：恒等调色 → 反色 → 反色
 	std::vector<uint8_t> inverted(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";

@@ -35,9 +35,9 @@ namespace
 	}
 
 	//按模型构造光照组（方向光沿 +Z、环境光 0）
-	engine::Light_Data model_light(int model)
+	SilverEngine::Light_Data model_light(int model)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
@@ -58,7 +58,7 @@ namespace
 	}
 
 	//绘制全屏接收面 ＋ 遮挡面并推进一帧（返回画面像素）
-	std::vector<uint8_t> draw_scene(engine::Renderer& renderer, engine::Mesh_Handle occluder, engine::Mesh_Handle receiver)
+	std::vector<uint8_t> draw_scene(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle occluder, SilverEngine::Mesh_Handle receiver)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(occluder, occluder_model(0.0f, 0.0f, -9.0f).data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, full_screen_matrix().data()));
@@ -99,26 +99,26 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 三模型阴影边界一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	std::vector<std::vector<uint8_t>> masks(MODEL_COUNT);
 	std::vector<std::size_t> counts(MODEL_COUNT);
 	for (int model = 0; model < MODEL_COUNT; ++model)
 	{
-		engine::Light_Data light = model_light(model);
+		SilverEngine::Light_Data light = model_light(model);
 		//无阴影：取中心亮度作为阈值基准
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(false);
@@ -150,24 +150,24 @@ TEST_F(Renderer_Scene_Test, 三模型阴影边界一致)
 */
 TEST_F(Renderer_Scene_Test, 阴影强度三模型同比例)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	for (int model = 0; model < MODEL_COUNT; ++model)
 	{
-		engine::Light_Data light = model_light(model);
+		SilverEngine::Light_Data light = model_light(model);
 		//基准：无阴影
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(false);
@@ -200,24 +200,24 @@ TEST_F(Renderer_Scene_Test, 阴影强度三模型同比例)
 */
 TEST_F(Renderer_Scene_Test, 关闭阴影三模型无遮蔽)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	for (int model = 0; model < MODEL_COUNT; ++model)
 	{
-		engine::Light_Data light = model_light(model);
+		SilverEngine::Light_Data light = model_light(model);
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(false);
 		const std::vector<uint8_t> pixels = draw_scene(renderer, occluder, receiver);

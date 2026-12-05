@@ -28,9 +28,9 @@ namespace
 	}
 
 	//构造可见窗口配置
-	engine::Renderer_Config visible_config(void)
+	SilverEngine::Renderer_Config visible_config(void)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 640;
 		config.height = 360;
 		config.hidden = false;
@@ -38,7 +38,7 @@ namespace
 	}
 
 	//构造三角形网格（三顶点、三索引）
-	inline engine::Mesh_Data triangle_data(void)
+	inline SilverEngine::Mesh_Data triangle_data(void)
 	{
 		return byjy_render_test::triangle_data();
 	}
@@ -55,7 +55,7 @@ TEST_F(Renderer_Visible_Test, 可见窗口呈现纯色)
 	//未开启则跳过
 	if (!l3_enabled())
 		GTEST_SKIP() << "BYJY_RUN_L3=0，跳过可见窗口用例";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(visible_config())) << "可见窗口初始化失败";
 	//连续呈现 120 帧供目视确认（清屏色稳定、无黑屏闪烁）
 	for (uint32_t index = 0; index < 120; ++index)
@@ -74,7 +74,7 @@ TEST_F(Renderer_Visible_Test, 可见窗口呈现三角形与棋盘格)
 	//未开启则跳过
 	if (!l3_enabled())
 		GTEST_SKIP() << "BYJY_RUN_L3=0，跳过可见窗口用例";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(visible_config()));
 	//把相机拉到前方并注视原点
 	renderer.scene().camera_position_set(0.0f, 0.0f, 2.0f);
@@ -84,7 +84,7 @@ TEST_F(Renderer_Visible_Test, 可见窗口呈现三角形与棋盘格)
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, 64, 64, 8));
 	renderer.resource().texture_bind_set(texture);
 	//加载三角形网格
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	//连续呈现 120 帧供目视确认（三角形与棋盘格纹理）
 	for (uint32_t index = 0; index < 120; ++index)

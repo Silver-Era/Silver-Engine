@@ -42,7 +42,7 @@ namespace
 	}
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -90,13 +90,13 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}
 
 	//登记「白纹理四边形」场景（供两条路径复用，保证输入一致）
-	void scene_register(engine::Renderer& renderer, engine::Mesh_Handle& handle_out)
+	void scene_register(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& handle_out)
 	{
 		//回落内置默认白纹理
 		renderer.resource().texture_bind_set(0);
@@ -129,7 +129,7 @@ class Renderer_Post_Process_Test : public ::testing::Test
 //未初始化设定后处理呈现目标无副作用
 TEST_F(Renderer_Post_Process_Test, 未初始化设置无副作用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化时调用应静默返回（不崩溃）
 	renderer.device().render_target_present_set(1);
 	EXPECT_FALSE(renderer.valid());
@@ -138,7 +138,7 @@ TEST_F(Renderer_Post_Process_Test, 未初始化设置无副作用)
 //无效句柄被回落（关闭该路径，仍可正常出帧）
 TEST_F(Renderer_Post_Process_Test, 无效句柄回落)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -157,7 +157,7 @@ TEST_F(Renderer_Post_Process_Test, 无效句柄回落)
 //单帧内完成「渲染到目标 → 全屏后处理 → 呈现到交换链」，且画面与目标内容一致
 TEST_F(Renderer_Post_Process_Test, 同帧后处理呈现且画面正确)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -166,7 +166,7 @@ TEST_F(Renderer_Post_Process_Test, 同帧后处理呈现且画面正确)
 	ASSERT_TRUE(renderer.resource().render_target_create(target, renderer.device().extent_width(), renderer.device().extent_height()));
 	ASSERT_NE(target, 0u);
 	//登记场景并设定「同帧后处理呈现」
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -193,11 +193,11 @@ TEST_F(Renderer_Post_Process_Test, 与交换链路径画面一致)
 	//参考帧：直接走交换链路径
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 		renderer.resource().mesh_unload(handle);
@@ -205,13 +205,13 @@ TEST_F(Renderer_Post_Process_Test, 与交换链路径画面一致)
 	//对照帧：同帧多 pass 后处理路径
 	std::vector<uint8_t> processed(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target, renderer.device().extent_width(), renderer.device().extent_height()));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		renderer.device().render_target_present_set(target);
 		ASSERT_TRUE(renderer.frame_render(processed.data(), static_cast<uint32_t>(processed.size())));

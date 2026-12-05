@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -108,7 +108,7 @@ TEST_F(Renderer_Ui_Text_Span_Test, 区间增删与边界)
 //区间绘制：切分后记录 +1，后添加区间覆盖先添加者
 TEST_F(Renderer_Ui_Text_Span_Test, 区间切分与后者优先)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -155,7 +155,7 @@ TEST_F(Renderer_Ui_Text_Span_Test, 区间切分与后者优先)
 //区间字号：大字号区间像素更高、行高随之增大（第九百四十二轮）
 TEST_F(Renderer_Ui_Text_Span_Test, 区间字号与行高)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -195,7 +195,7 @@ TEST_F(Renderer_Ui_Text_Span_Test, 区间字号与行高)
 //富文本布局缓存：区间不变命中、改区间失效（第九百四十三轮）
 TEST_F(Renderer_Ui_Text_Span_Test, 富文本布局缓存命中与失效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

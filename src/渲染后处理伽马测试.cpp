@@ -19,14 +19,14 @@ TEST_F(Renderer_Post_Chain_Test, 伽马校正改变中间调)
 		texels[index * 4 + 2] = 64;
 		texels[index * 4 + 3] = 255;
 	}
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	//参考帧（直通）
@@ -45,7 +45,7 @@ TEST_F(Renderer_Post_Chain_Test, 伽马校正改变中间调)
 	uint64_t texture2 = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture2, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture2);
-	engine::Mesh_Handle handle2 = 0;
+	SilverEngine::Mesh_Handle handle2 = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle2, quad_data()));
 
 	auto render_with_gamma = [&](float gamma, std::vector<uint8_t>& pixels)

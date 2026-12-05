@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -47,7 +47,7 @@ class Renderer_Ui_Stats_Test : public ::testing::Test
 //单个纯色面板：4 顶点 / 6 索引 / 1 记录
 TEST_F(Renderer_Ui_Stats_Test, 纯色面板统计)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -71,7 +71,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文字绘制统计)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -93,7 +93,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文字绘制统计)
 //图片：一条纹理记录且发生一次纹理重绑，文字计数为零
 TEST_F(Renderer_Ui_Stats_Test, 图片绘制统计)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -119,7 +119,7 @@ TEST_F(Renderer_Ui_Stats_Test, 图片绘制统计)
 //稳定帧缓存：无变化时第二帧命中，属性变化后重建
 TEST_F(Renderer_Ui_Stats_Test, 稳定帧缓存命中)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -147,7 +147,7 @@ TEST_F(Renderer_Ui_Stats_Test, 稳定帧缓存命中)
 //稳定帧上传跳过：同一帧槽重复使用且内容不变时不再上传
 TEST_F(Renderer_Ui_Stats_Test, 稳定帧上传跳过)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -182,7 +182,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文本几何缓存同帧命中)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -206,7 +206,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文本几何缓存重建命中)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -246,7 +246,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文本块布局缓存同帧命中)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -273,7 +273,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文本块布局缓存宽度与换行)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -307,7 +307,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文本块布局缓存宽度与换行)
 //圆角几何缓冲复用：重复绘制顶点 / 索引数一致（无旧数据残留）
 TEST_F(Renderer_Ui_Stats_Test, 圆角几何缓冲复用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -342,7 +342,7 @@ TEST_F(Renderer_Ui_Stats_Test, 文本缓存容量淘汰)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

@@ -32,11 +32,11 @@ TEST(Renderer_Asset_Load_Test, 场景清单端到端装载)
 		"place 方盒 方盒材质 0 0 0 1 1 1\n"
 		"place 方盒 0 2 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = ASSET_WIDTH;
 	config.height = ASSET_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -45,7 +45,7 @@ TEST(Renderer_Asset_Load_Test, 场景清单端到端装载)
 	std::vector<uint8_t> reference(ASSET_WIDTH * ASSET_HEIGHT * 4);
 	ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 
-	engine::Asset_Scene 场景;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(scene_bundle_load(renderer, 场景, asset_utf8("场景.txt")));
 	ASSERT_EQ(场景.meshes.size(), 1u);
 	ASSERT_EQ(场景.materials.size(), 1u);
@@ -56,7 +56,7 @@ TEST(Renderer_Asset_Load_Test, 场景清单端到端装载)
 	EXPECT_FLOAT_EQ(场景.objects[1].position[1], 2.0f);
 
 	//用带材质对象绘制（逐段绑材质入口）
-	const engine::Material_Handle* 材质 = 场景.objects[0].materials.data();
+	const SilverEngine::Material_Handle* 材质 = 场景.objects[0].materials.data();
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(场景.objects[0].mesh, nullptr,
 		材质, static_cast<uint32_t>(场景.objects[0].materials.size())));
 	std::vector<uint8_t> shown(ASSET_WIDTH * ASSET_HEIGHT * 4);
@@ -82,21 +82,21 @@ TEST(Renderer_Asset_Load_Test, 共享网格复用与引用计数)
 		"vn 0 0 1\n"
 		"f 1//1 2//1 3//1\nf 1//1 3//1 4//1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = ASSET_WIDTH;
 	config.height = ASSET_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Mesh_Handle 甲 = 0;
-	engine::Mesh_Handle 乙 = 0;
+	SilverEngine::Mesh_Handle 甲 = 0;
+	SilverEngine::Mesh_Handle 乙 = 0;
 	ASSERT_TRUE(asset_mesh_shared_load(renderer, 甲, asset_utf8("shared.obj")));
 	ASSERT_TRUE(asset_mesh_shared_load(renderer, 乙, asset_utf8("shared.obj")));
 	EXPECT_EQ(甲, 乙);
 	EXPECT_EQ(asset_cache_count(renderer), 1u);
 	//大小写不同但归一化后同键 → 仍是同一资源
-	engine::Mesh_Handle 丙 = 0;
+	SilverEngine::Mesh_Handle 丙 = 0;
 	ASSERT_TRUE(asset_mesh_shared_load(renderer, 丙, "out/资产测试/SHARED.OBJ"));
 	EXPECT_EQ(丙, 甲);
 	EXPECT_EQ(asset_cache_count(renderer), 1u);
@@ -125,22 +125,22 @@ TEST(Renderer_Asset_Load_Test, 共享加载隔离与失败)
 	write_text(asset_dir() / L"iso2.obj",
 		"v -1 -1 0\nv 1 -1 0\nv 0 1 0\nv 0 -1 0\nvn 0 0 1\nf 1//1 2//1 3//1\nf 1//1 3//1 4//1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = ASSET_WIDTH;
 	config.height = ASSET_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Mesh_Handle 甲 = 0;
-	engine::Mesh_Handle 乙 = 0;
+	SilverEngine::Mesh_Handle 甲 = 0;
+	SilverEngine::Mesh_Handle 乙 = 0;
 	ASSERT_TRUE(asset_mesh_shared_load(renderer, 甲, asset_utf8("iso1.obj")));
 	ASSERT_TRUE(asset_mesh_shared_load(renderer, 乙, asset_utf8("iso2.obj")));
 	EXPECT_NE(甲, 乙);
 	EXPECT_EQ(asset_cache_count(renderer), 2u);
 
 	//失败不入缓存
-	engine::Mesh_Handle 缺失 = 0;
+	SilverEngine::Mesh_Handle 缺失 = 0;
 	EXPECT_FALSE(asset_mesh_shared_load(renderer, 缺失, asset_utf8("不存在.obj")));
 	EXPECT_EQ(缺失, 0u);
 	EXPECT_EQ(asset_cache_count(renderer), 2u);
@@ -158,11 +158,11 @@ TEST(Renderer_Asset_Load_Test, 共享纹理复用与引用计数)
 {
 	write_bmp(asset_dir() / L"shared_tex.bmp", 4, 4);
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
 	uint64_t 甲 = 0;
@@ -188,11 +188,11 @@ TEST(Renderer_Asset_Load_Test, 纹理中文目录加载)
 {
 	write_bmp(asset_dir() / L"中文贴图.bmp", 4, 4);
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
 	//普通入口
@@ -237,9 +237,9 @@ TEST(Renderer_Asset_Load_Test, OBJ解析吞吐)
 	}
 	write_text(asset_dir() / L"吞吐.obj", 文本);
 
-	engine::Mesh_File_Data 文件;
+	SilverEngine::Mesh_File_Data 文件;
 	const std::chrono::steady_clock::time_point 开始 = std::chrono::steady_clock::now();
-	ASSERT_TRUE(engine::obj_mesh_load(asset_utf8("吞吐.obj"), 文件));
+	ASSERT_TRUE(SilverEngine::obj_mesh_load(asset_utf8("吞吐.obj"), 文件));
 	const std::chrono::steady_clock::time_point 结束 = std::chrono::steady_clock::now();
 	const double 毫秒 = std::chrono::duration<double, std::milli>(结束 - 开始).count();
 	EXPECT_EQ(文件.data.indices.size(), static_cast<std::size_t>(三角形数) * 3);
@@ -258,19 +258,19 @@ TEST(Renderer_Asset_Load_Test, 异步加载完成后可绘制)
 		"vn 0 0 1\n"
 		"f 1//1 2//1 3//1\nf 1//1 3//1 4//1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = ASSET_WIDTH;
 	config.height = ASSET_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Asset_Async_Task 任务;
+	SilverEngine::Asset_Async_Task 任务;
 	ASSERT_TRUE(asset_mesh_async_load(renderer, 任务, asset_utf8("async.obj")));
 	//在途任务不允许被覆盖
 	EXPECT_FALSE(asset_mesh_async_load(renderer, 任务, asset_utf8("async.obj")));
 
-	engine::Mesh_Handle 句柄 = 0;
+	SilverEngine::Mesh_Handle 句柄 = 0;
 	bool 就绪 = false;
 	//最长等待 5 秒（每 2 ms 轮询一次）
 	for (uint32_t 尝试 = 0; 尝试 < 2500 && !就绪; ++尝试)
@@ -283,7 +283,7 @@ TEST(Renderer_Asset_Load_Test, 异步加载完成后可绘制)
 	ASSERT_NE(句柄, 0u);
 	EXPECT_TRUE(renderer.resource().mesh_draw(句柄, nullptr));
 	//幂等：再次轮询同一句柄
-	engine::Mesh_Handle 再次 = 0;
+	SilverEngine::Mesh_Handle 再次 = 0;
 	EXPECT_TRUE(asset_mesh_async_poll(renderer, 任务, 再次));
 	EXPECT_EQ(再次, 句柄);
 	std::cout << "[资产加载] 异步加载就绪，句柄 " << 句柄 << std::endl;
@@ -296,16 +296,16 @@ TEST(Renderer_Asset_Load_Test, 异步加载完成后可绘制)
 */
 TEST(Renderer_Asset_Load_Test, 异步加载失败)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Asset_Async_Task 任务;
+	SilverEngine::Asset_Async_Task 任务;
 	ASSERT_TRUE(asset_mesh_async_load(renderer, 任务, asset_utf8("不存在_async.obj")));
-	engine::Mesh_Handle 句柄 = 0;
+	SilverEngine::Mesh_Handle 句柄 = 0;
 	bool 就绪 = false;
 	//最长等待 5 秒
 	for (uint32_t 尝试 = 0; 尝试 < 2500 && !就绪; ++尝试)
@@ -324,18 +324,18 @@ TEST(Renderer_Asset_Load_Test, 异步加载失败)
 */
 TEST(Renderer_Asset_Load_Test, 异步提交入参保护)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Asset_Async_Task 任务;
+	SilverEngine::Asset_Async_Task 任务;
 	//空路径
 	EXPECT_FALSE(asset_mesh_async_load(renderer, 任务, ""));
 	//未建立任务时轮询返回假
-	engine::Mesh_Handle 句柄 = 0;
+	SilverEngine::Mesh_Handle 句柄 = 0;
 	EXPECT_FALSE(asset_mesh_async_poll(renderer, 任务, 句柄));
 	EXPECT_EQ(句柄, 0u);
 }

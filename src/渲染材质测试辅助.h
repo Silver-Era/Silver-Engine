@@ -14,7 +14,7 @@ namespace
 	constexpr uint32_t WINDOW_HEIGHT = 36;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -49,7 +49,7 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}

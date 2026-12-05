@@ -25,7 +25,7 @@ namespace
 	constexpr int CENTROID_TOLERANCE = 3;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -100,19 +100,19 @@ class Renderer_Dynamic_Mesh_Test : public ::testing::Test
 //未初始化时更新失败
 TEST_F(Renderer_Dynamic_Mesh_Test, 未初始化更新失败)
 {
-	engine::Renderer renderer;
-	engine::Vertex vertex = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
+	SilverEngine::Renderer renderer;
+	SilverEngine::Vertex vertex = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
 	EXPECT_FALSE(renderer.resource().mesh_update_vertices(1, 0, 1, &vertex));
 }
 
 //无效句柄 / 区间越界 / 空指针均被拒
 TEST_F(Renderer_Dynamic_Mesh_Test, 参数校验拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_triangle_load(handle));
-	engine::Vertex vertex = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
+	SilverEngine::Vertex vertex = { { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
 
 	//无效句柄
 	EXPECT_FALSE(renderer.resource().mesh_update_vertices(handle + 99, 0, 1, &vertex));
@@ -132,13 +132,13 @@ TEST_F(Renderer_Dynamic_Mesh_Test, 参数校验拒绝)
 //顶点整体平移后画面随之移动
 TEST_F(Renderer_Dynamic_Mesh_Test, 顶点平移改变画面位置)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//回落内置默认白纹理
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_triangle_load(handle));
 
 	//第一帧：三角形居中
@@ -154,10 +154,10 @@ TEST_F(Renderer_Dynamic_Mesh_Test, 顶点平移改变画面位置)
 	第二帧：把三个顶点整体上移
 	顶点结构须与创建时一致（位置 / UV / 法线），只改位置 Y。
 	*/
-	std::array<engine::Vertex, 3> shifted = {
-		engine::Vertex{ { -0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
-		engine::Vertex{ { 0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
-		engine::Vertex{ { 0.0f, 0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
+	std::array<SilverEngine::Vertex, 3> shifted = {
+		SilverEngine::Vertex{ { -0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
+		SilverEngine::Vertex{ { 0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
+		SilverEngine::Vertex{ { 0.0f, 0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
 	};
 	ASSERT_TRUE(renderer.resource().mesh_update_vertices(handle, 0, 3, shifted.data()));
 
@@ -184,9 +184,9 @@ TEST_F(Renderer_Dynamic_Mesh_Test, 顶点平移改变画面位置)
 //包围盒只扩不缩（保守扩张）
 TEST_F(Renderer_Dynamic_Mesh_Test, 包围盒保守扩张)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_triangle_load(handle));
 
 	//基线包围盒（三角形 ±0.5）
@@ -197,10 +197,10 @@ TEST_F(Renderer_Dynamic_Mesh_Test, 包围盒保守扩张)
 	EXPECT_FLOAT_EQ(baseline_max[1], 0.5f);
 
 	//把三个顶点整体上移 0.8：上界扩张、下界保持（只扩不缩）
-	std::array<engine::Vertex, 3> shifted = {
-		engine::Vertex{ { -0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
-		engine::Vertex{ { 0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
-		engine::Vertex{ { 0.0f, 0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
+	std::array<SilverEngine::Vertex, 3> shifted = {
+		SilverEngine::Vertex{ { -0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
+		SilverEngine::Vertex{ { 0.5f, -0.5f + VERTEX_SHIFT_Y, 0.0f }, { 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } },
+		SilverEngine::Vertex{ { 0.0f, 0.5f + VERTEX_SHIFT_Y, 0.0f }, { 0.5f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
 	};
 	ASSERT_TRUE(renderer.resource().mesh_update_vertices(handle, 0, 3, shifted.data()));
 	float updated_min[3] = { 0.0f, 0.0f, 0.0f };
@@ -221,13 +221,13 @@ TEST_F(Renderer_Dynamic_Mesh_Test, 包围盒保守扩张)
 */
 TEST_F(Renderer_Dynamic_Mesh_Test, 索引区域更新改变覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//回落内置默认白纹理
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_triangle_load(handle));
 
 	//基线：正常三角形

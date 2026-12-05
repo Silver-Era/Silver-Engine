@@ -24,7 +24,7 @@ namespace
 	constexpr int PIXEL_TOLERANCE = 2;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -36,9 +36,9 @@ namespace
 	}
 
 	//构造中心小四边形（两个三角形；UV 满铺）
-	engine::Mesh_Data quad_data(float half)
+	SilverEngine::Mesh_Data quad_data(float half)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -half, -half, 0.0f }, { 0.0f, 0.0f } },
 			{ { half, -half, 0.0f }, { 1.0f, 0.0f } },
@@ -98,24 +98,24 @@ namespace
 TEST(Renderer_Thread_Threshold_Test, 实例扫描并行阈值可配)
 {
 	//强制并行：四线程 ＋ 扫描阈值 1
-	engine::Renderer_Config force_config = hidden_config();
+	SilverEngine::Renderer_Config force_config = hidden_config();
 	force_config.instance_capacity = 128;
 	force_config.render_threads = 4;
 	force_config.instance_scan_parallel_min = 1;
-	engine::Renderer forced;
+	SilverEngine::Renderer forced;
 	ASSERT_TRUE(forced.init(force_config));
 	if (!forced.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//默认阈值（512 > 64，同批实例走单线程）
-	engine::Renderer_Config fallback_config = force_config;
+	SilverEngine::Renderer_Config fallback_config = force_config;
 	fallback_config.instance_scan_parallel_min = 512;
-	engine::Renderer fallback;
+	SilverEngine::Renderer fallback;
 	ASSERT_TRUE(fallback.init(fallback_config));
 
 	//默认值与运行时钳制
 	EXPECT_EQ(forced.device().instance_scan_parallel_min(), 1u);
 	EXPECT_EQ(fallback.device().instance_scan_parallel_min(), 512u);
-	EXPECT_EQ(engine::Renderer_Config{}.instance_scan_parallel_min, 512u) << "配置默认值应为 512";
+	EXPECT_EQ(SilverEngine::Renderer_Config{}.instance_scan_parallel_min, 512u) << "配置默认值应为 512";
 	fallback.device().instance_scan_parallel_min_set(0);
 	EXPECT_EQ(fallback.device().instance_scan_parallel_min(), 1u) << "0 应钳到 1";
 	fallback.device().instance_scan_parallel_min_set(100000);
@@ -126,8 +126,8 @@ TEST(Renderer_Thread_Threshold_Test, 实例扫描并行阈值可配)
 	std::vector<std::array<float, 16>> matrices = instance_matrices(INSTANCE_COUNT);
 
 	//两个渲染器各自登记网格并渲染三帧（第 3 帧回到首个帧槽并改动实例，触发差异扫描）
-	auto render_three_frames = [&](engine::Renderer& renderer, engine::Mesh_Handle& mesh,
-		std::vector<uint8_t>& pixels, engine::Frame_Stats& stats)
+	auto render_three_frames = [&](SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& mesh,
+		std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_load(mesh, quad_data(QUAD_HALF)));
 		//第 1 / 2 帧（两个帧槽各做一次整块写入并建立缓存）
@@ -143,12 +143,12 @@ TEST(Renderer_Thread_Threshold_Test, 实例扫描并行阈值可配)
 		stats = renderer.frame_stats_get();
 	};
 
-	engine::Mesh_Handle forced_mesh = 0;
-	engine::Mesh_Handle fallback_mesh = 0;
+	SilverEngine::Mesh_Handle forced_mesh = 0;
+	SilverEngine::Mesh_Handle fallback_mesh = 0;
 	std::vector<uint8_t> forced_pixels;
 	std::vector<uint8_t> fallback_pixels;
-	engine::Frame_Stats forced_stats{};
-	engine::Frame_Stats fallback_stats{};
+	SilverEngine::Frame_Stats forced_stats{};
+	SilverEngine::Frame_Stats fallback_stats{};
 	render_three_frames(forced, forced_mesh, forced_pixels, forced_stats);
 	render_three_frames(fallback, fallback_mesh, fallback_pixels, fallback_stats);
 

@@ -45,14 +45,14 @@ TEST_F(Renderer_Post_Chain_Test, 色相旋转改变主通道)
 	//参考帧
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		uint64_t texture = 0;
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
@@ -62,7 +62,7 @@ TEST_F(Renderer_Post_Chain_Test, 色相旋转改变主通道)
 	//对照帧：色相 +120°
 	std::vector<uint8_t> rotated(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -76,7 +76,7 @@ TEST_F(Renderer_Post_Chain_Test, 色相旋转改变主通道)
 		uint64_t texture = 0;
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		renderer.device().render_target_present_set(target);
@@ -114,14 +114,14 @@ TEST_F(Renderer_Post_Chain_Test, 色相旋转改变主通道)
 TEST_F(Renderer_Post_Chain_Test, 曝光倍数单调改变亮度)
 {
 	std::vector<uint8_t> texels = solid_texture(128, 128, 128);
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	//参考帧（直通）
@@ -140,7 +140,7 @@ TEST_F(Renderer_Post_Chain_Test, 曝光倍数单调改变亮度)
 	uint64_t texture2 = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture2, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture2);
-	engine::Mesh_Handle handle2 = 0;
+	SilverEngine::Mesh_Handle handle2 = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle2, quad_data()));
 
 	auto render_with_multiplier = [&](float multiplier, std::vector<uint8_t>& pixels)

@@ -12,7 +12,7 @@
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -76,7 +76,7 @@ class Renderer_Ui_Atlas_Limit_Test : public ::testing::Test
 //压力补烘：扩容计数递增、退役纹理受上限约束、高度不超上限
 TEST_F(Renderer_Ui_Atlas_Limit_Test, 扩容计数与退役回收)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(640, 200)));
 	if (!font_available())
 		GTEST_SKIP() << "系统中文测试字体不存在";

@@ -9,7 +9,7 @@
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -32,7 +32,7 @@ class Renderer_Ui_Solid_Batch_Test : public ::testing::Test
 //相邻同色面板合并为一条纯色记录
 TEST_F(Renderer_Ui_Solid_Batch_Test, 相邻同色合并)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

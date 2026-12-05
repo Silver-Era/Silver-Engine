@@ -7,15 +7,15 @@
 
 TEST_F(Renderer_Scene_Test, 方向光阴影生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
@@ -29,12 +29,12 @@ TEST_F(Renderer_Scene_Test, 方向光阴影生效)
 	};
 
 	//场景：方向光沿 +Z（光源在 -Z 侧），强度 1、环境光 0
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//无遮挡基线（只画接收面）
@@ -110,15 +110,15 @@ TEST_F(Renderer_Scene_Test, 方向光阴影生效)
 */
 TEST_F(Renderer_Scene_Test, 阴影强度生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
@@ -132,12 +132,12 @@ TEST_F(Renderer_Scene_Test, 阴影强度生效)
 	};
 
 	//场景：方向光沿 +Z、强度 1、环境光 0
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//遮挡面（缩放 0.6、平移 z = -0.5，列主序）
@@ -215,15 +215,15 @@ TEST_F(Renderer_Scene_Test, 阴影强度生效)
 */
 TEST_F(Renderer_Scene_Test, 阴影分辨率可配)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
@@ -237,12 +237,12 @@ TEST_F(Renderer_Scene_Test, 阴影分辨率可配)
 	};
 
 	//场景：方向光沿 +Z、强度 1、环境光 0、阴影开启
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 
@@ -294,15 +294,15 @@ TEST_F(Renderer_Scene_Test, 阴影分辨率可配)
 */
 TEST_F(Renderer_Scene_Test, 阴影按需重绘)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
@@ -316,12 +316,12 @@ TEST_F(Renderer_Scene_Test, 阴影按需重绘)
 	};
 
 	//场景：方向光沿 +Z、强度 1、环境光 0、阴影开启
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 
@@ -382,15 +382,15 @@ TEST_F(Renderer_Scene_Test, 阴影按需重绘)
 */
 TEST_F(Renderer_Scene_Test, 阴影软度连续可调)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
@@ -404,12 +404,12 @@ TEST_F(Renderer_Scene_Test, 阴影软度连续可调)
 	};
 
 	//场景：方向光沿 +Z、强度 1、环境光 0、阴影开启
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 
@@ -468,24 +468,24 @@ TEST_F(Renderer_Scene_Test, 阴影软度连续可调)
 */
 TEST_F(Renderer_Scene_Test, 阴影图读回)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//场景：方向光沿 +Z、强度 1、环境光 0、阴影开启
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 
@@ -557,24 +557,24 @@ TEST_F(Renderer_Scene_Test, 阴影图读回)
 */
 TEST_F(Renderer_Scene_Test, 斜法线不产生自阴影)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//场景：方向光沿 +Z（光源在 -Z 侧）、强度 1、环境光 0
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//接收面绕 Y 轴倾斜 40°（法线经模型矩阵变换后与光线成约 50° 掠射）
@@ -619,8 +619,8 @@ TEST_F(Renderer_Scene_Test, 多线程下阴影输出与单线程一致)
 	{
 		//空像素表示初始化 / 回读 / 渲染失败
 		std::vector<uint8_t> pixels;
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = thread_count;
 		if (!renderer.init(config) || !renderer.compute().readback_supported())
 			return pixels;
@@ -628,20 +628,20 @@ TEST_F(Renderer_Scene_Test, 多线程下阴影输出与单线程一致)
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return pixels;
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		if (!renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f))
 			|| !renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)))
 			return pixels;
 		renderer.resource().texture_bind_set(texture);
 
 		//场景：方向光沿 +Z、强度 1、环境光 0，阴影开启
-		engine::Camera_Data camera{};
-		engine::Light_Data light{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 
@@ -659,7 +659,7 @@ TEST_F(Renderer_Scene_Test, 多线程下阴影输出与单线程一致)
 		pixels.resize(pixel_bytes());
 		if (!renderer.frame_render(pixels.data(), static_cast<std::uint32_t>(pixels.size())))
 			pixels.clear();
-		engine::Frame_Stats stats = renderer.frame_stats_get();
+		SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		segments_out = stats.parallel_segments;
 		shadow_segments_out = stats.shadow_parallel_segments;
 
@@ -705,8 +705,8 @@ TEST_F(Renderer_Scene_Test, 多线程下阴影pass分段录制画面一致)
 	{
 		//空像素表示初始化 / 回读 / 渲染失败
 		std::vector<uint8_t> pixels;
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = thread_count;
 		if (!renderer.init(config) || !renderer.compute().readback_supported())
 			return pixels;
@@ -716,20 +716,20 @@ TEST_F(Renderer_Scene_Test, 多线程下阴影pass分段录制画面一致)
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return pixels;
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		if (!renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f))
 			|| !renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)))
 			return pixels;
 		renderer.resource().texture_bind_set(texture);
 
 		//场景：方向光沿 +Z、强度 1、环境光 0，阴影开启
-		engine::Camera_Data camera{};
-		engine::Light_Data light{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 
@@ -753,7 +753,7 @@ TEST_F(Renderer_Scene_Test, 多线程下阴影pass分段录制画面一致)
 		pixels.resize(pixel_bytes());
 		if (!renderer.frame_render(pixels.data(), static_cast<std::uint32_t>(pixels.size())))
 			pixels.clear();
-		engine::Frame_Stats stats = renderer.frame_stats_get();
+		SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		segments_out = stats.parallel_segments;
 		shadow_segments_out = stats.shadow_parallel_segments;
 

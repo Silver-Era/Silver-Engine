@@ -22,18 +22,18 @@ TEST_F(Renderer_HiZ_Test, 多场景零误剔)
 	constexpr uint32_t COUNT = 200;
 	std::vector<std::array<float, 16>> matrices(COUNT);
 	std::vector<std::array<float, 16>> compacted(COUNT);
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
 	//场景一：远景墙（z = −5，放大 40 倍）
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().hiz_supported())
 			GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
 		renderer.scene().camera_position_set(0.0f, 0.0f, camera_z);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 		std::array<float, 16> wall = identity_matrix();
 		wall[0] = 40.0f;
@@ -69,13 +69,13 @@ TEST_F(Renderer_HiZ_Test, 多场景零误剔)
 	}
 	//场景二：双层墙（z = 3 与 z = −2，各放大 40 倍）
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().hiz_supported())
 			GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
 		renderer.scene().camera_position_set(0.0f, 0.0f, camera_z);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 		std::array<float, 16> near_wall = identity_matrix();
 		near_wall[0] = 40.0f;
@@ -121,16 +121,16 @@ TEST_F(Renderer_HiZ_Test, 多场景零误剔)
 */
 TEST_F(Renderer_HiZ_Test, 开启遮挡逐帧像素稳定)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
 	renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//全屏墙（z = 3，放大 30 倍）＋ 墙后实例（z = 0，10 个）
 	std::array<float, 16> wall = identity_matrix();
@@ -170,10 +170,10 @@ MSAA 路径（第二百六十轮）
 */
 TEST_F(Renderer_HiZ_Test, MSAA路径生成与剔除)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 4;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported())
 		GTEST_SKIP() << "本机不支持 Hi-Z 所需能力";
@@ -182,7 +182,7 @@ TEST_F(Renderer_HiZ_Test, MSAA路径生成与剔除)
 		GTEST_SKIP() << "本机不支持 4× MSAA";
 	renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//近墙（z = 3，放大 30 倍）
 	std::array<float, 16> wall = identity_matrix();
@@ -218,17 +218,17 @@ TEST_F(Renderer_HiZ_Test, MSAA路径生成与剔除)
 */
 TEST_F(Renderer_HiZ_Test, 遮挡观测与三态)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.hiz_enable = true;
 	config.msaa_samples = 1;
 	config.gpu_cull_enable = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().hiz_supported() || !renderer.compute().compute_supported())
 		GTEST_SKIP() << "本机不支持计算 / Hi-Z 所需能力";
 	renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 	renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//近墙（z = 3）两帧预热
 	std::array<float, 16> wall = identity_matrix();
@@ -244,11 +244,11 @@ TEST_F(Renderer_HiZ_Test, 遮挡观测与三态)
 	std::vector<std::array<float, 16>> behind(200, identity_matrix());
 	ASSERT_TRUE(renderer.resource().mesh_draw_instanced(mesh, behind[0].data(), static_cast<uint32_t>(behind.size())));
 	ASSERT_TRUE(renderer.frame_render());
-	const engine::Frame_Stats stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_GT(stats.gpu_occluded, 0u);
 	//关闭 Hi-Z 的对照：遮挡计数恒 0
-	engine::Renderer without;
-	engine::Renderer_Config plain = hidden_config();
+	SilverEngine::Renderer without;
+	SilverEngine::Renderer_Config plain = hidden_config();
 	plain.gpu_cull_enable = true;
 	ASSERT_TRUE(without.init(plain));
 	ASSERT_TRUE(without.resource().mesh_load(mesh, quad_data()));
@@ -285,21 +285,21 @@ TEST_F(Renderer_HiZ_Test, 性能对照)
 	wall[5] = 60.0f;
 	wall[14] = 2.0f;
 	//两态渲染器
-	engine::Renderer off;
-	engine::Renderer on;
-	engine::Renderer_Config base;
+	SilverEngine::Renderer off;
+	SilverEngine::Renderer on;
+	SilverEngine::Renderer_Config base;
 	base.width = WIDTH;
 	base.height = HEIGHT;
 	base.hidden = true;
 	base.msaa_samples = 4;
 	base.instance_capacity = INSTANCES;
 	ASSERT_TRUE(off.init(base));
-	engine::Renderer_Config hiz = base;
+	SilverEngine::Renderer_Config hiz = base;
 	hiz.hiz_enable = true;
 	hiz.gpu_cull_enable = true;
 	ASSERT_TRUE(on.init(hiz));
-	engine::Mesh_Handle off_mesh = 0;
-	engine::Mesh_Handle on_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle on_mesh = 0;
 	ASSERT_TRUE(off.resource().mesh_load(off_mesh, quad_data()));
 	ASSERT_TRUE(on.resource().mesh_load(on_mesh, quad_data()));
 	//相机（两态一致）
@@ -320,8 +320,8 @@ TEST_F(Renderer_HiZ_Test, 性能对照)
 		ASSERT_TRUE(on.resource().mesh_draw_instanced(on_mesh, matrices[0].data(), INSTANCES));
 		ASSERT_TRUE(off.frame_render());
 		ASSERT_TRUE(on.frame_render());
-		const engine::Frame_Stats off_stats = off.frame_stats_get();
-		const engine::Frame_Stats on_stats = on.frame_stats_get();
+		const SilverEngine::Frame_Stats off_stats = off.frame_stats_get();
+		const SilverEngine::Frame_Stats on_stats = on.frame_stats_get();
 		off_record += off_stats.host_record_ms;
 		off_gpu += off_stats.gpu_frame_ms;
 		on_record += on_stats.host_record_ms;
@@ -354,15 +354,15 @@ TEST_F(Renderer_HiZ_Test, 开关组合矩阵)
 	//四种组合
 	for (uint32_t combo = 0; combo < 4; ++combo)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = 1;
 		config.gpu_cull_enable = (combo & 1u) != 0;
 		config.hiz_enable = (combo & 2u) != 0;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 		//全屏墙（z = 3，放大 30 倍）＋ 墙后 10 实例
 		std::array<float, 16> wall = identity_matrix();
@@ -397,9 +397,9 @@ TEST_F(Renderer_HiZ_Test, 开关组合矩阵)
 
 TEST_F(Renderer_HiZ_Test, 开关切换前后出帧守恒)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//两个实例（同一网格两批）
 	std::array<float, 16> identity = identity_matrix();
@@ -410,14 +410,14 @@ TEST_F(Renderer_HiZ_Test, 开关切换前后出帧守恒)
 	ASSERT_TRUE(renderer.resource().mesh_draw_instanced(mesh, matrices[0].data(), static_cast<uint32_t>(matrices.size())));
 	ASSERT_TRUE(renderer.frame_render());
 	//关闭态本帧实际绘制实例数（统计为累计值，故取本帧前后差值）
-	const engine::Frame_Stats off_stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats off_stats = renderer.frame_stats_get();
 	const uint64_t off_drawn = off_stats.drawn_instances;
 	//开启 Hi-Z（能力不足时保持关闭，仍须正常出帧）
 	if (renderer.compute().hiz_supported())
 		ASSERT_TRUE(renderer.compute().hiz_enable_set(true));
 	ASSERT_TRUE(renderer.resource().mesh_draw_instanced(mesh, matrices[0].data(), static_cast<uint32_t>(matrices.size())));
 	ASSERT_TRUE(renderer.frame_render());
-	const engine::Frame_Stats on_stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats on_stats = renderer.frame_stats_get();
 	const uint64_t on_drawn = on_stats.drawn_instances - off_drawn;
 	//两态本帧实际绘制实例数一致
 	EXPECT_EQ(off_drawn, on_drawn);

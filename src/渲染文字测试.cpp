@@ -25,7 +25,7 @@ namespace
 	const char* const FONT_PATH = "C:\\Windows\\Fonts\\consola.ttf";
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -119,7 +119,7 @@ class Renderer_Text_Test : public ::testing::Test
 //未初始化时加载字体失败
 TEST_F(Renderer_Text_Test, 未初始化加载字体失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未 init 直接加载
 	uint64_t font = 12345;
 	EXPECT_FALSE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
@@ -130,7 +130,7 @@ TEST_F(Renderer_Text_Test, 未初始化加载字体失败)
 //字体文件不存在时加载失败
 TEST_F(Renderer_Text_Test, 字体文件缺失加载失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t font = 0;
 	EXPECT_FALSE(renderer.ui().font_load_file(font, "C:\\不存在的字体文件.ttf", FONT_PIXEL_HEIGHT));
@@ -146,7 +146,7 @@ TEST_F(Renderer_Text_Test, 文本在指定位置产生非背景像素)
 	//若本机没有测试用系统字体则跳过
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -187,7 +187,7 @@ TEST_F(Renderer_Text_Test, 不同文本产生不同像素分布)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -222,7 +222,7 @@ TEST_F(Renderer_Text_Test, 空文本与无效句柄行为)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//无效字体句柄 → 假
 	EXPECT_FALSE(renderer.ui().text_draw(99999u, "AB", 0.0f, 0.0f));
@@ -242,7 +242,7 @@ TEST_F(Renderer_Text_Test, 空文本与无效句柄行为)
 */
 TEST_F(Renderer_Text_Test, 纯ASCII不产生跳过计数)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化时任何句柄都返回 0
 	EXPECT_EQ(renderer.ui().font_skipped_codepoints(1u), 0u);
 	if (!font_available())
@@ -272,7 +272,7 @@ TEST_F(Renderer_Text_Test, 不支持码点计入跳过计数)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t font = 0;
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
@@ -307,7 +307,7 @@ TEST_F(Renderer_Text_Test, 文字颜色着色生效)
 {
         if (!font_available())
                 GTEST_SKIP() << "本机无 " << FONT_PATH;
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
         if (!renderer.compute().readback_supported())
                 GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -370,7 +370,7 @@ TEST_F(Renderer_Text_Test, 文字透明度生效)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -426,7 +426,7 @@ TEST_F(Renderer_Text_Test, 文字透明度生效)
 */
 TEST_F(Renderer_Text_Test, 文字缓存命中计数)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         EXPECT_EQ(renderer.ui().text_cache_hits(), 0u);
         EXPECT_EQ(renderer.ui().text_cache_misses(), 0u);
         ASSERT_TRUE(renderer.init(hidden_config()));
@@ -452,7 +452,7 @@ TEST_F(Renderer_Text_Test, 文本缓存容量可配)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化：set 静默忽略、get 为 0
 	renderer.ui().text_cache_capacity_set(8);
 	EXPECT_EQ(renderer.ui().text_cache_capacity(), 0u);
@@ -498,7 +498,7 @@ TEST_F(Renderer_Text_Test, 文本网格缓存淘汰后仍可重画)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -533,8 +533,8 @@ TEST_F(Renderer_Text_Test, 覆盖率写入下文字仍可绘制)
 	//若本机没有测试用系统字体则跳过
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.msaa_samples = 4;
 	config.text_alpha_to_coverage = true;
 	ASSERT_TRUE(renderer.init(config));
@@ -570,7 +570,7 @@ TEST_F(Renderer_Text_Test, 文字描边扩大墨迹且关闭后还原)
 	//若本机没有测试用系统字体则跳过
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -617,7 +617,7 @@ TEST_F(Renderer_Text_Test, 宽描边墨迹单调增加)
 	//若本机没有测试用系统字体则跳过
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())

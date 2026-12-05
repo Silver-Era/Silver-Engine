@@ -25,15 +25,15 @@ namespace
 	constexpr float QUAD_HALF = 0.25f;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
 
 	//构造中心小四边形（两个三角形）
-	engine::Mesh_Data quad_data(void)
+	SilverEngine::Mesh_Data quad_data(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -QUAD_HALF, -QUAD_HALF, 0.0f }, { 0.0f, 0.0f } },
 			{ { QUAD_HALF, -QUAD_HALF, 0.0f }, { 1.0f, 0.0f } },

@@ -18,13 +18,13 @@ namespace
 	using byjy_render_test::DEFAULT_RENDER_TARGET_COUNT;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(320, 180);
 	}
 
 	//构造三角形网格
-	inline engine::Mesh_Data triangle_data(void)
+	inline SilverEngine::Mesh_Data triangle_data(void)
 	{
 		return byjy_render_test::triangle_data();
 	}
@@ -38,15 +38,15 @@ class Renderer_Resource_Test : public ::testing::Test
 //资源计数：随加载 / 卸载正确增减
 TEST_F(Renderer_Resource_Test, 资源计数随加载卸载变化)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化全零
-	engine::Renderer_Resource_Counts empty = renderer.resource_counts();
+	SilverEngine::Renderer_Resource_Counts empty = renderer.resource_counts();
 	EXPECT_EQ(empty.meshes, 0u);
 	EXPECT_EQ(empty.textures, 0u);
 	EXPECT_EQ(empty.pipelines, 0u);
 
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Renderer_Resource_Counts initial = renderer.resource_counts();
+	SilverEngine::Renderer_Resource_Counts initial = renderer.resource_counts();
 	//初始化后：默认白纹理 ＋ 默认天空盒立方体、默认场景管线 ＋ 外扩描边管线（第二百二十八轮）、方向光与聚光阴影目标各一（第一百二十五 / 484 轮）
 	EXPECT_EQ(initial.meshes, 0u);
 	EXPECT_EQ(initial.textures, DEFAULT_TEXTURE_COUNT);
@@ -57,21 +57,21 @@ TEST_F(Renderer_Resource_Test, 资源计数随加载卸载变化)
 	EXPECT_EQ(initial.materials, 0u);
 
 	//加载各类资源
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	uint64_t font = 0;
 	uint64_t pipeline = 0;
 	uint64_t target = 0;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	const uint8_t pixel[4] = { 255, 255, 255, 255 };
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	ASSERT_TRUE(renderer.resource().texture_load(texture, pixel, 1, 1));
 	ASSERT_TRUE(renderer.ui().font_load_file(font, "C:\\Windows\\Fonts\\consola.ttf", 16));
 	ASSERT_TRUE(renderer.resource().pipeline_load(pipeline, "后处理.vert.spv", "反色.frag.spv"));
 	ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
-	ASSERT_TRUE(renderer.resource().material_load(material, engine::Material_Data{}));
+	ASSERT_TRUE(renderer.resource().material_load(material, SilverEngine::Material_Data{}));
 
-	engine::Renderer_Resource_Counts loaded = renderer.resource_counts();
+	SilverEngine::Renderer_Resource_Counts loaded = renderer.resource_counts();
 	EXPECT_EQ(loaded.meshes, 1u);
 	//默认白纹理 ＋ 默认天空盒立方体 ＋ 测试纹理 ＋ 字体图集
 	EXPECT_EQ(loaded.textures, DEFAULT_TEXTURE_COUNT + 2u);
@@ -88,7 +88,7 @@ TEST_F(Renderer_Resource_Test, 资源计数随加载卸载变化)
 	renderer.ui().font_unload(font);
 	renderer.resource().texture_unload(texture);
 	renderer.resource().mesh_unload(mesh);
-	engine::Renderer_Resource_Counts unloaded = renderer.resource_counts();
+	SilverEngine::Renderer_Resource_Counts unloaded = renderer.resource_counts();
 	EXPECT_EQ(unloaded.meshes, 0u);
 	EXPECT_EQ(unloaded.textures, DEFAULT_TEXTURE_COUNT);
 	//回落到初始化基线（含原生 UI 两条管线）
@@ -101,7 +101,7 @@ TEST_F(Renderer_Resource_Test, 资源计数随加载卸载变化)
 //聚光灯数量：仅统计 is_spot 为真的光源
 TEST_F(Renderer_Resource_Test, 聚光灯数量统计)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_EQ(renderer.scene().spot_light_count(), 0u);
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	EXPECT_EQ(renderer.scene().spot_light_count(), 0u);
@@ -125,7 +125,7 @@ TEST_F(Renderer_Resource_Test, 聚光灯数量统计)
 //后处理链采样数查询：按级序写回并支持容量截断
 TEST_F(Renderer_Resource_Test, 后处理链采样数查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//未设链返回 0
 	uint32_t samples[4] = {};

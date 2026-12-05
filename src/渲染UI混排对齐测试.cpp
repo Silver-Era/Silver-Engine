@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -63,7 +63,7 @@ class Renderer_Ui_Mixed_Align_Test : public ::testing::Test
 //混排字号右对齐：行宽按区间字体求和，右边界贴内容区右沿
 TEST_F(Renderer_Ui_Mixed_Align_Test, 混排字号右对齐宽度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

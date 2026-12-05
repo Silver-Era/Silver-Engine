@@ -11,7 +11,7 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(320, 180);
 	}
@@ -25,7 +25,7 @@ class Renderer_Window_Test : public ::testing::Test
 //全屏切换：成功时状态一致；失败时不改变状态
 TEST_F(Renderer_Window_Test, 全屏切换与查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化守卫
 	EXPECT_FALSE(renderer.device().window_fullscreen_set(true));
 	EXPECT_FALSE(renderer.device().window_fullscreen());
@@ -45,7 +45,7 @@ TEST_F(Renderer_Window_Test, 全屏切换与查询)
 //显示缩放：正数且不小于 1（未初始化时回落 1）
 TEST_F(Renderer_Window_Test, 显示缩放查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_FLOAT_EQ(renderer.device().display_scale(), 1.0f);
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	float scale = renderer.device().display_scale();

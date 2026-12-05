@@ -17,25 +17,25 @@ TEST(Renderer_Level_Test, 关卡Cluster八盏聚光阴影)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	if (!renderer.compute().cluster_supported())
 		GTEST_SKIP() << "本机不支持 Cluster 计算路径";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 8u);
 
 	//Cluster 开启：关闭聚光阴影出参照图
 	ASSERT_TRUE(renderer.compute().cluster_enable_set(true));
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
 	EXPECT_EQ(level_bridge_draw(renderer, 场景), 9u);
@@ -79,22 +79,22 @@ TEST(Renderer_Level_Test, 八盏聚光阴影与MSAA组合)
 	const uint32_t msaa_list[2] = { 1u, 4u };
 	for (uint32_t msaa_index = 0; msaa_index < 2; ++msaa_index)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = LEVEL_WIDTH;
 		config.height = LEVEL_HEIGHT;
 		config.hidden = true;
 		config.msaa_samples = msaa_list[msaa_index];
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-		engine::Level_Data 关卡;
-		engine::Asset_Scene 场景;
+		SilverEngine::Level_Data 关卡;
+		SilverEngine::Asset_Scene 场景;
 		ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 		//关闭聚光阴影：参照图
-		engine::Light_Data 灯光 = 关卡.light;
+		SilverEngine::Light_Data 灯光 = 关卡.light;
 			灯光.spot_shadow_enabled = 0;
 		renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
 		EXPECT_EQ(level_bridge_draw(renderer, 场景), 9u);
@@ -143,15 +143,15 @@ TEST(Renderer_Level_Test, 八盏聚光软度开销)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 1920;
 	config.height = 1080;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 	//三态软度（负值表示关闭阴影）
@@ -162,7 +162,7 @@ TEST(Renderer_Level_Test, 八盏聚光软度开销)
 	for (std::size_t index = 0; index < 3; ++index)
 	{
 		//关闭态：直接应用无阴影
-		engine::Light_Data 灯光 = 关卡.light;
+		SilverEngine::Light_Data 灯光 = 关卡.light;
 		if (软度值[index] < 0.0f)
 			灯光.spot_shadow_enabled = 0;
 		else
@@ -222,20 +222,20 @@ TEST(Renderer_Level_Test, 关卡偏置自校准开关往返)
 		"level 偏置自校准开关\n"
 		"light spot_shadow_bias_auto 1\n");
 
-	engine::Level_Data 读取;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("偏置自校准开关.level"), 读取));
+	SilverEngine::Level_Data 读取;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("偏置自校准开关.level"), 读取));
 	EXPECT_EQ(读取.light.spot_shadow_bias_auto, 1);
 
 	//写出再读回一致
-	ASSERT_TRUE(engine::level_text_write(读取, level_utf8("偏置自校准开关_回写.level")));
-	engine::Level_Data 回读;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("偏置自校准开关_回写.level"), 回读));
+	ASSERT_TRUE(SilverEngine::level_text_write(读取, level_utf8("偏置自校准开关_回写.level")));
+	SilverEngine::Level_Data 回读;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("偏置自校准开关_回写.level"), 回读));
 	EXPECT_EQ(回读.light.spot_shadow_bias_auto, 1);
 
 	//缺省为 0
 	write_text(level_dir() / L"偏置自校准缺省.level", "level 偏置自校准缺省\n");
-	engine::Level_Data 缺省;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("偏置自校准缺省.level"), 缺省));
+	SilverEngine::Level_Data 缺省;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("偏置自校准缺省.level"), 缺省));
 	EXPECT_EQ(缺省.light.spot_shadow_bias_auto, 0);
 
 	//非法值整份拒绝
@@ -244,8 +244,8 @@ TEST(Renderer_Level_Test, 关卡偏置自校准开关往返)
 	{
 		std::string 文本 = std::string("level 偏置自校准非法\nlight spot_shadow_bias_auto ") + 值 + "\n";
 		write_text(level_dir() / L"偏置自校准非法.level", 文本);
-		engine::Level_Data 拒绝;
-		EXPECT_FALSE(engine::level_text_read(level_utf8("偏置自校准非法.level"), 拒绝))
+		SilverEngine::Level_Data 拒绝;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("偏置自校准非法.level"), 拒绝))
 			<< "非法值未拒绝：" << 值;
 	}
 }
@@ -269,20 +269,20 @@ TEST(Renderer_Level_Test, 关卡偏置自校准生效)
 	}
 	write_text(level_dir() / L"八盏聚光校准.level", 原文 + "light spot_shadow_bias_auto 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光校准.level"), false));
 	EXPECT_EQ(关卡.light.spot_shadow_bias_auto, 1);
 
 	//应用场景后门面应为开启
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 1;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -315,18 +315,18 @@ TEST(Renderer_Level_Test, 八盏聚光阴影按需重绘)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 1;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -363,20 +363,20 @@ TEST(Renderer_Level_Test, 八盏偏置自校准画面差异)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 1;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -422,21 +422,21 @@ TEST(Renderer_Level_Test, 八盏聚光与方向光阴影共存)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 	//方向光调高并斜射（原关卡 0.1 且正下，方向光阴影与聚光阴影完全重叠而不可见）
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.intensity = 0.6f;
 		灯光.direction[0] = 0.6f;
 		灯光.direction[1] = -0.62f;
@@ -457,7 +457,7 @@ TEST(Renderer_Level_Test, 八盏聚光与方向光阴影共存)
 	ASSERT_TRUE(renderer.frame_render(共存.data(), static_cast<uint32_t>(共存.size())));
 
 	//仅方向光（关闭聚光阴影）
-	engine::Light_Data 仅方向 = 灯光;
+	SilverEngine::Light_Data 仅方向 = 灯光;
 		仅方向.spot_shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 仅方向, 关卡.fog);
 	EXPECT_EQ(level_bridge_draw(renderer, 场景), 9u);
@@ -465,7 +465,7 @@ TEST(Renderer_Level_Test, 八盏聚光与方向光阴影共存)
 	ASSERT_TRUE(renderer.frame_render(仅方向图.data(), static_cast<uint32_t>(仅方向图.size())));
 
 	//仅八盏聚光（关闭方向光阴影）
-	engine::Light_Data 仅聚光 = 灯光;
+	SilverEngine::Light_Data 仅聚光 = 灯光;
 		仅聚光.shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 仅聚光, 关卡.fog);
 	EXPECT_EQ(level_bridge_draw(renderer, 场景), 9u);

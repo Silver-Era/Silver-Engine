@@ -13,7 +13,7 @@
 */
 TEST_F(Renderer_Post_Chain_Test, 三级链亮部提取模糊灰度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -37,7 +37,7 @@ TEST_F(Renderer_Post_Chain_Test, 三级链亮部提取模糊灰度)
 	uint64_t chain_targets[3] = { scene_target, second_target, third_target };
 	ASSERT_TRUE(renderer.device().render_target_present_chain_set(chain_targets, 3));
 	//登记场景
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -70,7 +70,7 @@ TEST_F(Renderer_Post_Chain_Test, 三级链亮部提取模糊灰度)
 */
 TEST_F(Renderer_Post_Chain_Test, 二级链模糊确实参与)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -83,7 +83,7 @@ TEST_F(Renderer_Post_Chain_Test, 二级链模糊确实参与)
 	uint64_t blur = post_pipeline_register(renderer, "模糊.frag.spv");
 	ASSERT_NE(bright, 0u);
 	ASSERT_NE(blur, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 
@@ -124,7 +124,7 @@ TEST_F(Renderer_Post_Chain_Test, 二级链模糊确实参与)
 */
 TEST_F(Renderer_Post_Chain_Test, 目标组不足时回落)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -139,7 +139,7 @@ TEST_F(Renderer_Post_Chain_Test, 目标组不足时回落)
 	ASSERT_TRUE(renderer.device().post_chain_set(chain, 2));
 	//只设一个目标（目标组不足 2 个）
 	renderer.device().render_target_present_set(scene_target);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -176,7 +176,7 @@ TEST_F(Renderer_Post_Chain_Test, 双源叠加形成泛光)
 	//参考帧：链长 1 直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -188,7 +188,7 @@ TEST_F(Renderer_Post_Chain_Test, 双源叠加形成泛光)
 		ASSERT_NE(pass, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.resource().texture_bind_set(gray_texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		renderer.device().render_target_present_set(scene_target);
@@ -201,7 +201,7 @@ TEST_F(Renderer_Post_Chain_Test, 双源叠加形成泛光)
 	//对照帧：三级叠加链（3 个目标 > 链长）
 	std::vector<uint8_t> overlaid(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -224,7 +224,7 @@ TEST_F(Renderer_Post_Chain_Test, 双源叠加形成泛光)
 		uint64_t chain_targets[3] = { scene_target, second_target, third_target };
 		ASSERT_TRUE(renderer.device().render_target_present_chain_set(chain_targets, 3));
 		renderer.resource().texture_bind_set(gray_texture);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(overlaid.data(), static_cast<uint32_t>(overlaid.size())));
@@ -268,7 +268,7 @@ TEST_F(Renderer_Post_Chain_Test, 双源叠加形成泛光)
 */
 TEST_F(Renderer_Post_Chain_Test, 半尺寸目标链可用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -285,7 +285,7 @@ TEST_F(Renderer_Post_Chain_Test, 半尺寸目标链可用)
 	ASSERT_TRUE(renderer.device().post_chain_set(chain, 2));
 	uint64_t chain_targets[2] = { scene_target, half_target };
 	ASSERT_TRUE(renderer.device().render_target_present_chain_set(chain_targets, 2));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -314,7 +314,7 @@ TEST_F(Renderer_Post_Chain_Test, 半尺寸目标链可用)
 */
 TEST_F(Renderer_Post_Chain_Test, 降采样泛光扩散更广)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -338,7 +338,7 @@ TEST_F(Renderer_Post_Chain_Test, 降采样泛光扩散更广)
 	ASSERT_NE(bright, 0u);
 	ASSERT_NE(blur, 0u);
 	ASSERT_NE(overlay, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	renderer.resource().texture_bind_set(gray_texture);
 
@@ -404,7 +404,7 @@ TEST_F(Renderer_Post_Chain_Test, 降采样泛光扩散更广)
 */
 TEST_F(Renderer_Post_Chain_Test, 升采样链可用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -431,7 +431,7 @@ TEST_F(Renderer_Post_Chain_Test, 升采样链可用)
 	ASSERT_TRUE(renderer.device().post_chain_set(chain, 4));
 	uint64_t chain_targets[4] = { target0, target1, target2, target3 };
 	ASSERT_TRUE(renderer.device().render_target_present_chain_set(chain_targets, 4));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	renderer.resource().texture_bind_set(gray_texture);
@@ -468,7 +468,7 @@ TEST_F(Renderer_Post_Chain_Test, 升采样链可用)
 */
 TEST_F(Renderer_Post_Chain_Test, 多级降采样链扩散更广)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -492,7 +492,7 @@ TEST_F(Renderer_Post_Chain_Test, 多级降采样链扩散更广)
 	ASSERT_NE(bright, 0u);
 	ASSERT_NE(blur, 0u);
 	ASSERT_NE(overlay, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	renderer.resource().texture_bind_set(gray_texture);
 
@@ -555,7 +555,7 @@ TEST_F(Renderer_Post_Chain_Test, 多级降采样链扩散更广)
 */
 TEST_F(Renderer_Post_Chain_Test, 泛光参数生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -576,7 +576,7 @@ TEST_F(Renderer_Post_Chain_Test, 泛光参数生效)
 	ASSERT_NE(bright, 0u);
 	ASSERT_NE(blur, 0u);
 	ASSERT_NE(overlay, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	renderer.resource().texture_bind_set(gray_texture);
 
@@ -646,7 +646,7 @@ TEST_F(Renderer_Post_Chain_Test, 泛光参数生效)
 */
 TEST_F(Renderer_Post_Chain_Test, 逐级泛光参数覆盖全局)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -669,7 +669,7 @@ TEST_F(Renderer_Post_Chain_Test, 逐级泛光参数覆盖全局)
 	ASSERT_TRUE(renderer.device().post_chain_set(chain, 3));
 	uint64_t chain_targets[3] = { target0, target1, target2 };
 	ASSERT_TRUE(renderer.device().render_target_present_chain_set(chain_targets, 3));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	renderer.resource().texture_bind_set(gray_texture);
 

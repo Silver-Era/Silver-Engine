@@ -22,7 +22,7 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 默认静态路径零差异)
 {
 	//先以探针实例确认本机回读能力
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		if (!probe.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -31,10 +31,10 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 默认静态路径零差异)
 	//基准：完全不触碰动画接口
 	std::vector<uint8_t> baseline(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		renderer.resource().texture_bind_set(0);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(baseline.data(), static_cast<uint32_t>(baseline.size())));
@@ -43,13 +43,13 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 默认静态路径零差异)
 	//对照：分配演员 → 写单位矩阵 → 释放，再按相同步骤绘制
 	std::vector<uint8_t> tested(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		uint32_t offset = UINT32_MAX;
 		ASSERT_TRUE(renderer.animation().actor_create(2, offset));
 		ASSERT_TRUE(renderer.animation().actor_destroy(offset));
 		renderer.resource().texture_bind_set(0);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(tested.data(), static_cast<uint32_t>(tested.size())));
@@ -62,7 +62,7 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 默认静态路径零差异)
 //两个演员的调色板区间互不覆盖
 TEST_F(Renderer_Animation_ZeroDiff_Test, 多演员区间独立)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint32_t first = UINT32_MAX;
 	uint32_t second = UINT32_MAX;
@@ -103,24 +103,24 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 蒙皮调色板平移改变画面)
 {
 	//先以探针实例确认本机回读能力
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		if (!probe.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	}
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
 	//单个蒙皮三角形：关节全指向 0，权重满值
-	engine::Skinned_Mesh_Data skinned;
+	SilverEngine::Skinned_Mesh_Data skinned;
 	skinned.vertices = {
 		{ { -0.5f, -0.4f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 		{ { -0.1f, -0.4f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 		{ { -0.3f, 0.2f, 0.0f }, { 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 	};
 	skinned.indices = { 0, 1, 2 };
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_skinned(handle, skinned));
 	//首条调色板区间
 	uint32_t offset = UINT32_MAX;
@@ -158,18 +158,18 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 蒙皮调色板平移改变画面)
 //蒙皮与静态绘制共用帧链路：每帧均成功推进
 TEST_F(Renderer_Animation_ZeroDiff_Test, 蒙皮与静态同帧共存)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
-	engine::Skinned_Mesh_Data skinned;
+	SilverEngine::Skinned_Mesh_Data skinned;
 	skinned.vertices = {
 		{ { -0.6f, -0.2f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 		{ { -0.2f, -0.2f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 		{ { -0.4f, 0.2f, 0.0f }, { 0.5f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 	};
 	skinned.indices = { 0, 1, 2 };
-	engine::Mesh_Handle skinned_handle = 0;
-	engine::Mesh_Handle plain_handle = 0;
+	SilverEngine::Mesh_Handle skinned_handle = 0;
+	SilverEngine::Mesh_Handle plain_handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_skinned(skinned_handle, skinned));
 	ASSERT_TRUE(renderer.resource().mesh_load(plain_handle, triangle_data()));
 	//同一帧登记两项：蒙皮 + 静态
@@ -188,11 +188,11 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 蒙皮与静态同帧共存)
 //性能基线：8 演员 × 32 骨骼，记录稳态帧耗时（不做硬阈值断言）
 TEST_F(Renderer_Animation_ZeroDiff_Test, 性能基线八演员三十二骨骼)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
 	//单个蒙皮四边形复用给 8 个演员，用变换错开位置
-	engine::Skinned_Mesh_Data quads;
+	SilverEngine::Skinned_Mesh_Data quads;
 	quads.vertices = {
 		{ { -0.1f, -0.1f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 		{ { 0.1f, -0.1f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
@@ -200,7 +200,7 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 性能基线八演员三十二骨骼)
 		{ { -0.1f, 0.1f, 0.0f }, { 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 	};
 	quads.indices = { 0, 1, 2, 0, 2, 3 };
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_skinned(handle, quads));
 	//8 个演员各占 32 条调色板
 	uint32_t offsets[8] = {};
@@ -233,29 +233,29 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 性能基线八演员三十二骨骼)
 }
 
 //构造链式骨架（每骨骼父下标为前一根）
-static std::shared_ptr<engine::Animation_Skeleton> chain_skeleton(uint32_t count)
+static std::shared_ptr<SilverEngine::Animation_Skeleton> chain_skeleton(uint32_t count)
 {
-	std::vector<engine::Animation_Bone> bones;
+	std::vector<SilverEngine::Animation_Bone> bones;
 	for (uint32_t index = 0; index < count; ++index)
 	{
-		engine::Animation_Bone bone;
+		SilverEngine::Animation_Bone bone;
 		bone.name = "b" + std::to_string(index);
 		bone.parent = index == 0 ? -1 : static_cast<int32_t>(index - 1);
 		bones.push_back(bone);
 	}
-	auto skeleton = std::make_shared<engine::Animation_Skeleton>();
-	engine::Animation_Skeleton::build(bones, *skeleton);
+	auto skeleton = std::make_shared<SilverEngine::Animation_Skeleton>();
+	SilverEngine::Animation_Skeleton::build(bones, *skeleton);
 	return skeleton;
 }
 
 //构造只驱动根骨骼的定长平移片段
-static engine::Animation_Clip offset_clip(float offset)
+static SilverEngine::Animation_Clip offset_clip(float offset)
 {
-	engine::Animation_Clip clip;
+	SilverEngine::Animation_Clip clip;
 	clip.duration = 1.0f;
-	engine::Animation_Track track;
+	SilverEngine::Animation_Track track;
 	track.bone = "b0";
-	track.channel = engine::Animation_Channel::Translation;
+	track.channel = SilverEngine::Animation_Channel::Translation;
 	track.keys = {
 		{ 0.0f, { offset, 0.0f, 0.0f, 0.0f } },
 		{ 1.0f, { offset, 0.0f, 0.0f, 0.0f } },
@@ -267,11 +267,11 @@ static engine::Animation_Clip offset_clip(float offset)
 //混合端点退化：权重 0 / 1 的调色板与单片段写入逐分量一致
 TEST_F(Renderer_Animation_ZeroDiff_Test, 混合端点与单片段等价)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const auto skeleton = chain_skeleton(4);
-	const engine::Animation_Clip first = offset_clip(2.0f);
-	const engine::Animation_Clip second = offset_clip(9.0f);
+	const SilverEngine::Animation_Clip first = offset_clip(2.0f);
+	const SilverEngine::Animation_Clip second = offset_clip(9.0f);
 
 	//单片段基准
 	uint32_t single = UINT32_MAX;
@@ -298,11 +298,11 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 混合端点与单片段等价)
 //混合路径性能基线：8 演员 × 32 骨骼 × 30 帧（不做硬阈值断言）
 TEST_F(Renderer_Animation_ZeroDiff_Test, 混合路径性能基线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const auto skeleton = chain_skeleton(32);
-	const engine::Animation_Clip first = offset_clip(1.0f);
-	const engine::Animation_Clip second = offset_clip(3.0f);
+	const SilverEngine::Animation_Clip first = offset_clip(1.0f);
+	const SilverEngine::Animation_Clip second = offset_clip(3.0f);
 	uint32_t offsets[8] = {};
 	for (uint32_t index = 0; index < 8; ++index)
 		ASSERT_TRUE(renderer.animation().actor_create(32, offsets[index]));
@@ -330,16 +330,16 @@ TEST_F(Renderer_Animation_ZeroDiff_Test, 大场景静态零差异)
 {
 	//无回读能力则跳过
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		if (!probe.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	}
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 	//基准帧
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));

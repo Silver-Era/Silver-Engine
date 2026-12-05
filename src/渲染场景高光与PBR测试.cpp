@@ -14,14 +14,14 @@
 */
 TEST_F(Renderer_Scene_Test, 逐盏高光缩放生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -76,14 +76,14 @@ TEST_F(Renderer_Scene_Test, 逐盏高光缩放生效)
 
 TEST_F(Renderer_Scene_Test, 方向光与补光高光缩放生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -141,14 +141,14 @@ TEST_F(Renderer_Scene_Test, 方向光与补光高光缩放生效)
 */
 TEST_F(Renderer_Scene_Test, 逐盏光泽度生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -162,9 +162,9 @@ TEST_F(Renderer_Scene_Test, 逐盏光泽度生效)
 	};
 
 	//斜视相机：机位 (1, 0, 3)、注视原点，使中心处半程向量不重合法线
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	camera.position[0] = 1.0f;
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.0f;
 	light.specular_intensity = 1.0f;
@@ -177,7 +177,7 @@ TEST_F(Renderer_Scene_Test, 逐盏光泽度生效)
 	light.point_specular[0] = 1.0f;
 	//低光泽度
 	light.point_shininess[0] = 2.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	uint32_t low_shininess = render_brightness();
 	//高光泽度
@@ -210,14 +210,14 @@ TEST_F(Renderer_Scene_Test, 逐盏光泽度生效)
 */
 TEST_F(Renderer_Scene_Test, 补光可独立生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -264,7 +264,7 @@ PBR-lite 镜面开关与粗糙度（第六十四轮）
 */
 TEST_F(Renderer_Scene_Test, PBR镜面开关与粗糙度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -272,7 +272,7 @@ TEST_F(Renderer_Scene_Test, PBR镜面开关与粗糙度)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//方向光沿 -Z（to_light 与视线 +Z 对齐）、环境光 0；全局高光 1、光泽度 16
@@ -329,7 +329,7 @@ PBR 金属度压暗漫反射（第六十五轮）
 */
 TEST_F(Renderer_Scene_Test, PBR金属度压暗漫反射)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -337,7 +337,7 @@ TEST_F(Renderer_Scene_Test, PBR金属度压暗漫反射)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//方向光沿 -Z、环境光 0；关闭高光
@@ -398,7 +398,7 @@ TEST_F(Renderer_Scene_Test, PBR金属度压暗漫反射)
 */
 TEST_F(Renderer_Scene_Test, 逐物体材质覆盖全局PBR)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -406,7 +406,7 @@ TEST_F(Renderer_Scene_Test, 逐物体材质覆盖全局PBR)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//方向光沿 -Z、环境光 0；全局高光 1、光泽度 16；PBR 开启
@@ -472,7 +472,7 @@ TEST_F(Renderer_Scene_Test, 逐物体材质覆盖全局PBR)
 */
 TEST_F(Renderer_Scene_Test, 逐物体色调着色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -480,7 +480,7 @@ TEST_F(Renderer_Scene_Test, 逐物体色调着色)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//方向光沿 -Z、环境光 0；关闭高光只看漫反射
@@ -543,7 +543,7 @@ TEST_F(Renderer_Scene_Test, 逐物体色调着色)
 */
 TEST_F(Renderer_Scene_Test, 逐物体自发光提亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -551,7 +551,7 @@ TEST_F(Renderer_Scene_Test, 逐物体自发光提亮)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//全黑场景：方向光强度 0、环境光 0、高光 0

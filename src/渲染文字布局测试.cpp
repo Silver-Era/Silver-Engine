@@ -33,7 +33,7 @@ namespace
 	constexpr int CLEAR_TOLERANCE = 6;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -166,7 +166,7 @@ class Renderer_Text_Layout_Test : public ::testing::Test
 //未初始化时度量失败且出参归零；布局绘制同样失败
 TEST_F(Renderer_Text_Layout_Test, 未初始化守卫)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	float width = 123.0f;
 	float height = 123.0f;
 	EXPECT_FALSE(renderer.ui().text_measure(1u, "AB", &width, &height));
@@ -174,7 +174,7 @@ TEST_F(Renderer_Text_Layout_Test, 未初始化守卫)
 	EXPECT_EQ(height, 0.0f);
 	//出参可为空（不崩溃）
 	EXPECT_FALSE(renderer.ui().text_measure(1u, "AB", nullptr, nullptr));
-	engine::Text_Layout layout{};
+	SilverEngine::Text_Layout layout{};
 	EXPECT_FALSE(renderer.ui().text_draw_layout(1u, "AB", 0.0f, 0.0f, layout));
 }
 
@@ -183,7 +183,7 @@ TEST_F(Renderer_Text_Layout_Test, 度量宽度随字符数单调)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t font = 0;
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
@@ -217,7 +217,7 @@ TEST_F(Renderer_Text_Layout_Test, 空文本度量为零)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t font = 0;
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
@@ -239,7 +239,7 @@ TEST_F(Renderer_Text_Layout_Test, 显式换行产生两行墨迹)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -247,7 +247,7 @@ TEST_F(Renderer_Text_Layout_Test, 显式换行产生两行墨迹)
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
 
 	//「I\nI」：显式换行，行高默认取字号
-	engine::Text_Layout layout{};
+	SilverEngine::Text_Layout layout{};
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 4.0f, 0.0f, layout));
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -269,7 +269,7 @@ TEST_F(Renderer_Text_Layout_Test, 窄宽度逐字换行)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -280,7 +280,7 @@ TEST_F(Renderer_Text_Layout_Test, 窄宽度逐字换行)
 	float glyph_width = 0.0f;
 	ASSERT_TRUE(renderer.ui().text_measure(font, "I", &glyph_width, nullptr));
 	ASSERT_GT(glyph_width, 0.0f);
-	engine::Text_Layout layout{};
+	SilverEngine::Text_Layout layout{};
 	layout.max_width = glyph_width;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "III", 4.0f, 0.0f, layout));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -300,7 +300,7 @@ TEST_F(Renderer_Text_Layout_Test, 右对齐使墨迹靠右)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -309,9 +309,9 @@ TEST_F(Renderer_Text_Layout_Test, 右对齐使墨迹靠右)
 
 	//对齐基准宽度（远大于单字宽度）
 	constexpr float ALIGN_WIDTH = 100.0f;
-	engine::Text_Layout right_layout{};
+	SilverEngine::Text_Layout right_layout{};
 	right_layout.max_width = ALIGN_WIDTH;
-	right_layout.align = engine::Text_Align::Right;
+	right_layout.align = SilverEngine::Text_Align::Right;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I", 4.0f, 0.0f, right_layout));
 	std::vector<uint8_t> right_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(right_pixels.data(), static_cast<uint32_t>(right_pixels.size())));
@@ -322,9 +322,9 @@ TEST_F(Renderer_Text_Layout_Test, 右对齐使墨迹靠右)
 	EXPECT_GE(right_min, 60u) << "右对齐未生效（墨迹起点 " << right_min << "）";
 
 	//同一文本改为左对齐：墨迹应回到左侧，且不命中上一次的网格缓存
-	engine::Text_Layout left_layout{};
+	SilverEngine::Text_Layout left_layout{};
 	left_layout.max_width = ALIGN_WIDTH;
-	left_layout.align = engine::Text_Align::Left;
+	left_layout.align = SilverEngine::Text_Align::Left;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I", 4.0f, 0.0f, left_layout));
 	std::vector<uint8_t> left_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(left_pixels.data(), static_cast<uint32_t>(left_pixels.size())));
@@ -342,7 +342,7 @@ TEST_F(Renderer_Text_Layout_Test, 字距增大使墨迹右移)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -350,7 +350,7 @@ TEST_F(Renderer_Text_Layout_Test, 字距增大使墨迹右移)
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
 
 	//无字距
-	engine::Text_Layout plain{};
+	SilverEngine::Text_Layout plain{};
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "III", 4.0f, 0.0f, plain));
 	std::vector<uint8_t> plain_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(plain_pixels.data(), static_cast<uint32_t>(plain_pixels.size())));
@@ -359,7 +359,7 @@ TEST_F(Renderer_Text_Layout_Test, 字距增大使墨迹右移)
 	ink_horizontal_extent(plain_pixels, plain_min, plain_max);
 
 	//加宽字距（每个字形后额外 6 像素）
-	engine::Text_Layout spaced{};
+	SilverEngine::Text_Layout spaced{};
 	spaced.tracking = 6.0f;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "III", 4.0f, 0.0f, spaced));
 	std::vector<uint8_t> spaced_pixels(pixel_bytes());
@@ -380,7 +380,7 @@ TEST_F(Renderer_Text_Layout_Test, 首行缩进只影响首行)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -388,7 +388,7 @@ TEST_F(Renderer_Text_Layout_Test, 首行缩进只影响首行)
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
 
 	//无缩进：两行同一起点
-	engine::Text_Layout plain{};
+	SilverEngine::Text_Layout plain{};
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 0.0f, 0.0f, plain));
 	std::vector<uint8_t> plain_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(plain_pixels.data(), static_cast<std::uint32_t>(plain_pixels.size())));
@@ -397,7 +397,7 @@ TEST_F(Renderer_Text_Layout_Test, 首行缩进只影响首行)
 	first_line_extent(plain_pixels, plain_first_min, plain_first_max);
 
 	//首行缩进 30 像素
-	engine::Text_Layout indented{};
+	SilverEngine::Text_Layout indented{};
 	indented.first_line_indent = 30.0f;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 0.0f, 0.0f, indented));
 	std::vector<uint8_t> indented_pixels(pixel_bytes());
@@ -429,7 +429,7 @@ TEST_F(Renderer_Text_Layout_Test, 行距倍数拉伸行间步进)
 {
 	if (!font_available())
 		GTEST_SKIP() << "本机无 " << FONT_PATH;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -437,7 +437,7 @@ TEST_F(Renderer_Text_Layout_Test, 行距倍数拉伸行间步进)
 	ASSERT_TRUE(renderer.ui().font_load_file(font, FONT_PATH, FONT_PIXEL_HEIGHT));
 
 	//单倍行距：第二行在 [16,32)
-	engine::Text_Layout plain{};
+	SilverEngine::Text_Layout plain{};
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 0.0f, 0.0f, plain));
 	std::vector<uint8_t> plain_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(plain_pixels.data(), static_cast<std::uint32_t>(plain_pixels.size())));
@@ -447,7 +447,7 @@ TEST_F(Renderer_Text_Layout_Test, 行距倍数拉伸行间步进)
 	EXPECT_EQ(plain_third_band, 0u) << "单倍行距下第三行区间不应有墨迹";
 
 	//双倍行距：第二行整体下移一个行高
-	engine::Text_Layout spaced{};
+	SilverEngine::Text_Layout spaced{};
 	spaced.line_spacing = 2.0f;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 0.0f, 0.0f, spaced));
 	std::vector<uint8_t> spaced_pixels(pixel_bytes());
@@ -460,14 +460,14 @@ TEST_F(Renderer_Text_Layout_Test, 行距倍数拉伸行间步进)
 	EXPECT_GT(spaced_third_band, 0u) << "双倍行距下第二行未落到第三个行高区间";
 
 	//非法值按单倍：画面与默认布局逐字节一致
-	engine::Text_Layout invalid_zero{};
+	SilverEngine::Text_Layout invalid_zero{};
 	invalid_zero.line_spacing = 0.0f;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 0.0f, 0.0f, invalid_zero));
 	std::vector<uint8_t> zero_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(zero_pixels.data(), static_cast<std::uint32_t>(zero_pixels.size())));
 	EXPECT_EQ(zero_pixels, plain_pixels) << "行距 0 未按单倍处理";
 
-	engine::Text_Layout invalid_negative{};
+	SilverEngine::Text_Layout invalid_negative{};
 	invalid_negative.line_spacing = -1.0f;
 	ASSERT_TRUE(renderer.ui().text_draw_layout(font, "I\nI", 0.0f, 0.0f, invalid_negative));
 	std::vector<uint8_t> negative_pixels(pixel_bytes());

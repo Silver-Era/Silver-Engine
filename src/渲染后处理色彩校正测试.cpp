@@ -12,14 +12,14 @@
 namespace
 {
 	//登记「纹理四边形」场景（调用方自行绑定纹理）
-	void quad_register(engine::Renderer& renderer, engine::Mesh_Handle& handle_out)
+	void quad_register(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& handle_out)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_load(handle_out, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle_out, nullptr));
 	}
 
 	//直接渲染到交换链并回读（无后处理链）
-	std::vector<uint8_t> render_direct(engine::Renderer& renderer)
+	std::vector<uint8_t> render_direct(SilverEngine::Renderer& renderer)
 	{
 		std::vector<uint8_t> pixels(pixel_bytes(), 0);
 		EXPECT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -30,7 +30,7 @@ namespace
 	经单级后处理链渲染并回读
 	frag 为片元着色器文件名；params 为三级后处理参数（阈值 / 软膝 / 强度）。
 	*/
-	std::vector<uint8_t> render_stage(engine::Renderer& renderer, const std::string& frag,
+	std::vector<uint8_t> render_stage(SilverEngine::Renderer& renderer, const std::string& frag,
 		float first, float second, float third)
 	{
 		//场景目标（与交换链同尺寸）
@@ -62,7 +62,7 @@ class Renderer_Post_Grade_Test : public ::testing::Test
 //色彩校正：饱和度归零使彩色变灰；亮度减半使像素变暗
 TEST_F(Renderer_Post_Grade_Test, 色彩校正饱和度与亮度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -72,7 +72,7 @@ TEST_F(Renderer_Post_Grade_Test, 色彩校正饱和度与亮度)
 	const uint8_t red[4] = { 255, 0, 0, 255 };
 	ASSERT_TRUE(renderer.resource().texture_load(texture, red, 1, 1));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	quad_register(renderer, quad);
 
 	//基准：直接交换链（红色）
@@ -103,7 +103,7 @@ TEST_F(Renderer_Post_Grade_Test, 色彩校正饱和度与亮度)
 //径向模糊：棋盘格画面与基准存在明显差异
 TEST_F(Renderer_Post_Grade_Test, 径向模糊产生画面差异)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -112,7 +112,7 @@ TEST_F(Renderer_Post_Grade_Test, 径向模糊产生画面差异)
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, 32, 32, 4));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	quad_register(renderer, quad);
 	std::vector<uint8_t> reference = render_direct(renderer);
 
@@ -128,7 +128,7 @@ TEST_F(Renderer_Post_Grade_Test, 径向模糊产生画面差异)
 //色温：暖色使红通道高于蓝通道，冷色相反
 TEST_F(Renderer_Post_Grade_Test, 色温冷暖偏移方向)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -138,7 +138,7 @@ TEST_F(Renderer_Post_Grade_Test, 色温冷暖偏移方向)
 	const uint8_t gray[4] = { 128, 128, 128, 255 };
 	ASSERT_TRUE(renderer.resource().texture_load(texture, gray, 1, 1));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	quad_register(renderer, quad);
 
 	//暖色（色温 +1、色调 0、强度 1）

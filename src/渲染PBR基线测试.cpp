@@ -10,7 +10,7 @@ namespace
 {
 	//PBR 测试统一窗口（沿用公共辅助）
 	//构造中性灰立方体场景：方向光正对相机，高光落在中心
-	void pbr_scene_register(engine::Renderer& renderer, engine::Mesh_Handle& mesh, uint64_t& texture)
+	void pbr_scene_register(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& mesh, uint64_t& texture)
 	{
 		//中性灰避免漫反射先饱和
 		std::vector<uint8_t> texels = solid_gray();
@@ -25,7 +25,7 @@ namespace
 	}
 
 	//画一帧并回读
-	std::vector<uint8_t> pbr_frame(engine::Renderer& renderer, engine::Mesh_Handle mesh)
+	std::vector<uint8_t> pbr_frame(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mesh)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -37,10 +37,10 @@ namespace
 //PBR 关闭时连续两帧应逐字节一致（默认真实性基线）
 TEST_F(Renderer_Scene_Test, PBR关闭默认帧稳定)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_scene_register(renderer, mesh, texture);
 	renderer.scene().pbr_enable_set(false);
@@ -55,10 +55,10 @@ TEST_F(Renderer_Scene_Test, PBR关闭默认帧稳定)
 //PBR 开启与关闭应产生可区分画面
 TEST_F(Renderer_Scene_Test, PBR开启与关闭可区分)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_scene_register(renderer, mesh, texture);
 	//关闭态
@@ -81,10 +81,10 @@ TEST_F(Renderer_Scene_Test, PBR开启与关闭可区分)
 //绝对粗糙度口径：低粗糙度的高光更集中、中心更亮
 TEST_F(Renderer_Scene_Test, PBR粗糙度改变高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_scene_register(renderer, mesh, texture);
 	renderer.scene().pbr_enable_set(true);
@@ -110,10 +110,10 @@ TEST_F(Renderer_Scene_Test, PBR粗糙度改变高光)
 //金属度改变镜面基色与漫反射占比，画面应可区分
 TEST_F(Renderer_Scene_Test, PBR金属度改变镜面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	pbr_scene_register(renderer, mesh, texture);
 	renderer.scene().pbr_enable_set(true);

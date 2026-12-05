@@ -12,7 +12,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -57,7 +57,7 @@ class Renderer_Ui_Wheel_Test : public ::testing::Test
 //滚轮按步长滚动指针所在容器，向上滚回并夹紧到零
 TEST_F(Renderer_Ui_Wheel_Test, 滚轮驱动容器滚动)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();
@@ -114,7 +114,7 @@ TEST_F(Renderer_Ui_Wheel_Test, 滚轮驱动容器滚动)
 //指针不在滚动容器内时滚轮不生效
 TEST_F(Renderer_Ui_Wheel_Test, 容器外滚轮不生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();

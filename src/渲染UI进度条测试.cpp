@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -36,7 +36,7 @@ class Renderer_Ui_Progress_Test : public ::testing::Test
 //取值 0：只有背景，不产生前景
 TEST_F(Renderer_Ui_Progress_Test, 零值只有背景)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -55,7 +55,7 @@ TEST_F(Renderer_Ui_Progress_Test, 零值只有背景)
 //取值 0.5：背景 + 半宽前景
 TEST_F(Renderer_Ui_Progress_Test, 半值前景与背景)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -72,7 +72,7 @@ TEST_F(Renderer_Ui_Progress_Test, 半值前景与背景)
 //越界取值：负值按 0、超过 1 按 1；值 1 时前景与背景同宽
 TEST_F(Renderer_Ui_Progress_Test, 越界钳制与满值)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -103,7 +103,7 @@ TEST_F(Renderer_Ui_Progress_Test, 居中标签)
 {
 	if (!std::filesystem::exists(std::filesystem::path("C:\\Windows\\Fonts\\consola.ttf")))
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -122,7 +122,7 @@ TEST_F(Renderer_Ui_Progress_Test, 居中标签)
 //像素：半值左半为强调色、右半为背景，满值右半也被覆盖
 TEST_F(Renderer_Ui_Progress_Test, 前景像素覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -152,7 +152,7 @@ TEST_F(Renderer_Ui_Progress_Test, 前景像素覆盖)
 //纵向方向：默认横向，可切换；未知句柄返回假
 TEST_F(Renderer_Ui_Progress_Test, 纵向方向存取)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -172,7 +172,7 @@ TEST_F(Renderer_Ui_Progress_Test, 纵向方向存取)
 //纵向像素：半值下方为强调色、上方为背景
 TEST_F(Renderer_Ui_Progress_Test, 纵向前景自底向上)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -198,7 +198,7 @@ TEST_F(Renderer_Ui_Progress_Test, 纵向前景自底向上)
 //主题角色：背景随主题面板色变化，Custom 角色回退节点颜色
 TEST_F(Renderer_Ui_Progress_Test, 主题角色背景)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

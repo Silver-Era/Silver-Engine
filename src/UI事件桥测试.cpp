@@ -22,7 +22,7 @@ UI 事件桥测试（L1 无 GPU）
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {

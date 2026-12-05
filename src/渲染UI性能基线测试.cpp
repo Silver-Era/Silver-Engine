@@ -15,7 +15,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -71,7 +71,7 @@ TEST_F(Renderer_Ui_Perf_Test, 文本密集整树重建基线)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -114,7 +114,7 @@ TEST_F(Renderer_Ui_Perf_Test, 文本密集稳定帧基线)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -148,7 +148,7 @@ TEST_F(Renderer_Ui_Perf_Test, 文本密集稳定帧基线)
 //九宫格绘制基线：64 个九宫格面板，合批不应回退为多记录
 TEST_F(Renderer_Ui_Perf_Test, 九宫格稳定帧基线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

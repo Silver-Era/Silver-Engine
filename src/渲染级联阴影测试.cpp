@@ -40,9 +40,9 @@ namespace
 	}
 
 	//构造「方向光沿 +Z、环境光 0」的光照组
-	engine::Light_Data positive_z_light(void)
+	SilverEngine::Light_Data positive_z_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
@@ -50,14 +50,14 @@ namespace
 	}
 
 	//应用相机与光照（雾保持默认）
-	void lights_apply(engine::Renderer& renderer, const engine::Camera_Data& camera, const engine::Light_Data& light)
+	void lights_apply(SilverEngine::Renderer& renderer, const SilverEngine::Camera_Data& camera, const SilverEngine::Light_Data& light)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 	}
 
 	//在指定相机与场景下渲染一帧并返回整帧像素
-	std::vector<uint8_t> render_once(engine::Renderer& renderer)
+	std::vector<uint8_t> render_once(SilverEngine::Renderer& renderer)
 	{
 		std::vector<uint8_t> pixels(pixel_bytes());
 		EXPECT_TRUE(renderer.frame_render(pixels.data(), static_cast<std::uint32_t>(pixels.size())));
@@ -72,21 +72,21 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 级联阴影默认单级不变)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//场景：方向光沿 +Z、环境光 0、阴影开启
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	lights_apply(renderer, camera, positive_z_light());
 	renderer.scene().shadow_enable_set(true);
 
@@ -131,21 +131,21 @@ TEST_F(Renderer_Scene_Test, 级联阴影默认单级不变)
 */
 TEST_F(Renderer_Scene_Test, 级联阴影远端覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//① 相机默认、物体 z = -5：单级覆盖 → 遮蔽
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	std::array<float, 16> receiver_transform = translate_matrix(0.0f, 0.0f, -5.0f);
 	std::array<float, 16> occluder_transform = occluder_matrix(0.0f, 0.0f, -5.5f);
 	lights_apply(renderer, camera, positive_z_light());
@@ -166,7 +166,7 @@ TEST_F(Renderer_Scene_Test, 级联阴影远端覆盖)
 	std::vector<uint8_t> moved_pixels = render_once(renderer);
 
 	//③ 相机回默认、物体 z = -20（距相机约 23，超出单级半径 12）：单级受光
-	camera = engine::Camera_Data{};
+	camera = SilverEngine::Camera_Data{};
 	camera.far_plane = 200.0f;
 	receiver_transform = translate_matrix(0.0f, 0.0f, -20.0f);
 	occluder_transform = occluder_matrix(0.0f, 0.0f, -20.5f);
@@ -208,21 +208,21 @@ TEST_F(Renderer_Scene_Test, 级联阴影远端覆盖)
 */
 TEST_F(Renderer_Scene_Test, 级联阴影切回单级恢复)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//默认相机、方向光沿 +Z、阴影开启
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	lights_apply(renderer, camera, positive_z_light());
 	renderer.scene().shadow_enable_set(true);
 
@@ -265,21 +265,21 @@ TEST_F(Renderer_Scene_Test, 级联阴影切回单级恢复)
 */
 TEST_F(Renderer_Scene_Test, 三级级联覆盖中距并切回单级恢复)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//相机注视 z = -20 处，远平面放宽以覆盖中距
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	camera.position[2] = 3.0f;
 	camera.target[2] = -20.0f;
 	camera.far_plane = 200.0f;
@@ -335,21 +335,21 @@ TEST_F(Renderer_Scene_Test, 三级级联覆盖中距并切回单级恢复)
 */
 TEST_F(Renderer_Scene_Test, 级联接缝淡化)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//默认相机（z = 3）；接收面与遮挡面位于 z = -9.5
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	camera.far_plane = 200.0f;
 	lights_apply(renderer, camera, positive_z_light());
 	renderer.scene().shadow_enable_set(true);
@@ -397,7 +397,7 @@ TEST_F(Renderer_Scene_Test, 级联接缝淡化)
 */
 TEST_F(Renderer_Scene_Test, 级联参数非法忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 
 	//初始为 1 级
@@ -440,22 +440,22 @@ TEST_F(Renderer_Scene_Test, 级联参数非法忽略)
 */
 TEST_F(Renderer_Scene_Test, 级联阴影纹素对齐)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//双级级联 + 方向光阴影（级联配置由 Light_Data 驱动；scene_apply 会按数据重置阴影，故每次应用后显式开启）
-	engine::Camera_Data camera{};
-	engine::Light_Data light = positive_z_light();
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light = positive_z_light();
 	light.shadow_cascade_count = 2;
 	lights_apply(renderer, camera, light);
 	renderer.scene().shadow_enable_set(true);

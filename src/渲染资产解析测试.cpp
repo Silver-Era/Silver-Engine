@@ -25,8 +25,8 @@ TEST(Renderer_Asset_Load_Test, OBJ完整属性与分段)
 		"usemtl 乙\n"
 		"f 1/1/1 3/3/1 4/4/1\n");
 
-	engine::Mesh_File_Data file;
-	ASSERT_TRUE(engine::obj_mesh_load(asset_utf8("完整属性.obj"), file));
+	SilverEngine::Mesh_File_Data file;
+	ASSERT_TRUE(SilverEngine::obj_mesh_load(asset_utf8("完整属性.obj"), file));
 	EXPECT_EQ(file.data.vertices.size(), 4u);
 	EXPECT_EQ(file.data.indices.size(), 6u);
 	ASSERT_EQ(file.sections.size(), 2u);
@@ -60,8 +60,8 @@ TEST(Renderer_Asset_Load_Test, OBJ缺法线自动生成)
 		"f 1 2 3\n"
 		"f 1 3 4\n");
 
-	engine::Mesh_File_Data file;
-	ASSERT_TRUE(engine::obj_mesh_load(asset_utf8("缺法线.obj"), file));
+	SilverEngine::Mesh_File_Data file;
+	ASSERT_TRUE(SilverEngine::obj_mesh_load(asset_utf8("缺法线.obj"), file));
 	EXPECT_EQ(file.data.vertices.size(), 4u);
 	EXPECT_EQ(file.data.indices.size(), 6u);
 	//每顶点法线：单位长度且朝 +Z
@@ -92,8 +92,8 @@ TEST(Renderer_Asset_Load_Test, OBJ负索引与多边形三角化)
 		"v 0 1 0\n"
 		"f -4 -3 -2 -1\n");
 
-	engine::Mesh_File_Data file;
-	ASSERT_TRUE(engine::obj_mesh_load(asset_utf8("负索引.obj"), file));
+	SilverEngine::Mesh_File_Data file;
+	ASSERT_TRUE(SilverEngine::obj_mesh_load(asset_utf8("负索引.obj"), file));
 	EXPECT_EQ(file.data.vertices.size(), 4u);
 	EXPECT_EQ(file.data.indices.size(), 6u);
 	//三角化顺序：0-1-2、0-2-3
@@ -111,24 +111,24 @@ TEST(Renderer_Asset_Load_Test, OBJ负索引与多边形三角化)
 */
 TEST(Renderer_Asset_Load_Test, OBJ非法输入被拒绝)
 {
-	engine::Mesh_File_Data file;
+	SilverEngine::Mesh_File_Data file;
 	//不存在的文件
-	EXPECT_FALSE(engine::obj_mesh_load(asset_utf8("不存在.obj"), file));
+	EXPECT_FALSE(SilverEngine::obj_mesh_load(asset_utf8("不存在.obj"), file));
 	EXPECT_TRUE(file.data.vertices.empty());
 	EXPECT_TRUE(file.data.indices.empty());
 	EXPECT_TRUE(file.sections.empty());
 
 	//索引越界（只有 3 个顶点，面里引用第 4 个）
 	write_text(asset_dir() / L"越界.obj", "v 0 0 0\nv 1 0 0\nv 1 1 0\nf 1 2 4\n");
-	EXPECT_FALSE(engine::obj_mesh_load(asset_utf8("越界.obj"), file));
+	EXPECT_FALSE(SilverEngine::obj_mesh_load(asset_utf8("越界.obj"), file));
 
 	//无三角面（只有顶点与注释）
 	write_text(asset_dir() / L"无面.obj", "# 只有顶点\nv 0 0 0\n");
-	EXPECT_FALSE(engine::obj_mesh_load(asset_utf8("无面.obj"), file));
+	EXPECT_FALSE(SilverEngine::obj_mesh_load(asset_utf8("无面.obj"), file));
 
 	//空文件
 	write_text(asset_dir() / L"空.obj", "");
-	EXPECT_FALSE(engine::obj_mesh_load(asset_utf8("空.obj"), file));
+	EXPECT_FALSE(SilverEngine::obj_mesh_load(asset_utf8("空.obj"), file));
 }
 
 /*
@@ -148,11 +148,11 @@ TEST(Renderer_Asset_Load_Test, OBJ端到端绘制)
 		"f 1/1/1 2/2/1 3/3/1\n"
 		"f 1/1/1 3/3/1 4/4/1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = ASSET_WIDTH;
 	config.height = ASSET_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -162,7 +162,7 @@ TEST(Renderer_Asset_Load_Test, OBJ端到端绘制)
 	ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 
 	//加载 OBJ 并绘制
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_obj(mesh, asset_utf8("四边形.obj")));
 	ASSERT_NE(mesh, 0u);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -198,8 +198,8 @@ TEST(Renderer_Asset_Load_Test, MTL完整字段解析)
 		"newmtl 蓝\n"
 		"illum 2\n");
 
-	std::vector<engine::Mtl_Material> 材质;
-	ASSERT_TRUE(engine::mtl_materials_load(asset_utf8("完整字段.mtl"), 材质));
+	std::vector<SilverEngine::Mtl_Material> 材质;
+	ASSERT_TRUE(SilverEngine::mtl_materials_load(asset_utf8("完整字段.mtl"), 材质));
 	ASSERT_EQ(材质.size(), 2u);
 	//第一项逐字段核对
 	EXPECT_EQ(材质[0].name, "红");
@@ -236,8 +236,8 @@ TEST(Renderer_Asset_Load_Test, MTL缺省值与Tr换算)
 		"Kd 2 -1 0.4\n"
 		"Ns 5000\n");
 
-	std::vector<engine::Mtl_Material> 材质;
-	ASSERT_TRUE(engine::mtl_materials_load(asset_utf8("缺省值.mtl"), 材质));
+	std::vector<SilverEngine::Mtl_Material> 材质;
+	ASSERT_TRUE(SilverEngine::mtl_materials_load(asset_utf8("缺省值.mtl"), 材质));
 	ASSERT_EQ(材质.size(), 1u);
 	EXPECT_FLOAT_EQ(材质[0].opacity, 0.75f);
 	EXPECT_FLOAT_EQ(材质[0].diffuse[0], 1.0f);
@@ -252,15 +252,15 @@ MTL 非法输入拒绝（第四百二十三轮）
 */
 TEST(Renderer_Asset_Load_Test, MTL非法输入被拒绝)
 {
-	std::vector<engine::Mtl_Material> 材质;
-	EXPECT_FALSE(engine::mtl_materials_load(asset_utf8("不存在.mtl"), 材质));
+	std::vector<SilverEngine::Mtl_Material> 材质;
+	EXPECT_FALSE(SilverEngine::mtl_materials_load(asset_utf8("不存在.mtl"), 材质));
 	EXPECT_TRUE(材质.empty());
 
 	write_text(asset_dir() / L"空.mtl", "");
-	EXPECT_FALSE(engine::mtl_materials_load(asset_utf8("空.mtl"), 材质));
+	EXPECT_FALSE(SilverEngine::mtl_materials_load(asset_utf8("空.mtl"), 材质));
 
 	write_text(asset_dir() / L"无材质.mtl", "# 只有注释\nKd 1 1 1\n");
-	EXPECT_FALSE(engine::mtl_materials_load(asset_utf8("无材质.mtl"), 材质));
+	EXPECT_FALSE(SilverEngine::mtl_materials_load(asset_utf8("无材质.mtl"), 材质));
 	EXPECT_TRUE(材质.empty());
 }
 
@@ -281,14 +281,14 @@ TEST(Renderer_Asset_Load_Test, MTL端到端创建材质)
 		"Kd 0.2 0.4 0.9\n"
 		"d 0.6\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	std::vector<engine::Material_Handle> 材质;
+	std::vector<SilverEngine::Material_Handle> 材质;
 	ASSERT_TRUE(renderer.resource().material_load_mtl(材质, asset_utf8("贴图材质.mtl")));
 	ASSERT_EQ(材质.size(), 2u);
 	EXPECT_NE(材质[0], 0u);
@@ -296,7 +296,7 @@ TEST(Renderer_Asset_Load_Test, MTL端到端创建材质)
 	std::cout << "[资产加载] MTL 端到端：材质 " << 材质.size() << " 个" << std::endl;
 
 	//卸载（含贴图）后再次查询材质数量应递减
-	for (engine::Material_Handle 句柄 : 材质)
+	for (SilverEngine::Material_Handle 句柄 : 材质)
 		renderer.resource().material_unload(句柄);
 }
 
@@ -313,8 +313,8 @@ TEST(Renderer_Asset_Load_Test, 场景清单纯解析)
 		"place 方盒 方盒材质 0 0 0 1 1 1\n"
 		"place 方盒 0 2 0 1 1 1\n");
 
-	engine::Scene_Manifest 清单;
-	ASSERT_TRUE(engine::scene_manifest_parse(asset_utf8("清单.txt"), 清单));
+	SilverEngine::Scene_Manifest 清单;
+	ASSERT_TRUE(SilverEngine::scene_manifest_parse(asset_utf8("清单.txt"), 清单));
 	ASSERT_EQ(清单.meshes.size(), 1u);
 	ASSERT_EQ(清单.materials.size(), 1u);
 	ASSERT_EQ(清单.places.size(), 2u);
@@ -339,19 +339,19 @@ TEST(Renderer_Asset_Load_Test, 场景清单纯解析)
 */
 TEST(Renderer_Asset_Load_Test, 场景清单非法被拒绝)
 {
-	engine::Scene_Manifest 清单;
+	SilverEngine::Scene_Manifest 清单;
 	//未知指令
 	write_text(asset_dir() / L"未知指令.txt", "mesh 甲 box.obj\nobject 乙\nplace 甲 0 0 0 1 1 1\n");
-	EXPECT_FALSE(engine::scene_manifest_parse(asset_utf8("未知指令.txt"), 清单));
+	EXPECT_FALSE(SilverEngine::scene_manifest_parse(asset_utf8("未知指令.txt"), 清单));
 	//引用未知网格
 	write_text(asset_dir() / L"未知网格.txt", "mesh 甲 box.obj\nplace 乙 0 0 0 1 1 1\n");
-	EXPECT_FALSE(engine::scene_manifest_parse(asset_utf8("未知网格.txt"), 清单));
+	EXPECT_FALSE(SilverEngine::scene_manifest_parse(asset_utf8("未知网格.txt"), 清单));
 	//网格 ID 重复
 	write_text(asset_dir() / L"重复ID.txt", "mesh 甲 box.obj\nmesh 甲 box2.obj\nplace 甲 0 0 0 1 1 1\n");
-	EXPECT_FALSE(engine::scene_manifest_parse(asset_utf8("重复ID.txt"), 清单));
+	EXPECT_FALSE(SilverEngine::scene_manifest_parse(asset_utf8("重复ID.txt"), 清单));
 	//无 place
 	write_text(asset_dir() / L"无摆放.txt", "mesh 甲 box.obj\n");
-	EXPECT_FALSE(engine::scene_manifest_parse(asset_utf8("无摆放.txt"), 清单));
+	EXPECT_FALSE(SilverEngine::scene_manifest_parse(asset_utf8("无摆放.txt"), 清单));
 	EXPECT_TRUE(清单.meshes.empty());
 	EXPECT_TRUE(清单.places.empty());
 }

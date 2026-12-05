@@ -10,8 +10,8 @@ TEST_F(Renderer_GPU_Driven_Test, 视锥平面与球判可见)
 {
 	//单位裁剪矩阵：视锥退化为 [−1, 1] 立方体
 	std::array<float, 16> identity = identity_matrix();
-	engine::Frustum_Planes planes;
-	ASSERT_TRUE(engine::frustum_planes_extract(planes, identity.data()));
+	SilverEngine::Frustum_Planes planes;
+	ASSERT_TRUE(SilverEngine::frustum_planes_extract(planes, identity.data()));
 	//六个平面均已归一化
 	for (uint32_t plane = 0; plane < 6; ++plane)
 	{
@@ -21,25 +21,25 @@ TEST_F(Renderer_GPU_Driven_Test, 视锥平面与球判可见)
 	}
 	//原点小球可见
 	const float center_origin[3] = { 0.0f, 0.0f, 0.0f };
-	EXPECT_TRUE(engine::frustum_sphere_visible(planes, center_origin, 0.1f));
+	EXPECT_TRUE(SilverEngine::frustum_sphere_visible(planes, center_origin, 0.1f));
 	//盒内边缘小球可见（1.05 − 1 = 0.05 ≤ 半径）
 	const float center_edge[3] = { 1.05f, 0.0f, 0.0f };
-	EXPECT_TRUE(engine::frustum_sphere_visible(planes, center_edge, 0.1f));
+	EXPECT_TRUE(SilverEngine::frustum_sphere_visible(planes, center_edge, 0.1f));
 	//盒外小球不可见
 	const float center_out[3] = { 1.5f, 0.0f, 0.0f };
-	EXPECT_FALSE(engine::frustum_sphere_visible(planes, center_out, 0.1f));
+	EXPECT_FALSE(SilverEngine::frustum_sphere_visible(planes, center_out, 0.1f));
 	//跨边界的大球仍可见（半径覆盖到盒内）
-	EXPECT_TRUE(engine::frustum_sphere_visible(planes, center_out, 0.6f));
+	EXPECT_TRUE(SilverEngine::frustum_sphere_visible(planes, center_out, 0.6f));
 	//盒判定：完全在立方体内的盒可见、完全在外不可见
 	const float inside_min[3] = { -0.5f, -0.5f, -0.5f };
 	const float inside_max[3] = { 0.5f, 0.5f, 0.5f };
-	EXPECT_TRUE(engine::frustum_aabb_visible(planes, inside_min, inside_max));
+	EXPECT_TRUE(SilverEngine::frustum_aabb_visible(planes, inside_min, inside_max));
 	const float outside_min[3] = { 2.0f, 2.0f, 2.0f };
 	const float outside_max[3] = { 3.0f, 3.0f, 3.0f };
-	EXPECT_FALSE(engine::frustum_aabb_visible(planes, outside_min, outside_max));
+	EXPECT_FALSE(SilverEngine::frustum_aabb_visible(planes, outside_min, outside_max));
 	//非法矩阵
 	const float broken[16] = { 0.0f };
-	EXPECT_FALSE(engine::frustum_planes_extract(planes, broken));
+	EXPECT_FALSE(SilverEngine::frustum_planes_extract(planes, broken));
 }
 
 /*
@@ -49,7 +49,7 @@ GPU 剔除与 CPU 参考一致且 CPU 更保守（第二百四十八轮核心验
 */
 TEST_F(Renderer_GPU_Driven_Test, GPU剔除与CPU一致且CPU更保守)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().compute_supported())
 		GTEST_SKIP() << "本机图形队列族不支持计算路径";
@@ -91,19 +91,19 @@ TEST_F(Renderer_GPU_Driven_Test, GPU剔除与CPU一致且CPU更保守)
 		//CPU 参考：当前相机矩阵 → 六平面
 		float view_proj[16] = {};
 		ASSERT_TRUE(renderer.scene().camera_view_proj(view_proj));
-		engine::Frustum_Planes planes;
-		ASSERT_TRUE(engine::frustum_planes_extract(planes, view_proj));
+		SilverEngine::Frustum_Planes planes;
+		ASSERT_TRUE(SilverEngine::frustum_planes_extract(planes, view_proj));
 		uint32_t visible_count = 0;
 		for (uint32_t index = 0; index < INSTANCE_COUNT; ++index)
 		{
-			engine::World_Bounds bounds;
-			ASSERT_TRUE(engine::world_bounds_build(bounds, local_min, local_max, transforms[index].data()));
-			const bool cpu_sphere = engine::frustum_sphere_visible(planes, bounds.center, bounds.radius);
+			SilverEngine::World_Bounds bounds;
+			ASSERT_TRUE(SilverEngine::world_bounds_build(bounds, local_min, local_max, transforms[index].data()));
+			const bool cpu_sphere = SilverEngine::frustum_sphere_visible(planes, bounds.center, bounds.radius);
 			const bool gpu = mask[index] != 0u;
 			//GPU 与 CPU 球判定逐项一致
 			EXPECT_EQ(gpu, cpu_sphere) << "视图 " << view << " 实例 " << index;
 			//CPU 的 AABB 判定更紧：它为可见时必须 GPU 也可见（C ⊆ G）
-			if (engine::frustum_aabb_visible(planes, bounds.aabb_min, bounds.aabb_max) && !gpu)
+			if (SilverEngine::frustum_aabb_visible(planes, bounds.aabb_min, bounds.aabb_max) && !gpu)
 				ADD_FAILURE() << "视图 " << view << " 实例 " << index << " 被 GPU 多剔";
 			if (gpu)
 				++visible_count;
@@ -164,7 +164,7 @@ GPU 压缩与 CPU 剔除一致（第二百四十九轮）
 */
 TEST_F(Renderer_GPU_Driven_Test, GPU压缩与CPU剔除一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().compute_supported())
 		GTEST_SKIP() << "本机图形队列族不支持计算路径";
@@ -240,15 +240,15 @@ GPU 剔除开关的画面与统计等价（第二百四十九轮核心验收）
 */
 TEST_F(Renderer_GPU_Driven_Test, GPU剔除开关画面等价)
 {
-	engine::Renderer_Config off_config = hidden_config();
+	SilverEngine::Renderer_Config off_config = hidden_config();
 	off_config.instance_capacity = 1024;
-	engine::Renderer off;
+	SilverEngine::Renderer off;
 	ASSERT_TRUE(off.init(off_config));
 	if (!off.compute().readback_supported() || !off.compute().compute_supported())
 		GTEST_SKIP() << "本机不支持像素回读或计算路径";
-	engine::Renderer_Config on_config = off_config;
+	SilverEngine::Renderer_Config on_config = off_config;
 	on_config.gpu_cull_enable = true;
-	engine::Renderer on;
+	SilverEngine::Renderer on;
 	ASSERT_TRUE(on.init(on_config));
 	EXPECT_TRUE(on.compute().gpu_cull_enable_get());
 	//同一批实例（横向铺开，一部分在视锥外）
@@ -261,8 +261,8 @@ TEST_F(Renderer_GPU_Driven_Test, GPU剔除开关画面等价)
 		matrix[12] = offset_x(generator);
 		transforms[index] = matrix;
 	}
-	engine::Mesh_Handle off_mesh = 0;
-	engine::Mesh_Handle on_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle on_mesh = 0;
 	ASSERT_TRUE(off.resource().mesh_load(off_mesh, quad_data()));
 	ASSERT_TRUE(on.resource().mesh_load(on_mesh, quad_data()));
 	ASSERT_TRUE(off.resource().mesh_draw_instanced(off_mesh, transforms[0].data(), static_cast<uint32_t>(transforms.size())));
@@ -278,8 +278,8 @@ TEST_F(Renderer_GPU_Driven_Test, GPU剔除开关画面等价)
 			++diff;
 	EXPECT_EQ(diff, 0u) << "开/关 GPU 剔除的像素不一致";
 	//统计一致（剔除数 / 可见实例数 / 实际绘制实例数）
-	const engine::Frame_Stats off_stats = off.frame_stats_get();
-	const engine::Frame_Stats on_stats = on.frame_stats_get();
+	const SilverEngine::Frame_Stats off_stats = off.frame_stats_get();
+	const SilverEngine::Frame_Stats on_stats = on.frame_stats_get();
 	EXPECT_EQ(off_stats.last_culled_instances, on_stats.last_culled_instances);
 	EXPECT_EQ(off_stats.last_instances, on_stats.last_instances);
 	EXPECT_EQ(off_stats.drawn_instances, on_stats.drawn_instances);
@@ -296,20 +296,20 @@ TEST_F(Renderer_GPU_Driven_Test, 距离与背面剔除边界)
 	const float forward[3] = { 0.0f, 0.0f, -1.0f };
 	//恰好等于阈值仍可见（严格大于才剔除）
 	const float at_edge[3] = { 5.0f, 0.0f, 0.0f };
-	EXPECT_FALSE(engine::distance_cull(at_edge, camera, 5.0f));
+	EXPECT_FALSE(SilverEngine::distance_cull(at_edge, camera, 5.0f));
 	//略超阈值被剔除
 	const float beyond[3] = { 5.001f, 0.0f, 0.0f };
-	EXPECT_TRUE(engine::distance_cull(beyond, camera, 5.0f));
+	EXPECT_TRUE(SilverEngine::distance_cull(beyond, camera, 5.0f));
 	//阈值 ≤ 0 不限距离
-	EXPECT_FALSE(engine::distance_cull(beyond, camera, 0.0f));
-	EXPECT_FALSE(engine::distance_cull(beyond, camera, -1.0f));
+	EXPECT_FALSE(SilverEngine::distance_cull(beyond, camera, 0.0f));
+	EXPECT_FALSE(SilverEngine::distance_cull(beyond, camera, -1.0f));
 	//相机前方可见、正交可见、后方被剔除
 	const float front[3] = { 0.0f, 0.0f, -3.0f };
 	const float side[3] = { 3.0f, 0.0f, 0.0f };
 	const float behind[3] = { 0.0f, 0.0f, 3.0f };
-	EXPECT_FALSE(engine::backface_cull(front, camera, forward));
-	EXPECT_FALSE(engine::backface_cull(side, camera, forward));
-	EXPECT_TRUE(engine::backface_cull(behind, camera, forward));
+	EXPECT_FALSE(SilverEngine::backface_cull(front, camera, forward));
+	EXPECT_FALSE(SilverEngine::backface_cull(side, camera, forward));
+	EXPECT_TRUE(SilverEngine::backface_cull(behind, camera, forward));
 }
 
 /*
@@ -318,7 +318,7 @@ GPU 距离 / 背面剔除与 CPU 一致（第二百五十轮）
 */
 TEST_F(Renderer_GPU_Driven_Test, GPU距离剔除与CPU一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().compute_supported())
 		GTEST_SKIP() << "本机图形队列族不支持计算路径";
@@ -354,8 +354,8 @@ TEST_F(Renderer_GPU_Driven_Test, GPU距离剔除与CPU一致)
 	{
 		//实例中心 = 平移列
 		const float center[3] = { transforms[index][12], transforms[index][13], transforms[index][14] };
-		const bool culled = engine::distance_cull(center, camera, MAX_DISTANCE)
-			|| engine::backface_cull(center, camera, forward)
+		const bool culled = SilverEngine::distance_cull(center, camera, MAX_DISTANCE)
+			|| SilverEngine::backface_cull(center, camera, forward)
 			|| cpu_cull_clip(view_proj, transforms[index].data(), local_min, local_max);
 		if (!culled)
 			++expected;
@@ -369,13 +369,13 @@ TEST_F(Renderer_GPU_Driven_Test, GPU距离剔除与CPU一致)
 */
 TEST_F(Renderer_GPU_Driven_Test, 剔除三态统计单调)
 {
-	engine::Renderer_Config base = hidden_config();
+	SilverEngine::Renderer_Config base = hidden_config();
 	base.instance_capacity = 1024;
-	engine::Renderer off;
+	SilverEngine::Renderer off;
 	ASSERT_TRUE(off.init(base));
-	engine::Renderer_Config gpu_config = base;
+	SilverEngine::Renderer_Config gpu_config = base;
 	gpu_config.gpu_cull_enable = true;
-	engine::Renderer gpu;
+	SilverEngine::Renderer gpu;
 	ASSERT_TRUE(gpu.init(gpu_config));
 	if (!gpu.compute().compute_supported())
 		GTEST_SKIP() << "本机图形队列族不支持计算路径";
@@ -389,16 +389,16 @@ TEST_F(Renderer_GPU_Driven_Test, 剔除三态统计单调)
 		matrix[12] = offset_x(generator);
 		transforms[index] = matrix;
 	}
-	engine::Mesh_Handle off_mesh = 0;
-	engine::Mesh_Handle gpu_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle gpu_mesh = 0;
 	ASSERT_TRUE(off.resource().mesh_load(off_mesh, quad_data()));
 	ASSERT_TRUE(gpu.resource().mesh_load(gpu_mesh, quad_data()));
 	ASSERT_TRUE(off.resource().mesh_draw_instanced(off_mesh, transforms[0].data(), COUNT));
 	ASSERT_TRUE(gpu.resource().mesh_draw_instanced(gpu_mesh, transforms[0].data(), COUNT));
 	ASSERT_TRUE(off.frame_render());
 	ASSERT_TRUE(gpu.frame_render());
-	const engine::Frame_Stats off_stats = off.frame_stats_get();
-	const engine::Frame_Stats gpu_stats = gpu.frame_stats_get();
+	const SilverEngine::Frame_Stats off_stats = off.frame_stats_get();
+	const SilverEngine::Frame_Stats gpu_stats = gpu.frame_stats_get();
 	//关与 GPU 视锥的剔除 / 可见数一致
 	EXPECT_EQ(off_stats.last_culled_instances, gpu_stats.last_culled_instances);
 	EXPECT_EQ(off_stats.last_instances, gpu_stats.last_instances);
@@ -429,15 +429,15 @@ TEST_F(Renderer_GPU_Driven_Test, 剔除三态统计单调)
 */
 TEST_F(Renderer_GPU_Driven_Test, 间接绘制开关画面等价)
 {
-	engine::Renderer_Config off_config = hidden_config();
+	SilverEngine::Renderer_Config off_config = hidden_config();
 	off_config.instance_capacity = 512;
-	engine::Renderer off;
+	SilverEngine::Renderer off;
 	ASSERT_TRUE(off.init(off_config));
 	if (!off.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
-	engine::Renderer_Config on_config = off_config;
+	SilverEngine::Renderer_Config on_config = off_config;
 	on_config.gpu_indirect_enable = true;
-	engine::Renderer on;
+	SilverEngine::Renderer on;
 	ASSERT_TRUE(on.init(on_config));
 	constexpr uint32_t CHUNKS = 8;
 	constexpr uint32_t PER_CHUNK = 32;
@@ -450,8 +450,8 @@ TEST_F(Renderer_GPU_Driven_Test, 间接绘制开关画面等价)
 		matrix[12] = -6.0f + 12.0f * ratio;
 		transforms[index] = matrix;
 	}
-	engine::Mesh_Handle off_mesh = 0;
-	engine::Mesh_Handle on_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle on_mesh = 0;
 	ASSERT_TRUE(off.resource().mesh_load(off_mesh, quad_data()));
 	ASSERT_TRUE(on.resource().mesh_load(on_mesh, quad_data()));
 	for (uint32_t chunk = 0; chunk < CHUNKS; ++chunk)
@@ -470,8 +470,8 @@ TEST_F(Renderer_GPU_Driven_Test, 间接绘制开关画面等价)
 		if (off_pixels[offset] != on_pixels[offset])
 			++diff;
 	EXPECT_EQ(diff, 0u) << "开/关间接绘制的像素不一致";
-	const engine::Frame_Stats off_stats = off.frame_stats_get();
-	const engine::Frame_Stats on_stats = on.frame_stats_get();
+	const SilverEngine::Frame_Stats off_stats = off.frame_stats_get();
+	const SilverEngine::Frame_Stats on_stats = on.frame_stats_get();
 	//关时恒 0；开时确有间接命令，且命令数不多于实际绘制项数（合批只会减少）
 	EXPECT_EQ(off_stats.indirect_draws, 0u);
 	EXPECT_GT(on_stats.indirect_draws, 0u);

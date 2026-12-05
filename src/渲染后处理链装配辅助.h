@@ -21,13 +21,13 @@ namespace
 		uint64_t scene_target = 0;
 		uint64_t scene_pipeline = 0;
 		uint64_t tone_pipeline = 0;
-		engine::Bloom_Preset preset;
+		SilverEngine::Bloom_Preset preset;
 	};
 
 	//按描述建立一套显式泛光链（场景目标与场景管线恒为 16F；调用方负责最后释放）
 	//samples = 场景目标采样数；tone_operator 决定末级色调映射片元（0 ACES / 1 胶片 / 2 指数 / 3 扩展 Reinhard / 4 AgX）
-	bool explicit_bloom_chain_build(engine::Renderer& renderer, Explicit_Bloom_Chain& chain,
-		const engine::Bloom_Preset_Desc& desc, uint32_t samples = 1, uint32_t tone_operator = 0)
+	bool explicit_bloom_chain_build(SilverEngine::Renderer& renderer, Explicit_Bloom_Chain& chain,
+		const SilverEngine::Bloom_Preset_Desc& desc, uint32_t samples = 1, uint32_t tone_operator = 0)
 	{
 		const uint32_t width = renderer.device().extent_width();
 		const uint32_t height = renderer.device().extent_height();
@@ -37,7 +37,7 @@ namespace
 			hdr_format, depth_format, samples))
 			return false;
 		if (!renderer.resource().pipeline_load_ex(chain.scene_pipeline, "场景.vert.spv", "场景.frag.spv",
-			engine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, samples, hdr_format))
+			SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, true, depth_format, samples, hdr_format))
 			return false;
 		//末级色调映射片元（与默认路径的算子选择口径一致）
 		const char* tone_fragments[5] = { "色调映射.frag.spv", "胶片色调映射.frag.spv", "指数色调映射.frag.spv",
@@ -60,7 +60,7 @@ namespace
 	}
 
 	//释放显式泛光链（先摘链、再释放资源）
-	void explicit_bloom_chain_destroy(engine::Renderer& renderer, Explicit_Bloom_Chain& chain)
+	void explicit_bloom_chain_destroy(SilverEngine::Renderer& renderer, Explicit_Bloom_Chain& chain)
 	{
 		renderer.device().post_chain_set(nullptr, 0);
 		renderer.device().render_target_present_chain_set(nullptr, 0);
@@ -106,8 +106,8 @@ namespace
 			texels[index + 0] = 255;
 			texels[index + 3] = 255;
 		}
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		if (!renderer.init(config))
 		{
@@ -120,7 +120,7 @@ namespace
 		const float direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(direction, color, 1.0f, 0.0f);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data()))
 		{
 			ADD_FAILURE() << "四边形加载失败";
@@ -149,7 +149,7 @@ namespace
 		*/
 		uint64_t middle_pipeline = 0;
 		if (!renderer.resource().pipeline_load_ex(middle_pipeline, "后处理.vert.spv", middle_fragment,
-			engine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format))
+			SilverEngine::Blend_Mode::Opaque, false, false, true, false, true, false, 0, 0, hdr_format))
 		{
 			ADD_FAILURE() << "中间级管线登记失败：" << middle_fragment;
 			return result;
@@ -181,19 +181,19 @@ namespace
 			ADD_FAILURE() << "纹理加载失败";
 			return result;
 		}
-		engine::Material_Data base;
+		SilverEngine::Material_Data base;
 		base.texture = texture;
 		//场景管线变体：材质引用它后仍可携带逐材质色调编号
 		base.pipeline = scene_pipeline;
 		base.pbr_override = true;
 		base.pbr_roughness = 0.4f;
 		base.pbr_metallic = 0.0f;
-		engine::Material_Data agx_data = base;
+		SilverEngine::Material_Data agx_data = base;
 		agx_data.tone_operator = 4;
-		engine::Material_Data aces_data = base;
+		SilverEngine::Material_Data aces_data = base;
 		aces_data.tone_operator = 0;
-		engine::Material_Handle agx_handle = 0;
-		engine::Material_Handle aces_handle = 0;
+		SilverEngine::Material_Handle agx_handle = 0;
+		SilverEngine::Material_Handle aces_handle = 0;
 		if (!renderer.resource().material_load(agx_handle, agx_data)
 			|| !renderer.resource().material_load(aces_handle, aces_data))
 		{

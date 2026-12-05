@@ -13,7 +13,7 @@
 */
 TEST_F(Renderer_Scene_Test, 色阶量化改变分面明暗)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -21,17 +21,17 @@ TEST_F(Renderer_Scene_Test, 色阶量化改变分面明暗)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.4f)));
 	//场景：方向光斜射（各面 N·L 不同）、环境光 0
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[0] = 0.6f;
 	light.direction[1] = -0.6f;
 	light.direction[2] = -0.6f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//关闭量化
@@ -70,7 +70,7 @@ TEST_F(Renderer_Scene_Test, 色阶量化改变分面明暗)
 */
 TEST_F(Renderer_Scene_Test, 边缘光抬升表面亮度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -78,14 +78,14 @@ TEST_F(Renderer_Scene_Test, 边缘光抬升表面亮度)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.7071f, 0.7071f)));
 	//场景：环境光 0、方向光关闭（无边缘光时应为全黑）
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//关闭边缘光
@@ -121,7 +121,7 @@ TEST_F(Renderer_Scene_Test, 边缘光抬升表面亮度)
 */
 TEST_F(Renderer_Scene_Test, 风格化参数钳制与数据路径)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认 (0, 0)
 	EXPECT_EQ(renderer.scene().toon_steps(), 0u);
@@ -135,7 +135,7 @@ TEST_F(Renderer_Scene_Test, 风格化参数钳制与数据路径)
 	EXPECT_FLOAT_EQ(renderer.scene().toon_rim(), 0.0f);
 
 	//数据化路径（扁平 Scene_Data）
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.toon_steps = 4;
 	scene.toon_rim = 0.5f;
 	renderer.scene().scene_apply(scene);
@@ -143,11 +143,11 @@ TEST_F(Renderer_Scene_Test, 风格化参数钳制与数据路径)
 	EXPECT_FLOAT_EQ(renderer.scene().toon_rim(), 0.5f);
 
 	//三组数据路径（Light_Data）
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.toon_steps = 2;
 	light.toon_rim = 0.25f;
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	EXPECT_EQ(renderer.scene().toon_steps(), 2u);
 	EXPECT_FLOAT_EQ(renderer.scene().toon_rim(), 0.25f);
@@ -161,7 +161,7 @@ TEST_F(Renderer_Scene_Test, 风格化参数钳制与数据路径)
 */
 TEST_F(Renderer_Scene_Test, 暗部色调化只压暗未受光面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -169,13 +169,13 @@ TEST_F(Renderer_Scene_Test, 暗部色调化只压暗未受光面)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.7071f, 0.7071f)));
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 
 	//① 受光面（默认方向光朝 -Z，N·L ≈ 0.707）：色调不应改变画面
-	engine::Light_Data lit_light{};
+	SilverEngine::Light_Data lit_light{};
 	lit_light.intensity = 1.0f;
 	lit_light.ambient = 0.2f;
 	renderer.scene().scene_apply(camera, lit_light, fog);
@@ -203,7 +203,7 @@ TEST_F(Renderer_Scene_Test, 暗部色调化只压暗未受光面)
 	EXPECT_LE(lit_delta, 2) << "受光面被暗部色调影响（应完全不受影响）";
 
 	//② 暗部（方向光改为从面背后照来，N·L = 0）：色调应整体压暗
-	engine::Light_Data dark_light{};
+	SilverEngine::Light_Data dark_light{};
 	dark_light.direction[0] = 0.0f;
 	dark_light.direction[1] = 0.7071f;
 	dark_light.direction[2] = 0.7071f;
@@ -242,7 +242,7 @@ TEST_F(Renderer_Scene_Test, 暗部色调化只压暗未受光面)
 */
 TEST_F(Renderer_Scene_Test, 暗部色调参数钳制与数据路径)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 
 	//默认白（关闭）
@@ -259,7 +259,7 @@ TEST_F(Renderer_Scene_Test, 暗部色调参数钳制与数据路径)
 	EXPECT_FLOAT_EQ(tint[2], 1.0f);
 
 	//扁平 Scene_Data 路径
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.toon_shadow_tint[0] = 0.1f;
 	scene.toon_shadow_tint[1] = 0.2f;
 	scene.toon_shadow_tint[2] = 0.3f;
@@ -270,12 +270,12 @@ TEST_F(Renderer_Scene_Test, 暗部色调参数钳制与数据路径)
 	EXPECT_FLOAT_EQ(tint[2], 0.3f);
 
 	//三组数据路径（Light_Data）
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.toon_shadow_tint[0] = 0.6f;
 	light.toon_shadow_tint[1] = 0.5f;
 	light.toon_shadow_tint[2] = 0.4f;
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().toon_shadow_tint(tint);
 	EXPECT_FLOAT_EQ(tint[0], 0.6f);
@@ -290,7 +290,7 @@ TEST_F(Renderer_Scene_Test, 暗部色调参数钳制与数据路径)
 */
 TEST_F(Renderer_Scene_Test, 卡通高光阈值化抹除弱高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -299,14 +299,14 @@ TEST_F(Renderer_Scene_Test, 卡通高光阈值化抹除弱高光)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(mesh, 0.6f, 32, 16));
 	//场景：默认方向光 + 中等环境光；高光强度 3、光泽度 8（高光面较大）
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 1.0f;
 	light.ambient = 0.1f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().specular_set(3.0f, 8.0f);
 
@@ -352,7 +352,7 @@ TEST_F(Renderer_Scene_Test, 卡通高光阈值化抹除弱高光)
 */
 TEST_F(Renderer_Scene_Test, 卡通高光参数归一与数据路径)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认关闭
 	EXPECT_FLOAT_EQ(renderer.scene().toon_specular(), 0.0f);
@@ -366,16 +366,16 @@ TEST_F(Renderer_Scene_Test, 卡通高光参数归一与数据路径)
 	EXPECT_FLOAT_EQ(renderer.scene().toon_specular(), 0.0f);
 
 	//扁平 Scene_Data 路径
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.toon_specular = 0.4f;
 	renderer.scene().scene_apply(scene);
 	EXPECT_FLOAT_EQ(renderer.scene().toon_specular(), 0.4f);
 
 	//三组数据路径（Light_Data）
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.toon_specular = 0.7f;
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	EXPECT_FLOAT_EQ(renderer.scene().toon_specular(), 0.7f);
 }

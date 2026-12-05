@@ -10,7 +10,7 @@
 #include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -74,7 +74,7 @@ class Renderer_Ui_Slider_Test : public ::testing::Test
 //步进量化：点击 60% 落在 0.5 档，拖到 90% 落在 1.0 档
 TEST_F(Renderer_Ui_Slider_Test, 步进量化与回调)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();
@@ -116,7 +116,7 @@ TEST_F(Renderer_Ui_Slider_Test, 步进量化与回调)
 //纵向滑动条：自下而上取值，点击下部得小值、上部得大值
 TEST_F(Renderer_Ui_Slider_Test, 纵向自下而上取值)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();

@@ -15,7 +15,7 @@ namespace
 	//渲染一帧：单级体积光链 ＋ 中央四边形（返回回读像素；params = 强度 / 衰减 / 采样缩放 / 光源 uv y）
 	std::vector<uint8_t> render_shaft(const std::array<float, 4>& params)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -26,7 +26,7 @@ namespace
 		renderer.device().post_stage_vec4_set(0, params[0], params[1], params[2], params[3]);
 		renderer.device().post_stage_color_set(0, SHAFT_COLOR[0], SHAFT_COLOR[1], SHAFT_COLOR[2]);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(plane, nullptr));
 		renderer.resource().mesh_unload(plane);
@@ -75,14 +75,14 @@ namespace
 //强度 0 时体积光阶段原样输出：与直通画面逐通道差不超过 2
 TEST_F(Renderer_Post_Chain_Test, 体积光关闭原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 	std::vector<uint8_t> reference = render_shaft({ 0.0f, 0.0f, 0.0f, 0.0f });
 	//直通链对照（同一场景与目标）
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -90,7 +90,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光关闭原样输出)
 	ASSERT_NE(pass, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 	renderer.device().render_target_present_set(scene_target);
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(plane, nullptr));
 	renderer.resource().mesh_unload(plane);
@@ -111,7 +111,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光关闭原样输出)
 */
 TEST_F(Renderer_Post_Chain_Test, 体积光天空漏光)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -137,7 +137,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光天空漏光)
 */
 TEST_F(Renderer_Post_Chain_Test, 体积雾与体积光组合)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -145,7 +145,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积雾与体积光组合)
 	//两级链渲染（fog / shaft 为各自强度；任何一者为 0 都保持该级恒等）
 	auto render_pair = [&](float fog, float shaft, uint32_t* stages_out) -> std::vector<uint8_t>
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t target0 = 0;
 		uint64_t target1 = 0;
@@ -163,7 +163,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积雾与体积光组合)
 		renderer.device().post_stage_color_set(1, SHAFT_COLOR[0], SHAFT_COLOR[1], SHAFT_COLOR[2]);
 		uint64_t targets[2] = { target0, target1 };
 		EXPECT_TRUE(renderer.device().render_target_present_chain_set(targets, 2));
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(plane, nullptr));
 		renderer.resource().mesh_unload(plane);
@@ -181,7 +181,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积雾与体积光组合)
 	std::vector<uint8_t> off = render_pair(0.0f, 0.0f, nullptr);
 	std::vector<uint8_t> on = render_pair(0.2f, 0.6f, &stages);
 	//关闭态：与直通链（同为两级但首级直通）作对照的差值由「两级编码取整」上界约束
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t target0 = 0;
 	uint64_t target1 = 0;
@@ -196,7 +196,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积雾与体积光组合)
 	renderer.device().post_stage_vec4_set(1, 0.0f, 0.9f, 1.0f, 0.9f);
 	uint64_t targets[2] = { target0, target1 };
 	ASSERT_TRUE(renderer.device().render_target_present_chain_set(targets, 2));
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(plane, nullptr));
 	renderer.resource().mesh_unload(plane);
@@ -228,7 +228,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积雾与体积光组合)
 */
 TEST_F(Renderer_Post_Chain_Test, 体积光采样开销)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().gpu_timestamp_supported())
 		GTEST_SKIP() << "本机不支持 GPU 时间戳";
@@ -239,11 +239,11 @@ TEST_F(Renderer_Post_Chain_Test, 体积光采样开销)
 	{
 		record_out = 0.0;
 		gpu_out = 0.0;
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = width;
 		config.height = height;
 		config.hidden = true;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		uint64_t scene_target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -253,7 +253,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光采样开销)
 		renderer.device().post_stage_vec4_set(0, 0.6f, 0.9f, sample_scale, 0.9f);
 		renderer.device().post_stage_color_set(0, SHAFT_COLOR[0], SHAFT_COLOR[1], SHAFT_COLOR[2]);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 		//八帧：前两帧预热，取第 3..8 帧均值
 		double record_sum = 0.0;
@@ -265,7 +265,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光采样开销)
 			ASSERT_TRUE(renderer.frame_render());
 			if (frame >= 2)
 			{
-				const engine::Frame_Stats stats = renderer.frame_stats_get();
+				const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 				record_sum += stats.host_record_ms;
 				gpu_sum += stats.gpu_frame_ms;
 				++samples;
@@ -303,7 +303,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光采样开销)
 */
 TEST_F(Renderer_Post_Chain_Test, 体积光光源位置可配)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -311,7 +311,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光光源位置可配)
 	//光源 x 进 / 像素出（其余参数固定：强度 0.6、衰减 0.9、24 步、光源 y 0.9）
 	auto render_light_x = [&](float light_x) -> std::vector<uint8_t>
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -321,7 +321,7 @@ TEST_F(Renderer_Post_Chain_Test, 体积光光源位置可配)
 		renderer.device().post_stage_vec4_set(0, 0.6f, 0.9f, 0.5f, 0.9f);
 		renderer.device().post_stage_color4_set(0, SHAFT_COLOR[0], SHAFT_COLOR[1], SHAFT_COLOR[2], light_x);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(plane, nullptr));
 		renderer.resource().mesh_unload(plane);
@@ -347,7 +347,7 @@ namespace
 	*/
 	std::vector<uint8_t> render_shaft_shadow(bool on, float strength)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -361,12 +361,12 @@ namespace
 		renderer.device().render_target_present_set(scene_target);
 
 		//场景：相机在 +Z 3 处看向原点；方向光从左上前方斜射；开启阴影
-		engine::Camera_Data camera{};
+		SilverEngine::Camera_Data camera{};
 		camera.position[2] = 3.0f;
 		camera.target[1] = 0.0f;
 		camera.fov = 1.2f;
 		camera.far_plane = 40.0f;
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[0] = 0.45f;
 		light.direction[1] = -0.85f;
 		light.direction[2] = -0.28f;
@@ -374,14 +374,14 @@ namespace
 		light.ambient = 0.05f;
 		light.shadow_enabled = 0;
 		light.shadow_strength = strength;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 		renderer.scene().shadow_range_set(3.0f, 1.0f, 12.0f);
 		renderer.scene().shadow_cascade_set(1, 3.0f, 8.0f);
 
 		//地面四边形（受光面）
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(plane, quad_data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(plane, nullptr));
 		//上方挡板（平移 ＋ 非等比缩放的列主序矩阵）
@@ -410,7 +410,7 @@ namespace
 */
 TEST_F(Renderer_Post_Chain_Test, 体积光接阴影图)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";

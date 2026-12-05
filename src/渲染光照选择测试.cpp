@@ -11,15 +11,15 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(64, 36);
 	}
 
 	//构造默认相机（位于 +Z 方向看向原点，作为重要性评分的距离基准）
-	engine::Camera_Data default_camera(void)
+	SilverEngine::Camera_Data default_camera(void)
 	{
-		engine::Camera_Data camera{};
+		SilverEngine::Camera_Data camera{};
 		camera.position[0] = 0.0f;
 		camera.position[1] = 0.0f;
 		camera.position[2] = 3.0f;
@@ -33,18 +33,18 @@ namespace
 	}
 
 	//构造关闭雾
-	engine::Fog_Data empty_fog(void)
+	SilverEngine::Fog_Data empty_fog(void)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		fog.density = 0.0f;
 		return fog;
 	}
 
 	//逐盏状态与声明参数逐字段比较（位置 / 强度 / 是否聚光）
-	void expect_state(const engine::Renderer& renderer, uint32_t slot, const float position[3],
+	void expect_state(const SilverEngine::Renderer& renderer, uint32_t slot, const float position[3],
 		float intensity, bool is_spot)
 	{
-		engine::Point_Light_State state{};
+		SilverEngine::Point_Light_State state{};
 		ASSERT_TRUE(renderer.scene().point_light_state_get(slot, state));
 		for (int axis = 0; axis < 3; ++axis)
 			EXPECT_FLOAT_EQ(state.position[axis], position[axis]);
@@ -56,9 +56,9 @@ namespace
 //声明顺序口径与光照诊断（默认路径与引入前逐条一致）
 TEST(Renderer_Light_Select_Test, 声明顺序口径与诊断)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	//显式预算 8（默认已随前向上限扩为 16），仍用「8 盏点光 ＋ 4 盏聚光」验证预算淘汰
 	light.light_budget = 8;
 	//8 盏点光 ＋ 4 盏聚光（候选 12 条 > 预算 8）
@@ -81,7 +81,7 @@ TEST(Renderer_Light_Select_Test, 声明顺序口径与诊断)
 	//默认：声明顺序（0）＋ 预算 0 → 前 8 个候选（全部点光）生效，聚光被淘汰
 	renderer.scene().scene_apply(default_camera(), light, empty_fog());
 	EXPECT_EQ(renderer.scene().point_light_count(), 8u);
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.lights_active, 8u);
 	EXPECT_EQ(stats.lights_dropped, 4u);
 	EXPECT_EQ(stats.light_select_mode, 0u);
@@ -103,9 +103,9 @@ TEST(Renderer_Light_Select_Test, 声明顺序口径与诊断)
 //重要性选择：近距离强光优先入选，且同分同序（同输入重复应用结果一致）
 TEST(Renderer_Light_Select_Test, 重要性选择与稳定性)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.light_select_mode = 1;
 	//显式预算 8（与旧 8 槽口径一致，验证重要性选择集合）
 	light.light_budget = 8;
@@ -134,7 +134,7 @@ TEST(Renderer_Light_Select_Test, 重要性选择与稳定性)
 	renderer.scene().scene_apply(default_camera(), light, empty_fog());
 	//命中：4 盏近强聚光 ＋ 4 盏点光（其余 8 条淘汰）
 	EXPECT_EQ(renderer.scene().point_light_count(), 8u);
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.lights_active, 8u);
 	EXPECT_EQ(stats.lights_dropped, 8u);
 	EXPECT_EQ(stats.light_select_mode, 1u);
@@ -145,13 +145,13 @@ TEST(Renderer_Light_Select_Test, 重要性选择与稳定性)
 		expect_state(renderer, slot, light.spot_position[slot - 4], 1.0f, true);
 
 	//同输入重复应用：选中集合与顺序逐字段一致（不随帧抖动）
-	engine::Point_Light_State first[8]{};
+	SilverEngine::Point_Light_State first[8]{};
 	for (uint32_t slot = 0; slot < 8; ++slot)
 		ASSERT_TRUE(renderer.scene().point_light_state_get(slot, first[slot]));
 	renderer.scene().scene_apply(default_camera(), light, empty_fog());
 	for (uint32_t slot = 0; slot < 8; ++slot)
 	{
-		engine::Point_Light_State again{};
+		SilverEngine::Point_Light_State again{};
 		ASSERT_TRUE(renderer.scene().point_light_state_get(slot, again));
 		for (int axis = 0; axis < 3; ++axis)
 			EXPECT_FLOAT_EQ(again.position[axis], first[slot].position[axis]);
@@ -164,9 +164,9 @@ TEST(Renderer_Light_Select_Test, 重要性选择与稳定性)
 //预算截断：声明顺序模式下的预算取较小值；重要性模式预算同样生效
 TEST(Renderer_Light_Select_Test, 预算截断与门面入口)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.light_budget = 4;
 	light.point_count = 5;
 	for (uint32_t index = 0; index < 5; ++index)
@@ -179,7 +179,7 @@ TEST(Renderer_Light_Select_Test, 预算截断与门面入口)
 	//声明顺序模式：预算 4 → 前 4 盏生效、淘汰 1 盏
 	renderer.scene().scene_apply(default_camera(), light, empty_fog());
 	EXPECT_EQ(renderer.scene().point_light_count(), 4u);
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.lights_active, 4u);
 	EXPECT_EQ(stats.lights_dropped, 1u);
 	EXPECT_EQ(stats.light_truncated, 1u);

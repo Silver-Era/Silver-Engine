@@ -51,11 +51,11 @@ TEST_F(Renderer_Post_Chain_Test, 恒等查找表不改变画面)
 	//参考帧：直接走交换链路径
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 		renderer.resource().mesh_unload(handle);
@@ -63,7 +63,7 @@ TEST_F(Renderer_Post_Chain_Test, 恒等查找表不改变画面)
 	//对照帧：单级「恒等查找」链（边长 17）
 	std::vector<uint8_t> chained(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -80,7 +80,7 @@ TEST_F(Renderer_Post_Chain_Test, 恒等查找表不改变画面)
 		//场景目标与同帧呈现
 		uint64_t scene_target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		renderer.device().render_target_present_set(scene_target);
 		ASSERT_TRUE(renderer.frame_render(chained.data(), static_cast<uint32_t>(chained.size())));
@@ -102,7 +102,7 @@ TEST_F(Renderer_Post_Chain_Test, 恒等查找表不改变画面)
 */
 TEST_F(Renderer_Post_Chain_Test, 反色查找表反转颜色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -119,7 +119,7 @@ TEST_F(Renderer_Post_Chain_Test, 反色查找表反转颜色)
 	//场景目标与同帧呈现
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -152,7 +152,7 @@ TEST_F(Renderer_Post_Chain_Test, 反色查找表反转颜色)
 */
 TEST_F(Renderer_Post_Chain_Test, 反色查找表半量混合)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -166,7 +166,7 @@ TEST_F(Renderer_Post_Chain_Test, 反色查找表半量混合)
 	renderer.device().post_stage_param_set(0, 0.5f, 0.0f, 1.0f);
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -187,12 +187,12 @@ TEST_F(Renderer_Post_Chain_Test, 反色查找表半量混合)
 TEST_F(Renderer_Post_Chain_Test, 恒等查找表参数校验)
 {
 	//未初始化
-	engine::Renderer uninitialized;
+	SilverEngine::Renderer uninitialized;
 	uint64_t handle = 9999;
 	EXPECT_FALSE(uninitialized.resource().texture_load_lut_identity(handle, 17));
 	EXPECT_EQ(handle, 0u);
 	//已初始化：非法边长
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	handle = 9999;
 	EXPECT_FALSE(renderer.resource().texture_load_lut_identity(handle, 0));
@@ -215,7 +215,7 @@ TEST_F(Renderer_Post_Chain_Test, 恒等查找表参数校验)
 //查找表绑定可观测：未绑定时为 0；无效句柄被忽略且保持原绑定
 TEST_F(Renderer_Post_Chain_Test, 查找表绑定可观测)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//未绑定
 	EXPECT_EQ(renderer.device().post_lut_get(), 0u);
@@ -231,7 +231,7 @@ TEST_F(Renderer_Post_Chain_Test, 查找表绑定可观测)
 	renderer.device().post_lut_bind(0);
 	EXPECT_EQ(renderer.device().post_lut_get(), 0u);
 	//未初始化查询为 0
-	engine::Renderer uninitialized;
+	SilverEngine::Renderer uninitialized;
 	EXPECT_EQ(uninitialized.device().post_lut_get(), 0u);
 	renderer.resource().texture_unload(lut);
 }
@@ -243,7 +243,7 @@ TEST_F(Renderer_Post_Chain_Test, 查找表绑定可观测)
 */
 TEST_F(Renderer_Post_Chain_Test, 查找表运行时切换)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -259,7 +259,7 @@ TEST_F(Renderer_Post_Chain_Test, 查找表运行时切换)
 	renderer.device().post_stage_param_set(0, 1.0f, 0.0f, 1.0f);
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 
@@ -307,7 +307,7 @@ TEST_F(Renderer_Post_Chain_Test, 查找表运行时切换)
 */
 TEST_F(Renderer_Post_Chain_Test, 清除查找表绑定)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -320,7 +320,7 @@ TEST_F(Renderer_Post_Chain_Test, 清除查找表绑定)
 	renderer.device().post_stage_param_set(0, 1.0f, 0.0f, 1.0f);
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 

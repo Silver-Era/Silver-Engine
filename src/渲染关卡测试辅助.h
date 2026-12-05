@@ -138,7 +138,7 @@ namespace
 	}
 
 	//逐位比较两个关卡的全字段（失败时输出首个差异字段）
-	void expect_level_equal(const engine::Level_Data& left, const engine::Level_Data& right)
+	void expect_level_equal(const SilverEngine::Level_Data& left, const SilverEngine::Level_Data& right)
 	{
 		EXPECT_EQ(left.name, right.name);
 		EXPECT_EQ(left.version, right.version) << "格式版本不一致";
@@ -233,8 +233,8 @@ namespace
 		ASSERT_EQ(left.materials.size(), right.materials.size());
 		for (std::size_t index = 0; index < left.materials.size(); ++index)
 		{
-			const engine::Level_Material& 左 = left.materials[index];
-			const engine::Level_Material& 右 = right.materials[index];
+			const SilverEngine::Level_Material& 左 = left.materials[index];
+			const SilverEngine::Level_Material& 右 = right.materials[index];
 			EXPECT_EQ(左.实例名, 右.实例名);
 			EXPECT_EQ(左.模板, 右.模板);
 			EXPECT_EQ(左.use_tint, 右.use_tint);
@@ -256,9 +256,9 @@ namespace
 	}
 
 	//构造一份「全字段非默认」的关卡
-	engine::Level_Data rich_level(void)
+	SilverEngine::Level_Data rich_level(void)
 	{
-		engine::Level_Data level;
+		SilverEngine::Level_Data level;
 		level.name = "测试关卡 一号";
 
 		//相机

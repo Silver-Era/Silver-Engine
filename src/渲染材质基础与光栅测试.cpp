@@ -9,9 +9,9 @@
 
 TEST_F(Renderer_Material_Test, 未初始化登记材质失败)
 {
-	engine::Renderer renderer;
-	engine::Material_Handle handle = 9;
-	engine::Material_Data data{};
+	SilverEngine::Renderer renderer;
+	SilverEngine::Material_Handle handle = 9;
+	SilverEngine::Material_Data data{};
 	EXPECT_FALSE(renderer.resource().material_load(handle, data));
 	//句柄须被复位为 0（无效）
 	EXPECT_EQ(handle, 0u);
@@ -20,23 +20,23 @@ TEST_F(Renderer_Material_Test, 未初始化登记材质失败)
 //登记与卸载材质：句柄有效、卸载幂等、槽可复用
 TEST_F(Renderer_Material_Test, 登记卸载材质幂等)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//主色纹理
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_color(255, 0, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 4, 4));
 	//登记不透明材质（沿用默认场景管线）
-	engine::Material_Data data{};
+	SilverEngine::Material_Data data{};
 	data.texture = texture;
-	engine::Material_Handle first = 0;
+	SilverEngine::Material_Handle first = 0;
 	ASSERT_TRUE(renderer.resource().material_load(first, data));
 	EXPECT_GE(first, 1u);
 	//重复卸载幂等
 	renderer.resource().material_unload(first);
 	renderer.resource().material_unload(first);
 	//槽可复用：再次登记成功
-	engine::Material_Handle second = 0;
+	SilverEngine::Material_Handle second = 0;
 	ASSERT_TRUE(renderer.resource().material_load(second, data));
 	EXPECT_GE(second, 1u);
 	renderer.resource().material_unload(second);
@@ -46,19 +46,19 @@ TEST_F(Renderer_Material_Test, 登记卸载材质幂等)
 //非不透明混合档材质自动登记具名管线并可正常绘制
 TEST_F(Renderer_Material_Test, 混合档材质登记并绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//纯绿纹理与四边形
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_color(0, 255, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 4, 4));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//登记 Alpha 混合档材质（门面按默认场景着色器对登记具名管线）
-	engine::Material_Data data{};
+	SilverEngine::Material_Data data{};
 	data.texture = texture;
-	data.blend = engine::Blend_Mode::Alpha;
-	engine::Material_Handle material = 0;
+	data.blend = SilverEngine::Blend_Mode::Alpha;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, data));
 	ASSERT_GE(material, 1u);
 	//绑定材质并绘制一帧
@@ -74,11 +74,11 @@ TEST_F(Renderer_Material_Test, 混合档材质登记并绘制)
 //无效材质句柄回落默认：绑定后仍可正常绘制一帧
 TEST_F(Renderer_Material_Test, 无效材质句柄回落默认)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//从未登记过的句柄
 	renderer.resource().material_bind_set(9999u);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
 	ASSERT_TRUE(renderer.frame_render());
@@ -92,13 +92,13 @@ TEST_F(Renderer_Material_Test, 无效材质句柄回落默认)
 */
 TEST_F(Renderer_Material_Test, 同一网格不同材质像素可区分)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//同一网格
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//两材质：红 / 蓝纹理，其余一致
 	uint64_t red_texture = 0;
@@ -107,13 +107,13 @@ TEST_F(Renderer_Material_Test, 同一网格不同材质像素可区分)
 	uint64_t blue_texture = 0;
 	std::vector<uint8_t> blue_texels = solid_color(0, 0, 255);
 	ASSERT_TRUE(renderer.resource().texture_load(blue_texture, blue_texels.data(), 4, 4));
-	engine::Material_Data red_data{};
+	SilverEngine::Material_Data red_data{};
 	red_data.texture = red_texture;
-	engine::Material_Handle red_material = 0;
+	SilverEngine::Material_Handle red_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(red_material, red_data));
-	engine::Material_Data blue_data{};
+	SilverEngine::Material_Data blue_data{};
 	blue_data.texture = blue_texture;
-	engine::Material_Handle blue_material = 0;
+	SilverEngine::Material_Handle blue_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(blue_material, blue_data));
 
 	//第一帧：绑红材质并铺满全屏绘制
@@ -156,20 +156,20 @@ TEST_F(Renderer_Material_Test, 同一网格不同材质像素可区分)
 */
 TEST_F(Renderer_Material_Test, 同混合档材质共享管线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//纯绿纹理与四边形
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_color(0, 255, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 4, 4));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//两条同一（Alpha）混合档的材质
-	engine::Material_Data data{};
+	SilverEngine::Material_Data data{};
 	data.texture = texture;
-	data.blend = engine::Blend_Mode::Alpha;
-	engine::Material_Handle first = 0;
-	engine::Material_Handle second = 0;
+	data.blend = SilverEngine::Blend_Mode::Alpha;
+	SilverEngine::Material_Handle first = 0;
+	SilverEngine::Material_Handle second = 0;
 	ASSERT_TRUE(renderer.resource().material_load(first, data));
 	ASSERT_TRUE(renderer.resource().material_load(second, data));
 	EXPECT_NE(first, second);
@@ -192,7 +192,7 @@ TEST_F(Renderer_Material_Test, 同混合档材质共享管线)
 */
 TEST_F(Renderer_Material_Test, 逐物体PBR覆盖字段)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认不覆盖
 	EXPECT_FALSE(renderer.resource().material_pbr_active());
@@ -200,11 +200,11 @@ TEST_F(Renderer_Material_Test, 逐物体PBR覆盖字段)
 	EXPECT_FLOAT_EQ(renderer.resource().material_pbr_metallic(), 0.0f);
 
 	//合法覆盖材质
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.pbr_override = true;
 	data.pbr_roughness = 2.5f;
 	data.pbr_metallic = 0.25f;
-	engine::Material_Handle handle = 0;
+	SilverEngine::Material_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(handle, data));
 	renderer.resource().material_bind_set(handle);
 	EXPECT_TRUE(renderer.resource().material_pbr_active());
@@ -215,18 +215,18 @@ TEST_F(Renderer_Material_Test, 逐物体PBR覆盖字段)
 	EXPECT_FALSE(renderer.resource().material_pbr_active());
 
 	//非法参数按不覆盖登记
-	engine::Material_Data invalid_rough;
+	SilverEngine::Material_Data invalid_rough;
 	invalid_rough.pbr_override = true;
 	invalid_rough.pbr_roughness = 9.0f;
-	engine::Material_Handle invalid_handle = 0;
+	SilverEngine::Material_Handle invalid_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(invalid_handle, invalid_rough));
 	renderer.resource().material_bind_set(invalid_handle);
 	EXPECT_FALSE(renderer.resource().material_pbr_active());
 	//非数同样视为非法
-	engine::Material_Data nan_metallic;
+	SilverEngine::Material_Data nan_metallic;
 	nan_metallic.pbr_override = true;
 	nan_metallic.pbr_metallic = std::nanf("");
-	engine::Material_Handle nan_handle = 0;
+	SilverEngine::Material_Handle nan_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(nan_handle, nan_metallic));
 	renderer.resource().material_bind_set(nan_handle);
 	EXPECT_FALSE(renderer.resource().material_pbr_active());
@@ -243,7 +243,7 @@ TEST_F(Renderer_Material_Test, 逐物体PBR覆盖字段)
 */
 TEST_F(Renderer_Material_Test, 逐物体色调覆盖字段)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认不启用、取值为白
 	EXPECT_FALSE(renderer.resource().material_tint_active());
@@ -253,13 +253,13 @@ TEST_F(Renderer_Material_Test, 逐物体色调覆盖字段)
 		EXPECT_FLOAT_EQ(white[index], 1.0f);
 
 	//合法色调材质
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.tint_override = true;
 	data.tint[0] = 1.0f;
 	data.tint[1] = 0.5f;
 	data.tint[2] = 0.25f;
 	data.tint[3] = 1.0f;
-	engine::Material_Handle handle = 0;
+	SilverEngine::Material_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(handle, data));
 	renderer.resource().material_bind_set(handle);
 	EXPECT_TRUE(renderer.resource().material_tint_active());
@@ -272,10 +272,10 @@ TEST_F(Renderer_Material_Test, 逐物体色调覆盖字段)
 	EXPECT_FALSE(renderer.resource().material_tint_active());
 
 	//非法分量按不覆盖登记
-	engine::Material_Data invalid;
+	SilverEngine::Material_Data invalid;
 	invalid.tint_override = true;
 	invalid.tint[0] = 1.5f;
-	engine::Material_Handle invalid_handle = 0;
+	SilverEngine::Material_Handle invalid_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(invalid_handle, invalid));
 	renderer.resource().material_bind_set(invalid_handle);
 	EXPECT_FALSE(renderer.resource().material_tint_active());
@@ -291,15 +291,15 @@ TEST_F(Renderer_Material_Test, 逐物体色调覆盖字段)
 */
 TEST_F(Renderer_Material_Test, 逐物体自发光字段)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认 0
 	EXPECT_FLOAT_EQ(renderer.resource().material_emissive(), 0.0f);
 
 	//合法自发光材质
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.emissive = 2.5f;
-	engine::Material_Handle handle = 0;
+	SilverEngine::Material_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(handle, data));
 	renderer.resource().material_bind_set(handle);
 	EXPECT_FLOAT_EQ(renderer.resource().material_emissive(), 2.5f);
@@ -308,9 +308,9 @@ TEST_F(Renderer_Material_Test, 逐物体自发光字段)
 	EXPECT_FLOAT_EQ(renderer.resource().material_emissive(), 0.0f);
 
 	//越界按 0 登记
-	engine::Material_Data invalid;
+	SilverEngine::Material_Data invalid;
 	invalid.emissive = 9.0f;
-	engine::Material_Handle invalid_handle = 0;
+	SilverEngine::Material_Handle invalid_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(invalid_handle, invalid));
 	renderer.resource().material_bind_set(invalid_handle);
 	EXPECT_FLOAT_EQ(renderer.resource().material_emissive(), 0.0f);
@@ -326,7 +326,7 @@ TEST_F(Renderer_Material_Test, 逐物体自发光字段)
 */
 TEST_F(Renderer_Material_Test, 双面渲染使背面可见)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -334,19 +334,19 @@ TEST_F(Renderer_Material_Test, 双面渲染使背面可见)
 	std::vector<uint8_t> texels = solid_color(255, 255, 255);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 4, 4));
 	//背面网格（索引反转为顺时针，正面变背面）
-	engine::Mesh_Data data = quad_data();
+	SilverEngine::Mesh_Data data = quad_data();
 	data.indices = { 0, 2, 1, 0, 3, 2 };
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, data));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//默认材质（背面剔除）
-	engine::Material_Data single{};
+	SilverEngine::Material_Data single{};
 	single.texture = texture;
-	engine::Material_Handle single_handle = 0;
+	SilverEngine::Material_Handle single_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(single_handle, single));
 	renderer.resource().material_bind_set(single_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -354,10 +354,10 @@ TEST_F(Renderer_Material_Test, 双面渲染使背面可见)
 	ASSERT_TRUE(renderer.frame_render(single_pixels.data(), static_cast<uint32_t>(single_pixels.size())));
 
 	//双面材质（关闭背面剔除）
-	engine::Material_Data double_sided{};
+	SilverEngine::Material_Data double_sided{};
 	double_sided.texture = texture;
 	double_sided.double_sided = true;
-	engine::Material_Handle double_handle = 0;
+	SilverEngine::Material_Handle double_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(double_handle, double_sided));
 	renderer.resource().material_bind_set(double_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -389,7 +389,7 @@ TEST_F(Renderer_Material_Test, 双面渲染使背面可见)
 */
 TEST_F(Renderer_Material_Test, 关闭深度写入使后绘制者覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -401,30 +401,30 @@ TEST_F(Renderer_Material_Test, 关闭深度写入使后绘制者覆盖)
 	std::vector<uint8_t> white_texels = solid_color(255, 255, 255);
 	ASSERT_TRUE(renderer.resource().texture_load(albedo, white_texels.data(), 4, 4));
 	//近 / 远四边形（仅改顶点 z）
-	engine::Mesh_Data near_data = quad_data();
-	for (engine::Vertex& vertex : near_data.vertices)
+	SilverEngine::Mesh_Data near_data = quad_data();
+	for (SilverEngine::Vertex& vertex : near_data.vertices)
 		vertex.position[2] = 0.2f;
-	engine::Mesh_Data far_data = quad_data();
-	for (engine::Vertex& vertex : far_data.vertices)
+	SilverEngine::Mesh_Data far_data = quad_data();
+	for (SilverEngine::Vertex& vertex : far_data.vertices)
 		vertex.position[2] = -0.5f;
-	engine::Mesh_Handle near_mesh = 0;
-	engine::Mesh_Handle far_mesh = 0;
+	SilverEngine::Mesh_Handle near_mesh = 0;
+	SilverEngine::Mesh_Handle far_mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(near_mesh, near_data));
 	ASSERT_TRUE(renderer.resource().mesh_load(far_mesh, far_data));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//基线：仅绘制近红面，确认其本身可见（排除朝向 / 深度范围问题）
-	engine::Material_Data baseline{};
+	SilverEngine::Material_Data baseline{};
 	baseline.texture = albedo;
 	baseline.tint_override = true;
 	baseline.tint[0] = 1.0f;
 	baseline.tint[1] = 0.0f;
 	baseline.tint[2] = 0.0f;
 	baseline.tint[3] = 1.0f;
-	engine::Material_Handle baseline_handle = 0;
+	SilverEngine::Material_Handle baseline_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(baseline_handle, baseline));
 	renderer.resource().material_bind_set(baseline_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(near_mesh, nullptr));
@@ -439,7 +439,7 @@ TEST_F(Renderer_Material_Test, 关闭深度写入使后绘制者覆盖)
 	//渲染「近红 + 远灰」并返回中心像素（由 near_depth_write 决定近材质是否写深度）
 	auto render_two_layers = [&](bool near_depth_write)
 	{
-		engine::Material_Data front_material{};
+		SilverEngine::Material_Data front_material{};
 		front_material.texture = albedo;
 		front_material.tint_override = true;
 		front_material.tint[0] = 1.0f;
@@ -447,19 +447,19 @@ TEST_F(Renderer_Material_Test, 关闭深度写入使后绘制者覆盖)
 		front_material.tint[2] = 0.0f;
 		front_material.tint[3] = 1.0f;
 		front_material.depth_write = near_depth_write;
-		engine::Material_Handle front_handle = 0;
+		SilverEngine::Material_Handle front_handle = 0;
 		EXPECT_TRUE(renderer.resource().material_load(front_handle, front_material));
 		renderer.resource().material_bind_set(front_handle);
 		EXPECT_TRUE(renderer.resource().mesh_draw(near_mesh, nullptr));
 
-		engine::Material_Data back_material{};
+		SilverEngine::Material_Data back_material{};
 		back_material.texture = albedo;
 		back_material.tint_override = true;
 		back_material.tint[0] = 0.3f;
 		back_material.tint[1] = 0.3f;
 		back_material.tint[2] = 0.3f;
 		back_material.tint[3] = 1.0f;
-		engine::Material_Handle back_handle = 0;
+		SilverEngine::Material_Handle back_handle = 0;
 		EXPECT_TRUE(renderer.resource().material_load(back_handle, back_material));
 		renderer.resource().material_bind_set(back_handle);
 		EXPECT_TRUE(renderer.resource().mesh_draw(far_mesh, nullptr));
@@ -495,7 +495,7 @@ TEST_F(Renderer_Material_Test, 关闭深度写入使后绘制者覆盖)
 */
 TEST_F(Renderer_Material_Test, 材质贴图旋转改变采样)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -515,13 +515,13 @@ TEST_F(Renderer_Material_Test, 材质贴图旋转改变采样)
 		}
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 4, 4));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 
 	//基准材质（不旋转）
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = texture;
-	engine::Material_Handle plain_material = 0;
+	SilverEngine::Material_Handle plain_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain_material, plain));
 	renderer.resource().material_bind_set(plain_material);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -529,9 +529,9 @@ TEST_F(Renderer_Material_Test, 材质贴图旋转改变采样)
 	ASSERT_TRUE(renderer.frame_render(base.data(), static_cast<uint32_t>(base.size())));
 
 	//旋转 90° 的同款材质
-	engine::Material_Data rotated = plain;
+	SilverEngine::Material_Data rotated = plain;
 	rotated.uv_rotation = 1.5708f;
-	engine::Material_Handle rotated_material = 0;
+	SilverEngine::Material_Handle rotated_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(rotated_material, rotated));
 	renderer.resource().material_bind_set(rotated_material);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -570,7 +570,7 @@ TEST_F(Renderer_Material_Test, 材质贴图旋转改变采样)
 */
 TEST_F(Renderer_Material_Test, 材质Alpha裁剪丢弃低不透明度区域)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -589,13 +589,13 @@ TEST_F(Renderer_Material_Test, 材质Alpha裁剪丢弃低不透明度区域)
 		}
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 4, 4));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 
 	//基准材质（不裁剪）
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = texture;
-	engine::Material_Handle plain_material = 0;
+	SilverEngine::Material_Handle plain_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain_material, plain));
 	renderer.resource().material_bind_set(plain_material);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -603,9 +603,9 @@ TEST_F(Renderer_Material_Test, 材质Alpha裁剪丢弃低不透明度区域)
 	ASSERT_TRUE(renderer.frame_render(base.data(), static_cast<uint32_t>(base.size())));
 
 	//阈值 0.5 的材质
-	engine::Material_Data cutoff = plain;
+	SilverEngine::Material_Data cutoff = plain;
 	cutoff.alpha_cutoff = 0.5f;
-	engine::Material_Handle cutoff_material = 0;
+	SilverEngine::Material_Handle cutoff_material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(cutoff_material, cutoff));
 	renderer.resource().material_bind_set(cutoff_material);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -657,7 +657,7 @@ TEST_F(Renderer_Material_Test, 材质Alpha裁剪丢弃低不透明度区域)
 */
 TEST_F(Renderer_Material_Test, 实例化绘制保留法线贴图参数)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -678,33 +678,33 @@ TEST_F(Renderer_Material_Test, 实例化绘制保留法线贴图参数)
 	ASSERT_TRUE(renderer.resource().texture_load(normal_texels, normals.data(), 4, 4));
 
 	//带正面法线的四边形
-	engine::Mesh_Data quad = quad_data();
-	for (engine::Vertex& vertex : quad.vertices)
+	SilverEngine::Mesh_Data quad = quad_data();
+	for (SilverEngine::Vertex& vertex : quad.vertices)
 	{
 		vertex.normal[0] = 0.0f;
 		vertex.normal[1] = 0.0f;
 		vertex.normal[2] = 1.0f;
 	}
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad));
 
 	//斜射方向光 + 少量环境光，使法线扰动产生可见明暗差异
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[0] = 0.6f;
 	light.direction[1] = -0.6f;
 	light.direction[2] = -0.6f;
 	light.intensity = 1.0f;
 	light.ambient = 0.2f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//带法线贴图的材质
-	engine::Material_Data data{};
+	SilverEngine::Material_Data data{};
 	data.texture = albedo;
 	data.normal_texture = normal_texels;
 	data.normal_strength = 1.0f;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, data));
 	renderer.resource().material_bind_set(material);
 

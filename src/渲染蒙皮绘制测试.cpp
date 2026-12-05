@@ -17,7 +17,7 @@ protected:
 	//本机是否具备像素回读能力
 	static bool readback_ok(void)
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		if (!probe.init(hidden_config()))
 			return false;
 		return probe.compute().readback_supported();
@@ -25,9 +25,9 @@ protected:
 };
 
 //单个蒙皮三角形（关节全 0、权重满值）
-static engine::Skinned_Mesh_Data skinned_triangle(void)
+static SilverEngine::Skinned_Mesh_Data skinned_triangle(void)
 {
-	engine::Skinned_Mesh_Data data;
+	SilverEngine::Skinned_Mesh_Data data;
 	data.vertices = {
 		{ { -0.5f, -0.4f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
 		{ { -0.1f, -0.4f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f }, { 0, 0, 0, 0 }, { 65535, 0, 0, 0 } },
@@ -38,9 +38,9 @@ static engine::Skinned_Mesh_Data skinned_triangle(void)
 }
 
 //单个静态三角形（与蒙皮三角形同位置，便于逐像素对照）
-static engine::Mesh_Data plain_triangle(void)
+static SilverEngine::Mesh_Data plain_triangle(void)
 {
-	engine::Mesh_Data data;
+	SilverEngine::Mesh_Data data;
 	data.vertices = {
 		{ { -0.5f, -0.4f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
 		{ { -0.1f, -0.4f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
@@ -74,10 +74,10 @@ static void identity_16(float out[16])
 //蒙皮绘制入口：合法网格成功，静态网格与空句柄拒绝
 TEST_F(Renderer_Animation_SkinDraw_Test, 蒙皮绘制入口与非法输入拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle skinned = 0;
-	engine::Mesh_Handle plain = 0;
+	SilverEngine::Mesh_Handle skinned = 0;
+	SilverEngine::Mesh_Handle plain = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_skinned(skinned, skinned_triangle()));
 	ASSERT_TRUE(renderer.resource().mesh_load(plain, plain_triangle()));
 	//合法蒙皮网格登记成功
@@ -96,10 +96,10 @@ TEST_F(Renderer_Animation_SkinDraw_Test, 静态网格不受调色板影响)
 	if (!readback_ok())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle plain = 0;
+	SilverEngine::Mesh_Handle plain = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(plain, plain_triangle()));
 	uint32_t offset = UINT32_MAX;
 	ASSERT_TRUE(renderer.resource().animation_palette_allocate(1, offset));
@@ -131,10 +131,10 @@ TEST_F(Renderer_Animation_SkinDraw_Test, 调色板旋转移动蒙皮顶点)
 	if (!readback_ok())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle skinned = 0;
+	SilverEngine::Mesh_Handle skinned = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_skinned(skinned, skinned_triangle()));
 	uint32_t offset = UINT32_MAX;
 	ASSERT_TRUE(renderer.resource().animation_palette_allocate(1, offset));
@@ -170,10 +170,10 @@ TEST_F(Renderer_Animation_SkinDraw_Test, 蒙皮绘制按调色板偏移选段)
 	if (!readback_ok())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle skinned = 0;
+	SilverEngine::Mesh_Handle skinned = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_skinned(skinned, skinned_triangle()));
 	//两段各 2 条：左 0 / 右 2
 	uint32_t left = UINT32_MAX;

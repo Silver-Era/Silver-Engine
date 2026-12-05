@@ -42,7 +42,7 @@ namespace
 	}
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(INIT_WIDTH, INIT_HEIGHT);
 	}
@@ -94,7 +94,7 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}
@@ -108,14 +108,14 @@ class Renderer_Swapchain_Rebuild_Test : public ::testing::Test
 //未初始化设置尺寸失败
 TEST_F(Renderer_Swapchain_Rebuild_Test, 未初始化设置尺寸失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_FALSE(renderer.device().window_size_set(160, 120));
 }
 
 //尺寸为零被拒且不改动当前交换链范围
 TEST_F(Renderer_Swapchain_Rebuild_Test, 尺寸为零被拒)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//零尺寸被拒
 	EXPECT_FALSE(renderer.device().window_size_set(0, 100));
@@ -128,7 +128,7 @@ TEST_F(Renderer_Swapchain_Rebuild_Test, 尺寸为零被拒)
 //设置尺寸后重建在下一帧兑现（范围与回读尺寸随新尺寸）
 TEST_F(Renderer_Swapchain_Rebuild_Test, 设置尺寸后下一帧兑现重建)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -156,7 +156,7 @@ TEST_F(Renderer_Swapchain_Rebuild_Test, 设置尺寸后下一帧兑现重建)
 //连续三次「改尺寸 → 重建 → 出帧」后帧计数持续推进且回读正常
 TEST_F(Renderer_Swapchain_Rebuild_Test, 连续三次改尺寸重建出帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -196,7 +196,7 @@ TEST_F(Renderer_Swapchain_Rebuild_Test, 连续三次改尺寸重建出帧)
 //重建后几何绘制仍生效（中心纹理色、角落留空）
 TEST_F(Renderer_Swapchain_Rebuild_Test, 重建后几何仍生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -206,7 +206,7 @@ TEST_F(Renderer_Swapchain_Rebuild_Test, 重建后几何仍生效)
 	ASSERT_TRUE(renderer.frame_render(warmup.data(), static_cast<uint32_t>(warmup.size())));
 	//回落内置默认白纹理，加载覆盖视口中央的四边形并登记绘制
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	//再次出帧并回读

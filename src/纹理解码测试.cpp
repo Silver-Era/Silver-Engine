@@ -27,7 +27,7 @@ namespace
 	constexpr uint8_t SAMPLE_BLUE = 0;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -65,9 +65,9 @@ namespace
 	}
 
 	//构造中心四边形（世界边长为 2 × half，位于 z = 0）
-	engine::Mesh_Data quad_data(float half)
+	SilverEngine::Mesh_Data quad_data(float half)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -half, -half, 0.0f }, { 0.0f, 0.0f } },
 			{ { half, -half, 0.0f }, { 1.0f, 0.0f } },
@@ -289,7 +289,7 @@ class Renderer_Decode_Test : public ::testing::Test
 //未初始化时从文件加载纹理失败
 TEST_F(Renderer_Decode_Test, 未初始化加载文件纹理失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	uint64_t handle = 123;
 	EXPECT_FALSE(renderer.resource().texture_load_file(handle, PNG_FILE));
 	//失败时句柄复位为零
@@ -299,7 +299,7 @@ TEST_F(Renderer_Decode_Test, 未初始化加载文件纹理失败)
 //不存在的文件被拒
 TEST_F(Renderer_Decode_Test, 不存在的文件加载失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t handle = 123;
 	EXPECT_FALSE(renderer.resource().texture_load_file(handle, "此文件不存在_解码测试.png"));
@@ -310,7 +310,7 @@ TEST_F(Renderer_Decode_Test, 不存在的文件加载失败)
 //BMP 解码并绘制（现场生成素材）
 TEST_F(Renderer_Decode_Test, BMP解码并绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -321,7 +321,7 @@ TEST_F(Renderer_Decode_Test, BMP解码并绘制)
 	ASSERT_NE(texture, 0u);
 	renderer.resource().texture_bind_set(texture);
 	//加载覆盖视口中央的四边形并登记绘制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -337,7 +337,7 @@ TEST_F(Renderer_Decode_Test, BMP解码并绘制)
 //PNG 解码并绘制（现场生成素材；手写编码器用存储 deflate 块）
 TEST_F(Renderer_Decode_Test, PNG解码并绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -348,7 +348,7 @@ TEST_F(Renderer_Decode_Test, PNG解码并绘制)
 	ASSERT_NE(texture, 0u);
 	renderer.resource().texture_bind_set(texture);
 	//加载覆盖视口中央的四边形并登记绘制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());

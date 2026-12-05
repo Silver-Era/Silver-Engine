@@ -9,14 +9,14 @@
 
 TEST_F(Renderer_Scene_Test, 环境光颜色着色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	//方向光朝 -Z + 环境光 0.5：背光面只吃环境光
@@ -59,14 +59,14 @@ TEST_F(Renderer_Scene_Test, 环境光颜色着色)
 */
 TEST_F(Renderer_Scene_Test, 非法环境光颜色被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float forward[3] = { 0.0f, 0.0f, -1.0f };
@@ -98,14 +98,14 @@ TEST_F(Renderer_Scene_Test, 非法环境光颜色被忽略)
 */
 TEST_F(Renderer_Scene_Test, 场景描述携带环境光颜色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -119,7 +119,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带环境光颜色)
 	};
 
 	//场景：方向光朝 -Z ＋ 环境光 0.5（背光面只吃环境光）
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.light_direction[0] = 0.0f;
 	scene.light_direction[1] = 0.0f;
 	scene.light_direction[2] = -1.0f;
@@ -154,14 +154,14 @@ TEST_F(Renderer_Scene_Test, 场景描述携带环境光颜色)
 */
 TEST_F(Renderer_Scene_Test, 场景描述非法环境光颜色被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -174,12 +174,12 @@ TEST_F(Renderer_Scene_Test, 场景描述非法环境光颜色被忽略)
 		return pixels;
 	};
 
-	engine::Scene_Data baseline{};
+	SilverEngine::Scene_Data baseline{};
 	baseline.light_ambient = 0.5f;
 	renderer.scene().scene_apply(baseline);
 	std::vector<uint8_t> plain = render_frame();
 	//非法环境光颜色（2.0）应被整次忽略
-	engine::Scene_Data invalid = baseline;
+	SilverEngine::Scene_Data invalid = baseline;
 	invalid.ambient_color[0] = 2.0f;
 	renderer.scene().scene_apply(invalid);
 	EXPECT_EQ(render_frame(), plain) << "场景描述中的非法环境光颜色改变了画面";
@@ -197,7 +197,7 @@ TEST_F(Renderer_Scene_Test, 场景描述非法环境光颜色被忽略)
 
 TEST_F(Renderer_Scene_Test, 半球环境光上下异色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -205,14 +205,14 @@ TEST_F(Renderer_Scene_Test, 半球环境光上下异色)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	//朝上法线与朝下法线的两块四边形
-	engine::Mesh_Handle up_mesh = 0;
-	engine::Mesh_Handle down_mesh = 0;
+	SilverEngine::Mesh_Handle up_mesh = 0;
+	SilverEngine::Mesh_Handle down_mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(up_mesh, quad_data_with_normal(0.0f, 1.0f, 0.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(down_mesh, quad_data_with_normal(0.0f, -1.0f, 0.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//渲染一帧并返回中心亮度（lambda 内用 EXPECT：ASSERT 不允许出现在有返回值的函数中）
-	auto render_brightness = [&](engine::Mesh_Handle mesh)
+	auto render_brightness = [&](SilverEngine::Mesh_Handle mesh)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());

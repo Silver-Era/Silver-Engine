@@ -9,9 +9,9 @@
 namespace
 {
 	//构造「方向光沿 +Z、环境光 0」的光照组
-	engine::Light_Data positive_z_light(void)
+	SilverEngine::Light_Data positive_z_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
@@ -19,7 +19,7 @@ namespace
 	}
 
 	//绘制单面并推进一帧，返回画面像素
-	std::vector<uint8_t> draw_face(engine::Renderer& renderer, engine::Mesh_Handle mesh)
+	std::vector<uint8_t> draw_face(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mesh)
 	{
 		std::array<float, 16> identity = {
 			1.0f, 0.0f, 0.0f, 0.0f,
@@ -40,20 +40,20 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 曝光默认口径逐字节一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Light_Data light = positive_z_light();
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light = positive_z_light();
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	const std::vector<uint8_t> reference = draw_face(renderer, mesh);
 	ASSERT_FALSE(reference.empty());
@@ -74,21 +74,21 @@ TEST_F(Renderer_Scene_Test, 曝光默认口径逐字节一致)
 */
 TEST_F(Renderer_Scene_Test, 曝光单调性)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 
 	//基准
-	engine::Light_Data light = positive_z_light();
+	SilverEngine::Light_Data light = positive_z_light();
 	renderer.scene().scene_apply(camera, light, fog);
 	const uint32_t base = center_brightness(draw_face(renderer, mesh));
 
@@ -118,7 +118,7 @@ TEST_F(Renderer_Scene_Test, 曝光单调性)
 */
 TEST_F(Renderer_Scene_Test, 曝光钳制与非法值)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	ASSERT_TRUE(renderer.scene().exposure_set(10.0f));
 	EXPECT_FLOAT_EQ(renderer.scene().exposure_get(), 4.0f);
@@ -128,7 +128,7 @@ TEST_F(Renderer_Scene_Test, 曝光钳制与非法值)
 	EXPECT_FLOAT_EQ(renderer.scene().exposure_get(), -4.0f);
 
 	//扁平入口透传
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.exposure = 2.0f;
 	renderer.scene().scene_apply(scene);
 	EXPECT_FLOAT_EQ(renderer.scene().exposure_get(), 2.0f);

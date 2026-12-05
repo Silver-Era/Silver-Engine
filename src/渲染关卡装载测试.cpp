@@ -12,14 +12,14 @@
 */
 TEST(Renderer_Level_Test, 关卡读写失败路径)
 {
-	engine::Level_Data loaded = rich_level();
-	EXPECT_FALSE(engine::level_text_read("", loaded));
+	SilverEngine::Level_Data loaded = rich_level();
+	EXPECT_FALSE(SilverEngine::level_text_read("", loaded));
 	EXPECT_TRUE(loaded.name.empty());
 
-	EXPECT_FALSE(engine::level_text_read(level_utf8("不存在.level"), loaded));
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("不存在.level"), loaded));
 	EXPECT_TRUE(loaded.name.empty());
 
-	EXPECT_FALSE(engine::level_text_write(loaded, ""));
+	EXPECT_FALSE(SilverEngine::level_text_write(loaded, ""));
 }
 
 /*
@@ -41,11 +41,11 @@ TEST(Renderer_Level_Test, 关卡装载端到端)
 		"mtl 方盒材质 box.mtl\n"
 		"place 方盒 方盒材质 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -54,8 +54,8 @@ TEST(Renderer_Level_Test, 关卡装载端到端)
 	std::vector<uint8_t> reference(LEVEL_WIDTH * LEVEL_HEIGHT * 4);
 	ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("端到端.level")));
 	EXPECT_EQ(关卡.name, "端到端关卡");
 	EXPECT_EQ(关卡.asset_lines.size(), 3u);
@@ -73,9 +73,9 @@ TEST(Renderer_Level_Test, 关卡装载端到端)
 	EXPECT_GE(covered, LEVEL_MIN_PIXELS) << "关卡装载的网格没有画出来";
 
 	//门面保存：写回后再读，名称与资产行数量一致
-	ASSERT_TRUE(engine::level_text_write(关卡, level_utf8("端到端_保存.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("端到端_保存.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(关卡, level_utf8("端到端_保存.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("端到端_保存.level"), reread));
 	EXPECT_EQ(reread.name, 关卡.name);
 	EXPECT_EQ(reread.asset_lines.size(), 关卡.asset_lines.size());
 
@@ -112,18 +112,18 @@ TEST(Renderer_Level_Test, 关卡与手工构造画面一致)
 		"mtl 方盒材质 box.mtl\n"
 		"place 方盒 方盒材质 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 	//路径一：关卡装载
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景甲;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景甲;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景甲, level_utf8("等价.level")));
 	ASSERT_EQ(场景甲.objects.size(), 1u);
 	EXPECT_EQ(level_bridge_draw(renderer, 场景甲), 1u);
@@ -132,9 +132,9 @@ TEST(Renderer_Level_Test, 关卡与手工构造画面一致)
 	level_bridge_unload(renderer, 场景甲);
 
 	//路径二：手工三组 ＋ 场景清单
-	engine::Light_Data 关卡灯光 = 关卡.light;
+	SilverEngine::Light_Data 关卡灯光 = 关卡.light;
 	renderer.scene().scene_apply(关卡.camera, 关卡灯光, 关卡.fog);
-	engine::Asset_Scene 场景乙;
+	SilverEngine::Asset_Scene 场景乙;
 	ASSERT_TRUE(scene_bundle_load(renderer, 场景乙, level_utf8("等价清单.txt")));
 	ASSERT_EQ(场景乙.objects.size(), 1u);
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(场景乙.objects[0].mesh, nullptr,
@@ -168,15 +168,15 @@ TEST(Renderer_Level_Test, 关卡装载失败回退)
 	//相机非法（视场角 0）
 	write_text(level_dir() / L"非法相机.level", "level 非法相机\ncamera fov 0\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	EXPECT_FALSE(level_bridge_load(renderer, 关卡, 场景, level_utf8("缺失资产.level")));
 	EXPECT_TRUE(关卡.name.empty());
 	EXPECT_TRUE(场景.meshes.empty());
@@ -200,7 +200,7 @@ TEST(Renderer_Level_Test, 变换矩阵构造)
 		const float rotation[3] = { 0.0f, 0.0f, 0.0f };
 		const float scale[3] = { 2.0f, 3.0f, 4.0f };
 		float matrix[16] = {};
-		engine::level_transform_build(position, rotation, scale, matrix);
+		SilverEngine::level_transform_build(position, rotation, scale, matrix);
 		EXPECT_FLOAT_EQ(matrix[0], 2.0f);
 		EXPECT_FLOAT_EQ(matrix[5], 3.0f);
 		EXPECT_FLOAT_EQ(matrix[10], 4.0f);
@@ -216,7 +216,7 @@ TEST(Renderer_Level_Test, 变换矩阵构造)
 		const float rotation[3] = { 0.0f, 0.0f, 90.0f };
 		const float scale[3] = { 2.0f, 2.0f, 2.0f };
 		float matrix[16] = {};
-		engine::level_transform_build(position, rotation, scale, matrix);
+		SilverEngine::level_transform_build(position, rotation, scale, matrix);
 		//列主序矩阵作用于局部点 (1,0,0)：结果应为缩放 2 倍后旋转到 +Y，再平移
 		const float local[3] = { 1.0f, 0.0f, 0.0f };
 		float world[3] = {};
@@ -252,18 +252,18 @@ TEST(Renderer_Level_Test, 摆放旋转)
 		"mtl 方盒材质 box.mtl\n"
 		"place 方盒 方盒材质 0 0 0 1 1 1 0 45 0\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 	//零旋转：对象字段为 0；用构造矩阵绘制与 nullptr 画面一致
-	engine::Level_Data 零关卡;
-	engine::Asset_Scene 零场景;
+	SilverEngine::Level_Data 零关卡;
+	SilverEngine::Asset_Scene 零场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 零关卡, 零场景, level_utf8("旋转零.level")));
 	ASSERT_EQ(零场景.objects.size(), 1u);
 	EXPECT_EQ(零场景.objects[0].rotation_deg[1], 0.0f);
@@ -277,7 +277,7 @@ TEST(Renderer_Level_Test, 摆放旋转)
 	ASSERT_TRUE(level_bridge_load(renderer, 零关卡, 零场景, level_utf8("旋转零.level")));
 	ASSERT_EQ(零场景.objects.size(), 1u);
 	float 矩阵[16] = {};
-	engine::level_transform_build(零场景.objects[0].position, 零场景.objects[0].rotation_deg,
+	SilverEngine::level_transform_build(零场景.objects[0].position, 零场景.objects[0].rotation_deg,
 		零场景.objects[0].scale, 矩阵);
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(零场景.objects[0].mesh, 矩阵,
 		零场景.objects[0].materials.data(), static_cast<uint32_t>(零场景.objects[0].materials.size())));
@@ -287,13 +287,13 @@ TEST(Renderer_Level_Test, 摆放旋转)
 	level_bridge_unload(renderer, 零场景);
 
 	//绕 Y 45°：对象字段 45；画面应变化
-	engine::Level_Data 旋转关卡;
-	engine::Asset_Scene 旋转场景;
+	SilverEngine::Level_Data 旋转关卡;
+	SilverEngine::Asset_Scene 旋转场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 旋转关卡, 旋转场景, level_utf8("旋转四十五.level")));
 	ASSERT_EQ(旋转场景.objects.size(), 1u);
 	EXPECT_FLOAT_EQ(旋转场景.objects[0].rotation_deg[1], 45.0f);
 	float 旋转矩阵[16] = {};
-	engine::level_transform_build(旋转场景.objects[0].position, 旋转场景.objects[0].rotation_deg,
+	SilverEngine::level_transform_build(旋转场景.objects[0].position, 旋转场景.objects[0].rotation_deg,
 		旋转场景.objects[0].scale, 旋转矩阵);
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(旋转场景.objects[0].mesh, 旋转矩阵,
 		旋转场景.objects[0].materials.data(), static_cast<uint32_t>(旋转场景.objects[0].materials.size())));
@@ -311,21 +311,21 @@ TEST(Renderer_Level_Test, 摆放旋转)
 */
 TEST(Renderer_Level_Test, 材质实例数据校验)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
 	//模板材质（默认描述）
-	engine::Material_Data 描述;
-	engine::Material_Handle 模板 = 0;
+	SilverEngine::Material_Data 描述;
+	SilverEngine::Material_Handle 模板 = 0;
 	ASSERT_TRUE(renderer.resource().material_load(模板, 描述));
 	ASSERT_NE(模板, 0u);
 
 	//合法实例（不覆盖 / 覆盖 tint / 覆盖自发光）
-	engine::Material_Instance_Data 实例;
+	SilverEngine::Material_Instance_Data 实例;
 	实例.模板 = 模板;
 	EXPECT_TRUE(renderer.resource().material_instance_validate(实例));
 	实例.use_tint = true;
@@ -339,21 +339,21 @@ TEST(Renderer_Level_Test, 材质实例数据校验)
 	EXPECT_TRUE(renderer.resource().material_instance_validate(实例));
 
 	//模板非法
-	engine::Material_Instance_Data 坏模板 = 实例;
+	SilverEngine::Material_Instance_Data 坏模板 = 实例;
 	坏模板.模板 = 0;
 	EXPECT_FALSE(renderer.resource().material_instance_validate(坏模板));
 	坏模板.模板 = 9999;
 	EXPECT_FALSE(renderer.resource().material_instance_validate(坏模板));
 
 	//覆盖越界 / 非有限
-	engine::Material_Instance_Data 坏色 = 实例;
+	SilverEngine::Material_Instance_Data 坏色 = 实例;
 	坏色.tint[0] = 1.5f;
 	EXPECT_FALSE(renderer.resource().material_instance_validate(坏色));
 	坏色.tint[0] = -0.1f;
 	EXPECT_FALSE(renderer.resource().material_instance_validate(坏色));
 	坏色.tint[0] = std::nanf("");
 	EXPECT_FALSE(renderer.resource().material_instance_validate(坏色));
-	engine::Material_Instance_Data 坏光 = 实例;
+	SilverEngine::Material_Instance_Data 坏光 = 实例;
 	坏光.emissive = -0.2f;
 	EXPECT_FALSE(renderer.resource().material_instance_validate(坏光));
 	坏光.emissive = std::numeric_limits<float>::infinity();
@@ -379,16 +379,16 @@ TEST(Renderer_Level_Test, 关卡装载开销)
 		"place 方盒 方盒材质 2 0 0 1 1 1\n"
 		"place 方盒 方盒材质 0 2 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
 	//预热一次（首轮包含管线 / 采样器等惰性创建）
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("开销.level")));
 	EXPECT_EQ(场景.objects.size(), 4u);
 	level_bridge_unload(renderer, 场景);
@@ -396,7 +396,7 @@ TEST(Renderer_Level_Test, 关卡装载开销)
 	double 最短毫秒 = 1e9;
 	for (uint32_t 次数 = 0; 次数 < 3; ++次数)
 	{
-		engine::Asset_Scene 测场景;
+		SilverEngine::Asset_Scene 测场景;
 		const std::chrono::steady_clock::time_point 开始 = std::chrono::steady_clock::now();
 		ASSERT_TRUE(level_bridge_load(renderer, 关卡, 测场景, level_utf8("开销.level")));
 		const std::chrono::steady_clock::time_point 结束 = std::chrono::steady_clock::now();
@@ -424,17 +424,17 @@ TEST(Renderer_Level_Test, 关卡反复装载释放)
 		"place 方盒 方盒材质 0 0 0 1 1 1\n"
 		"place 方盒 方盒材质 2 0 0 1 1 1 0 30 0\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
 	for (uint32_t 轮次 = 0; 轮次 < 200; ++轮次)
 	{
-		engine::Level_Data 关卡;
-		engine::Asset_Scene 场景;
+		SilverEngine::Level_Data 关卡;
+		SilverEngine::Asset_Scene 场景;
 		ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("反复.level"))) << "第 " << 轮次 << " 次装载失败";
 		ASSERT_EQ(场景.objects.size(), 2u);
 		level_bridge_unload(renderer, 场景);
@@ -450,37 +450,37 @@ TEST(Renderer_Level_Test, 关卡反复装载释放)
 TEST(Renderer_Level_Test, 格式版本与写出前校验)
 {
 	//版本往返
-	engine::Level_Data source = rich_level();
+	SilverEngine::Level_Data source = rich_level();
 	source.version = 1;
-	ASSERT_TRUE(engine::level_text_write(source, level_utf8("版本.level")));
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("版本.level"), loaded));
+	ASSERT_TRUE(SilverEngine::level_text_write(source, level_utf8("版本.level")));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("版本.level"), loaded));
 	EXPECT_EQ(loaded.version, 1);
 
 	//缺省版本按 1
 	write_text(level_dir() / L"无版本.level", "level 无版本\ncamera position 0 0 3\n");
-	engine::Level_Data legacy;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("无版本.level"), legacy));
+	SilverEngine::Level_Data legacy;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("无版本.level"), legacy));
 	EXPECT_EQ(legacy.version, 1);
 
 	//未知版本拒绝
 	write_text(level_dir() / L"未来版本.level", "level 未来\nversion 2\n");
-	engine::Level_Data future;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("未来版本.level"), future));
+	SilverEngine::Level_Data future;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("未来版本.level"), future));
 	EXPECT_TRUE(future.name.empty());
 
 	//版本 0 不写出
-	engine::Level_Data bad_version = rich_level();
+	SilverEngine::Level_Data bad_version = rich_level();
 	bad_version.version = 0;
-	EXPECT_FALSE(engine::level_text_write(bad_version, level_utf8("坏版本.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(bad_version, level_utf8("坏版本.level")));
 
 	//非有限字段不写出
-	engine::Level_Data bad_value = rich_level();
+	SilverEngine::Level_Data bad_value = rich_level();
 	bad_value.fog.density = std::nanf("");
-	EXPECT_FALSE(engine::level_text_write(bad_value, level_utf8("坏数值.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(bad_value, level_utf8("坏数值.level")));
 	bad_value = rich_level();
 	bad_value.light.point_shininess[0] = std::numeric_limits<float>::infinity();
-	EXPECT_FALSE(engine::level_text_write(bad_value, level_utf8("坏点光.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(bad_value, level_utf8("坏点光.level")));
 }
 
 /*
@@ -504,7 +504,7 @@ TEST(Renderer_Level_Test, 随机关卡往返逐位一致)
 
 	for (uint32_t 轮次 = 0; 轮次 < 100; ++轮次)
 	{
-		engine::Level_Data 随机;
+		SilverEngine::Level_Data 随机;
 		随机.name = "随机关卡" + std::to_string(轮次);
 		//相机（合法域内随机）
 		随机.camera.position[0] = next_range(-50.0f, 50.0f);
@@ -585,7 +585,7 @@ TEST(Renderer_Level_Test, 随机关卡往返逐位一致)
 		const uint32_t 实例数 = static_cast<uint32_t>(next_range(0.0f, 2.99f));
 		for (uint32_t index = 0; index < 实例数; ++index)
 		{
-			engine::Level_Material material;
+			SilverEngine::Level_Material material;
 			material.实例名 = "实例" + std::to_string(index);
 			material.模板 = "甲";
 			material.use_tint = (next_unit() < 0.5f);
@@ -621,9 +621,9 @@ TEST(Renderer_Level_Test, 随机关卡往返逐位一致)
 		随机.asset_lines.push_back("mesh 甲 box.obj");
 		随机.asset_lines.push_back("place 甲 0 0 0 1 1 1 0 30 0");
 
-		ASSERT_TRUE(engine::level_text_write(随机, level_utf8("随机.level")));
-		engine::Level_Data 读回;
-		ASSERT_TRUE(engine::level_text_read(level_utf8("随机.level"), 读回)) << "第 " << 轮次 << " 份随机关卡读取失败";
+		ASSERT_TRUE(SilverEngine::level_text_write(随机, level_utf8("随机.level")));
+		SilverEngine::Level_Data 读回;
+		ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("随机.level"), 读回)) << "第 " << 轮次 << " 份随机关卡读取失败";
 		expect_level_equal(随机, 读回);
 	}
 	std::cout << "[关卡] 随机往返 100 份完成" << std::endl;
@@ -637,11 +637,11 @@ TEST(Renderer_Level_Test, 关卡规模装载开销)
 {
 	write_box_assets();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 64;
 	config.height = 36;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
 	for (uint32_t 数量 : { 100u, 400u, 1000u })
@@ -660,8 +660,8 @@ TEST(Renderer_Level_Test, 关卡规模装载开销)
 		write_text(level_dir() / L"规模.level", 文本);
 
 		//预热一次
-		engine::Level_Data 关卡;
-		engine::Asset_Scene 场景;
+		SilverEngine::Level_Data 关卡;
+		SilverEngine::Asset_Scene 场景;
 		ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("规模.level")));
 		ASSERT_EQ(场景.objects.size(), 数量);
 		level_bridge_unload(renderer, 场景);
@@ -669,7 +669,7 @@ TEST(Renderer_Level_Test, 关卡规模装载开销)
 		double 最短毫秒 = 1e9;
 		for (uint32_t 次数 = 0; 次数 < 2; ++次数)
 		{
-			engine::Asset_Scene 测场景;
+			SilverEngine::Asset_Scene 测场景;
 			const std::chrono::steady_clock::time_point 开始 = std::chrono::steady_clock::now();
 			ASSERT_TRUE(level_bridge_load(renderer, 关卡, 测场景, level_utf8("规模.level")));
 			const std::chrono::steady_clock::time_point 结束 = std::chrono::steady_clock::now();
@@ -700,21 +700,21 @@ TEST(Renderer_Level_Test, 关卡大量摆放)
 	}
 	write_text(level_dir() / L"大量摆放.level", 文本);
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("大量摆放.level")));
 	EXPECT_EQ(场景.meshes.size(), 1u);
 	EXPECT_EQ(场景.materials.size(), 1u);
 	ASSERT_EQ(场景.objects.size(), 20u);
 	//全部对象共享同一网格句柄
-	for (const engine::Asset_Object& 对象 : 场景.objects)
+	for (const SilverEngine::Asset_Object& 对象 : 场景.objects)
 		EXPECT_EQ(对象.mesh, 场景.meshes[0]);
 
 	//逐对象登记绘制（同一网格 20 份；门面 scene_draw）
@@ -722,7 +722,7 @@ TEST(Renderer_Level_Test, 关卡大量摆放)
 	//出帧一次结算帧统计
 	std::vector<uint8_t> 像素(LEVEL_WIDTH * LEVEL_HEIGHT * 4);
 	ASSERT_TRUE(renderer.frame_render(像素.data(), static_cast<uint32_t>(像素.size())));
-	const engine::Frame_Stats 统计 = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats 统计 = renderer.frame_stats_get();
 	std::cout << "[关卡] 大量摆放绘制项 " << 统计.drawn_items << std::endl;
 	EXPECT_GE(统计.drawn_items, 1u);
 

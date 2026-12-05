@@ -12,7 +12,7 @@ PBR 性能基线（2026-11-17 · 方向九阶段 A 第 712 轮）
 namespace
 {
 	//测 N 帧的中位耗时（毫秒；含 3 帧预热）
-	double median_frame_ms(engine::Renderer& renderer, int frames)
+	double median_frame_ms(SilverEngine::Renderer& renderer, int frames)
 	{
 		for (int index = 0; index < 3; ++index)
 			renderer.frame_render();
@@ -32,15 +32,15 @@ namespace
 	//feature_mask 位：0 = 多重散射、1 = 环境 BRDF、2 = 各向异性、3 = 皮肤 wrap、4 = 布料 sheen
 	double run_instance_case(uint32_t instances, bool pbr, uint32_t feature_mask = 0)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		//实例容量按用例规模放宽（默认 256）；关闭 vsync / 校验层以测真实开销
-		engine::Renderer_Config config = hidden_config(640, 360);
+		SilverEngine::Renderer_Config config = hidden_config(640, 360);
 		config.instance_capacity = instances < 256 ? 256 : instances + 16;
 		config.vsync = false;
 		config.validation = false;
 		if (!renderer.init(config))
 			return -1.0;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_gray();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
@@ -73,14 +73,14 @@ namespace
 	//材质切换场景：200 个绘制项，单材质或双材质交替
 	double run_material_case(bool alternate)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		//关闭 vsync / 校验层以测真实开销
-		engine::Renderer_Config config = hidden_config(320, 180);
+		SilverEngine::Renderer_Config config = hidden_config(320, 180);
 		config.vsync = false;
 		config.validation = false;
 		if (!renderer.init(config))
 			return -1.0;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_gray();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
@@ -94,14 +94,14 @@ namespace
 		renderer.scene().specular_set(1.0f, 64.0f);
 		renderer.scene().pbr_enable_set(true);
 		renderer.scene().pbr_roughness_absolute_set(true);
-		engine::Material_Data data_a;
+		SilverEngine::Material_Data data_a;
 		data_a.pbr_override = true;
 		data_a.pbr_roughness = 0.2f;
 		data_a.texture = texture;
-		engine::Material_Data data_b = data_a;
+		SilverEngine::Material_Data data_b = data_a;
 		data_b.pbr_roughness = 0.8f;
-		engine::Material_Handle material_a = 0;
-		engine::Material_Handle material_b = 0;
+		SilverEngine::Material_Handle material_a = 0;
+		SilverEngine::Material_Handle material_b = 0;
 		if (!renderer.resource().material_load(material_a, data_a))
 			return -1.0;
 		if (!renderer.resource().material_load(material_b, data_b))
@@ -190,8 +190,8 @@ namespace
 	//单算子场景：返回中位帧耗时（毫秒；失败返回 -1）
 	double run_tonemap_case(const char* fragment_shader)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config(640, 360);
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config(640, 360);
 		config.vsync = false;
 		config.validation = false;
 		if (!renderer.init(config))
@@ -204,7 +204,7 @@ namespace
 			return -1.0;
 		renderer.device().post_chain_set(&stage, 1);
 		renderer.resource().texture_bind_set(0);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		if (!renderer.resource().mesh_load(handle, quad_data()))
 			return -1.0;
 		renderer.device().render_target_present_set(scene_target);
@@ -255,14 +255,14 @@ TEST_F(Renderer_Scene_Test, Tonemap算子开销)
 */
 TEST_F(Renderer_Scene_Test, PBR强光照压力场景)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config(640, 360);
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config(640, 360);
 	config.instance_capacity = 1024;
 	config.vsync = false;
 	config.validation = false;
 	ASSERT_TRUE(renderer.init(config));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
@@ -307,14 +307,14 @@ namespace
 	//逐材质特性开销：1000 实例，材质覆盖标志关闭 / 开启（掩码全 6 位）各测一次
 	double run_material_feature_case(uint32_t instances, bool override_features)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config(640, 360);
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config(640, 360);
 		config.instance_capacity = instances < 256 ? 256 : instances + 16;
 		config.vsync = false;
 		config.validation = false;
 		if (!renderer.init(config))
 			return -1.0;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_gray();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
@@ -335,15 +335,15 @@ namespace
 		renderer.scene().pbr_aniso_set(false);
 		renderer.scene().pbr_skin_sss_set(false);
 		renderer.scene().pbr_sheen_set(false);
-		engine::Material_Data data;
+		SilverEngine::Material_Data data;
 		data.texture = texture;
 		data.pbr_override = true;
 		data.pbr_roughness = 0.4f;
 		data.pbr_metallic = 0.2f;
 		data.pbr_features_override = override_features;
 		//bit0 多散射 / bit1 Fresnel-roughness / bit2 各向异性 / bit3 皮肤 SSS / bit4 sheen
-		data.pbr_features = override_features ? (engine::PBR_FEATURE_ALL & ~engine::PBR_FEATURE_GLOSS_MAPPING) : 0u;
-		engine::Material_Handle material = 0;
+		data.pbr_features = override_features ? (SilverEngine::PBR_FEATURE_ALL & ~SilverEngine::PBR_FEATURE_GLOSS_MAPPING) : 0u;
+		SilverEngine::Material_Handle material = 0;
 		if (!renderer.resource().material_load(material, data))
 			return -1.0;
 		renderer.resource().material_bind_set(material);

@@ -28,7 +28,7 @@ namespace
 	};
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -142,7 +142,7 @@ TEST_F(Renderer_Cjk_Text_Test, 中文产生非背景像素)
 	std::string font_path = cjk_font_path();
 	if (font_path.empty())
 		GTEST_SKIP() << "本机无测试用中文字体";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -188,7 +188,7 @@ TEST_F(Renderer_Cjk_Text_Test, 不同中文各自产生墨迹)
 	std::string font_path = cjk_font_path();
 	if (font_path.empty())
 		GTEST_SKIP() << "本机无测试用中文字体";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -225,7 +225,7 @@ TEST_F(Renderer_Cjk_Text_Test, 图集扩容不跳过字形)
 	std::string font_path = cjk_font_path();
 	if (font_path.empty())
 		GTEST_SKIP() << "本机无测试用中文字体";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//48 像素字号（放大字形，快速耗尽图集高度）
 	uint64_t font = 0;
@@ -234,7 +234,7 @@ TEST_F(Renderer_Cjk_Text_Test, 图集扩容不跳过字形)
 	std::string 长串;
 	for (uint32_t 序号 = 0; 序号 < 600; ++序号)
 		utf8_append(长串, 0x4E00u + 序号 * 8u);
-	engine::Text_Layout 布局;
+	SilverEngine::Text_Layout 布局;
 	布局.max_width = 120.0f;
 	布局.line_height = 52.0f;
 	//绘制一次即触发全部码点的惰性补烘（含多次扩容）

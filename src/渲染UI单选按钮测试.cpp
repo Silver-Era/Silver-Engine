@@ -10,7 +10,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -106,7 +106,7 @@ TEST_F(Renderer_Ui_Radio_Test, 组内互斥与跨组独立)
 //像素：选中项中心为强调色，未选中项中心为深色
 TEST_F(Renderer_Ui_Radio_Test, 选中圆点像素)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

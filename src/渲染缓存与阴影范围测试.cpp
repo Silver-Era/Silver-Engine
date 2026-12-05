@@ -13,7 +13,7 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(320, 180);
 	}
@@ -22,7 +22,7 @@ namespace
 	const char* const PIPELINE_CACHE_PATH = "out/测试管线缓存.bin";
 
 	//构造三角形网格
-	inline engine::Mesh_Data triangle_data(void)
+	inline SilverEngine::Mesh_Data triangle_data(void)
 	{
 		return byjy_render_test::triangle_data();
 	}
@@ -42,11 +42,11 @@ TEST_F(Renderer_Cache_Shadow_Test, 管线缓存写入与载入)
 
 	//第一次运行：创建并写回缓存
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.pipeline_cache_path = PIPELINE_CACHE_PATH;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
@@ -59,11 +59,11 @@ TEST_F(Renderer_Cache_Shadow_Test, 管线缓存写入与载入)
 
 	//第二次运行：载入同一缓存并渲染
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.pipeline_cache_path = PIPELINE_CACHE_PATH;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
@@ -74,7 +74,7 @@ TEST_F(Renderer_Cache_Shadow_Test, 管线缓存写入与载入)
 //阴影视锥：默认值、合法设置生效、非法设置被整次忽略
 TEST_F(Renderer_Cache_Shadow_Test, 阴影视锥范围可配)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化时返回默认值
 	float half_extent = 0.0f;
 	float near_plane = 0.0f;
@@ -106,7 +106,7 @@ TEST_F(Renderer_Cache_Shadow_Test, 阴影视锥范围可配)
 	EXPECT_FLOAT_EQ(far_plane, 40.0f);
 
 	//开启阴影后仍可正常出帧（视锥改用新范围）
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 	renderer.scene().shadow_enable_set(true);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));

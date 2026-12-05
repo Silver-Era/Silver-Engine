@@ -25,7 +25,7 @@ namespace
 	constexpr uint8_t TEXTURE_WHITE_MIN = 250;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -130,9 +130,9 @@ namespace
 	}
 
 	//构造中心四边形（世界边长为 2 × half，位于 z = 0）
-	engine::Mesh_Data quad_data(float half)
+	SilverEngine::Mesh_Data quad_data(float half)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -half, -half, 0.0f }, { 0.0f, 0.0f } },
 			{ { half, -half, 0.0f }, { 1.0f, 0.0f } },
@@ -163,7 +163,7 @@ class Renderer_Instanced_Test : public ::testing::Test
 //未初始化时实例化绘制失败
 TEST_F(Renderer_Instanced_Test, 未初始化实例化绘制失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	std::array<float, 16> transform = translation(0.0f, 0.0f, 0.0f);
 	EXPECT_FALSE(renderer.resource().mesh_draw_instanced(0, transform.data(), 1));
 	EXPECT_FALSE(renderer.resource().mesh_draw_instanced(1, transform.data(), 3));
@@ -172,9 +172,9 @@ TEST_F(Renderer_Instanced_Test, 未初始化实例化绘制失败)
 //实例数为零或句柄无效时被拒
 TEST_F(Renderer_Instanced_Test, 实例数为零或句柄无效被拒)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(QUAD_HALF)));
 	std::array<float, 16> transform = translation(0.0f, 0.0f, 0.0f);
 	//实例数为零被拒
@@ -189,14 +189,14 @@ TEST_F(Renderer_Instanced_Test, 实例数为零或句柄无效被拒)
 //三个实例各自可见且彼此分离
 TEST_F(Renderer_Instanced_Test, 三个实例各自可见且彼此分离)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//回落内置默认白纹理
 	renderer.resource().texture_bind_set(0);
 	//加载中心小四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(QUAD_HALF)));
 
 	//第一帧：单实例（恒等变换，落在视口中央）作为「一份实例」的面积基准
@@ -245,13 +245,13 @@ TEST_F(Renderer_Instanced_Test, 三个实例各自可见且彼此分离)
 //实例数为 1 时与逐次绘制等价
 TEST_F(Renderer_Instanced_Test, 实例数为一与逐次绘制等价)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//回落内置默认白纹理
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(QUAD_HALF)));
 
 	//第一帧：逐次绘制路径（mesh_draw）
@@ -290,13 +290,13 @@ TEST_F(Renderer_Instanced_Test, 实例数为一与逐次绘制等价)
 */
 TEST_F(Renderer_Instanced_Test, 实例化绘制共享同一材质)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//回落内置默认白纹理
 	renderer.resource().texture_bind_set(0);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(QUAD_HALF)));
 	//关闭高光只看漫反射，PBR 开启
 	renderer.scene().specular_set(0.0f, 16.0f);
@@ -339,9 +339,9 @@ TEST_F(Renderer_Instanced_Test, 实例化绘制共享同一材质)
 */
 TEST_F(Renderer_Instanced_Test, 实例级视锥剔除)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(QUAD_HALF)));
 	renderer.device().cull_enabled_set(true);
 	//两个可见 + 两个远在视锥外
@@ -353,7 +353,7 @@ TEST_F(Renderer_Instanced_Test, 实例级视锥剔除)
 	};
 	ASSERT_TRUE(renderer.resource().mesh_draw_instanced(handle, transforms[0].data(), 4));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("instanced_registered", static_cast<int>(stats.instances));
 	RecordProperty("instanced_culled", static_cast<int>(stats.culled_instances));
 	EXPECT_EQ(stats.instances, 2u) << "不可见实例未被剔除";
@@ -361,7 +361,7 @@ TEST_F(Renderer_Instanced_Test, 实例级视锥剔除)
 	EXPECT_EQ(stats.last_culled_instances, 2u) << "最近一帧实例级剔除不符";
 	//清零：累计归零，即时量保持
 	renderer.frame_stats_reset();
-	engine::Frame_Stats cleared = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats cleared = renderer.frame_stats_get();
 	EXPECT_EQ(cleared.culled_instances, 0u);
 	EXPECT_EQ(cleared.last_culled_instances, 2u);
 	renderer.resource().mesh_unload(handle);

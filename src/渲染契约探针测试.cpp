@@ -13,7 +13,7 @@
 //场景 UBO 首帧整块上传字节数
 TEST_F(Renderer_Scene_Test, 场景UBO整块字节)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	//首帧前累计值（应为 0）
@@ -27,11 +27,11 @@ TEST_F(Renderer_Scene_Test, 场景UBO整块字节)
 //每实例上传步长
 TEST_F(Renderer_Scene_Test, 实例上传步长)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	//登记一个三角形绘制项
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	//首帧前累计值
@@ -46,9 +46,9 @@ TEST_F(Renderer_Scene_Test, 实例上传步长)
 //初始化默认资源计数
 TEST_F(Renderer_Scene_Test, 初始化默认资源计数)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Renderer_Resource_Counts counts = renderer.resource_counts();
+	SilverEngine::Renderer_Resource_Counts counts = renderer.resource_counts();
 	//默认纹理 / 管线 / 渲染目标
 	EXPECT_EQ(counts.textures, byjy_render_test::DEFAULT_TEXTURE_COUNT);
 	EXPECT_EQ(counts.pipelines, byjy_render_test::DEFAULT_PIPELINE_COUNT);

@@ -25,22 +25,22 @@ TEST(Renderer_Level_Test, 关卡Cluster聚光阴影)
 		"place 方块 方块材质 0 -1.5 0 8 0.2 8\n"
 		"place 方块 方块材质 0 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	if (!renderer.compute().cluster_supported())
 		GTEST_SKIP() << "本机不支持 Cluster 计算路径";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("聚光簇.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_index = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -77,13 +77,13 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影开关往返)
 {
 	write_text(level_dir() / L"聚光开关.level", "level 聚光开关\nlight spot_shadow 1\n");
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光开关.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光开关.level"), loaded));
 	EXPECT_EQ(loaded.light.spot_shadow_enabled, 1);
 
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("聚光开关_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光开关_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("聚光开关_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光开关_回写.level"), reread));
 	EXPECT_EQ(reread.light.spot_shadow_enabled, 1);
 }
 
@@ -103,8 +103,8 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影开关非法)
 	for (const std::pair<std::string, std::string>& item : cases)
 	{
 		write_text(level_dir() / "非法.level", item.second);
-		engine::Level_Data loaded;
-		EXPECT_FALSE(engine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
+		SilverEngine::Level_Data loaded;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
 		EXPECT_EQ(loaded.light.spot_shadow_enabled, 0) << item.first;
 	}
 }
@@ -117,16 +117,16 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影质量参数往返)
 {
 	write_text(level_dir() / L"聚光质量.level", "level 聚光质量\nlight spot_shadow 1 0.02 0.5 0.3\n");
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光质量.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光质量.level"), loaded));
 	EXPECT_EQ(loaded.light.spot_shadow_enabled, 1);
 	EXPECT_FLOAT_EQ(loaded.light.spot_shadow_bias, 0.02f);
 	EXPECT_FLOAT_EQ(loaded.light.spot_shadow_softness, 0.5f);
 	EXPECT_FLOAT_EQ(loaded.light.spot_shadow_strength, 0.3f);
 
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("聚光质量_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光质量_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("聚光质量_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光质量_回写.level"), reread));
 	EXPECT_EQ(reread.light.spot_shadow_enabled, 1);
 	EXPECT_FLOAT_EQ(reread.light.spot_shadow_bias, 0.02f);
 	EXPECT_FLOAT_EQ(reread.light.spot_shadow_softness, 0.5f);
@@ -134,8 +134,8 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影质量参数往返)
 
 	//仅写开关：三项沿用默认（0.010 / 0 / 1）
 	write_text(level_dir() / L"聚光默认.level", "level 聚光默认\nlight spot_shadow 1\n");
-	engine::Level_Data 缺省;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光默认.level"), 缺省));
+	SilverEngine::Level_Data 缺省;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光默认.level"), 缺省));
 	EXPECT_FLOAT_EQ(缺省.light.spot_shadow_bias, 0.010f);
 	EXPECT_FLOAT_EQ(缺省.light.spot_shadow_softness, 0.0f);
 	EXPECT_FLOAT_EQ(缺省.light.spot_shadow_strength, 1.0f);
@@ -158,8 +158,8 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影质量参数非法)
 	for (const std::pair<std::string, std::string>& item : cases)
 	{
 		write_text(level_dir() / "非法.level", item.second);
-		engine::Level_Data loaded;
-		EXPECT_FALSE(engine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
+		SilverEngine::Level_Data loaded;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
 		EXPECT_EQ(loaded.light.spot_shadow_enabled, 0) << item.first;
 		EXPECT_FLOAT_EQ(loaded.light.spot_shadow_bias, 0.010f) << item.first;
 	}
@@ -173,19 +173,19 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影序号往返)
 {
 	write_text(level_dir() / L"聚光序号文本.level", "level 聚光序号文本\nlight spot_shadow_index 1\n");
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光序号文本.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光序号文本.level"), loaded));
 	EXPECT_EQ(loaded.light.spot_shadow_index, 1);
 
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("聚光序号文本_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光序号文本_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("聚光序号文本_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光序号文本_回写.level"), reread));
 	EXPECT_EQ(reread.light.spot_shadow_index, 1);
 
 	//缺省：不写该行时序号为 0
 	write_text(level_dir() / L"聚光序号缺省.level", "level 聚光序号缺省\n");
-	engine::Level_Data 缺省;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("聚光序号缺省.level"), 缺省));
+	SilverEngine::Level_Data 缺省;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("聚光序号缺省.level"), 缺省));
 	EXPECT_EQ(缺省.light.spot_shadow_index, 0);
 }
 
@@ -206,8 +206,8 @@ TEST(Renderer_Level_Test, 关卡聚光灯阴影序号非法)
 	for (const std::pair<std::string, std::string>& item : cases)
 	{
 		write_text(level_dir() / "非法.level", item.second);
-		engine::Level_Data loaded;
-		EXPECT_FALSE(engine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
+		SilverEngine::Level_Data loaded;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
 		EXPECT_EQ(loaded.light.spot_shadow_index, 0) << item.first;
 	}
 }
@@ -235,22 +235,22 @@ TEST(Renderer_Level_Test, 关卡多盏聚光阴影)
 		"place 方块 方块材质 -3 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 3 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("多盏聚光.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 2u);
 
 	//单盏（序号 0）：只遮蔽左侧
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_all = 0;
 	灯光.spot_shadow_index = 0;
@@ -280,19 +280,19 @@ TEST(Renderer_Level_Test, 关卡多盏聚光开关往返)
 {
 	write_text(level_dir() / L"多盏开关.level", "level 多盏开关\nlight spot_shadow_all 1\n");
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("多盏开关.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("多盏开关.level"), loaded));
 	EXPECT_EQ(loaded.light.spot_shadow_all, 1);
 
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("多盏开关_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("多盏开关_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("多盏开关_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("多盏开关_回写.level"), reread));
 	EXPECT_EQ(reread.light.spot_shadow_all, 1);
 
 	//缺省：不写该行时为 0
 	write_text(level_dir() / L"多盏开关缺省.level", "level 多盏开关缺省\n");
-	engine::Level_Data 缺省;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("多盏开关缺省.level"), 缺省));
+	SilverEngine::Level_Data 缺省;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("多盏开关缺省.level"), 缺省));
 	EXPECT_EQ(缺省.light.spot_shadow_all, 0);
 }
 
@@ -313,8 +313,8 @@ TEST(Renderer_Level_Test, 关卡多盏聚光开关非法)
 	for (const std::pair<std::string, std::string>& item : cases)
 	{
 		write_text(level_dir() / "非法.level", item.second);
-		engine::Level_Data loaded;
-		EXPECT_FALSE(engine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
+		SilverEngine::Level_Data loaded;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("非法.level"), loaded)) << item.first;
 		EXPECT_EQ(loaded.light.spot_shadow_all, 0) << item.first;
 	}
 }
@@ -348,22 +348,22 @@ TEST(Renderer_Level_Test, 关卡四盏聚光阴影)
 		"place 方块 方块材质 2 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 6 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("四盏聚光.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 4u);
 
 	//单盏（序号 0）：只遮蔽最左
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 0;
 		灯光.spot_shadow_index = 0;
@@ -416,21 +416,21 @@ TEST(Renderer_Level_Test, 聚光灯多盏运行期开关)
 		"place 方块 方块材质 2 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 6 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("四盏聚光.level"), false));
 
 	//单盏（序号 0）应用后：门面默认与场景一致
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_all = 0;
 	灯光.spot_shadow_index = 0;
@@ -495,15 +495,15 @@ TEST(Renderer_Level_Test, 关卡多盏聚光开销)
 		"place 方块 方块材质 2 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 6 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("多盏开销.level"), false));
 
 	//分别按 1 / 2 / 4 盏登记，全部投影并预热 6 帧
@@ -512,7 +512,7 @@ TEST(Renderer_Level_Test, 关卡多盏聚光开销)
 	std::string keys[3] = { "spot_shadow_gpu_ms_1", "spot_shadow_gpu_ms_2", "spot_shadow_gpu_ms_4" };
 	for (std::size_t index = 0; index < 3; ++index)
 	{
-		engine::Light_Data 灯光 = 关卡.light;
+		SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 1;
 		灯光.spot_count = counts[index];

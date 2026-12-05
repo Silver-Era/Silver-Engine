@@ -45,7 +45,7 @@ namespace
 	constexpr int DARK_THRESHOLD = 4;
 
 	//登记「白纹理四边形」场景（供各路径复用，保证输入一致）
-	inline void scene_register(engine::Renderer& renderer, engine::Mesh_Handle& handle_out)
+	inline void scene_register(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& handle_out)
 	{
 		//回落内置默认白纹理
 		renderer.resource().texture_bind_set(0);
@@ -55,7 +55,7 @@ namespace
 	}
 
 	//登记一条后处理管线（顶点复用 后处理.vert，片元取给定文件名）
-	inline uint64_t post_pipeline_register(engine::Renderer& renderer, const std::string& frag_shader)
+	inline uint64_t post_pipeline_register(SilverEngine::Renderer& renderer, const std::string& frag_shader)
 	{
 		uint64_t handle = 0;
 		EXPECT_TRUE(renderer.resource().pipeline_load(handle, "后处理.vert.spv", frag_shader));

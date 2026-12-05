@@ -15,9 +15,9 @@
 namespace
 {
 	//XZ 水平面（法线朝 +Y；绕序与场景用例的四边形一致）
-	engine::Mesh_Data 水平面数据(float 半宽)
+	SilverEngine::Mesh_Data 水平面数据(float 半宽)
 	{
-		engine::Mesh_Data 数据;
+		SilverEngine::Mesh_Data 数据;
 		数据.vertices = {
 			{ { -半宽, 0.0f, -半宽 }, { 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f } },
 			{ { 半宽, 0.0f, -半宽 }, { 1.0f, 0.0f }, { 0.0f, 1.0f, 0.0f } },
@@ -29,9 +29,9 @@ namespace
 	}
 
 	//XY 竖直面（法线朝 +Z；与场景用例的四边形完全同构）
-	engine::Mesh_Data 竖直面数据(float 半宽, float 半高)
+	SilverEngine::Mesh_Data 竖直面数据(float 半宽, float 半高)
 	{
-		engine::Mesh_Data 数据;
+		SilverEngine::Mesh_Data 数据;
 		数据.vertices = {
 			{ { -半宽, -半高, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
 			{ { 半宽, -半高, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
@@ -60,9 +60,9 @@ namespace
 	}
 
 	//相机与光照（水平面与竖直面对照共用）
-	void 应用场景(engine::Renderer& 渲染器)
+	void 应用场景(SilverEngine::Renderer& 渲染器)
 	{
-		engine::Camera_Data 相机;
+		SilverEngine::Camera_Data 相机;
 		相机.position[0] = 0.0f;
 		相机.position[1] = 6.0f;
 		相机.position[2] = 10.0f;
@@ -71,13 +71,13 @@ namespace
 		相机.target[2] = 0.0f;
 		相机.fov = 1.0472f;
 		相机.far_plane = 200.0f;
-		engine::Light_Data 光照;
+		SilverEngine::Light_Data 光照;
 		光照.direction[0] = 0.35f;
 		光照.direction[1] = -0.75f;
 		光照.direction[2] = -0.5f;
 		光照.intensity = 1.0f;
 		光照.ambient = 0.25f;
-		渲染器.scene().scene_apply(相机, 光照, engine::Fog_Data{});
+		渲染器.scene().scene_apply(相机, 光照, SilverEngine::Fog_Data{});
 	}
 }
 
@@ -87,14 +87,14 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 水平面可见)
 {
-	engine::Renderer 渲染器;
+	SilverEngine::Renderer 渲染器;
 	ASSERT_TRUE(渲染器.init(hidden_config()));
 	if (!渲染器.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	应用场景(渲染器);
 	//白色纹理 ＋ 20×20 水平面
 	渲染器.resource().texture_bind_set(0);
-	engine::Mesh_Handle 地面 = 0;
+	SilverEngine::Mesh_Handle 地面 = 0;
 	ASSERT_TRUE(渲染器.resource().mesh_load(地面, 水平面数据(20.0f)));
 	ASSERT_TRUE(渲染器.resource().mesh_draw(地面, nullptr));
 	std::vector<uint8_t> 像素(pixel_bytes());
@@ -112,14 +112,14 @@ TEST_F(Renderer_Scene_Test, 水平面可见)
 */
 TEST_F(Renderer_Scene_Test, 竖直面可见)
 {
-	engine::Renderer 渲染器;
+	SilverEngine::Renderer 渲染器;
 	ASSERT_TRUE(渲染器.init(hidden_config()));
 	if (!渲染器.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	应用场景(渲染器);
 	//白色纹理 ＋ 2×2 竖直面，放在相机正前方
 	渲染器.resource().texture_bind_set(0);
-	engine::Mesh_Handle 立板 = 0;
+	SilverEngine::Mesh_Handle 立板 = 0;
 	ASSERT_TRUE(渲染器.resource().mesh_load(立板, 竖直面数据(1.0f, 1.0f)));
 	const std::array<float, 16> 平移 = {
 		1.0f, 0.0f, 0.0f, 0.0f,

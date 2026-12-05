@@ -9,7 +9,7 @@
 
 TEST(Renderer_Cluster_Test, 光源记录上传与开关)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化：能力与开关均为假、计数为 0、启用被拒
 	EXPECT_FALSE(renderer.compute().cluster_supported());
 	EXPECT_FALSE(renderer.compute().cluster_enable_get());
@@ -55,7 +55,7 @@ TEST(Renderer_Cluster_Test, 光源记录上传与开关)
 //分簇网格与 CPU 逐簇计数参考（第二百六十七轮）
 TEST(Renderer_Cluster_Test, 分簇网格与逐簇计数参考)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化：网格查询失败、设置被拒、计数失败
 	uint32_t grid_x = 1;
 	uint32_t grid_y = 1;
@@ -114,7 +114,7 @@ TEST(Renderer_Cluster_Test, 分簇网格与逐簇计数参考)
 //GPU 逐簇计数与 CPU 参考一致（第二百六十八轮）
 TEST(Renderer_Cluster_Test, GPU逐簇计数与CPU参考一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	std::vector<uint32_t> cpu_counts(4096);
 	std::vector<uint32_t> gpu_counts(4096);
@@ -149,7 +149,7 @@ TEST(Renderer_Cluster_Test, GPU逐簇计数与CPU参考一致)
 //块内前缀和与 CPU 参考一致（第二百六十九轮）
 TEST(Renderer_Cluster_Test, 块内前缀和与CPU参考一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//固定计数序列（3456 簇；值域 0..19，便于人工对数）
 	constexpr uint32_t COUNT = 3456;
@@ -191,7 +191,7 @@ TEST(Renderer_Cluster_Test, 块内前缀和与CPU参考一致)
 //全量前缀和与 CPU 参考一致（第二百七十轮）
 TEST(Renderer_Cluster_Test, 全量前缀和与CPU参考一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//固定计数序列（4096 簇 = 16 块，覆盖块上限）
 	constexpr uint32_t COUNT = 4096;
@@ -221,7 +221,7 @@ TEST(Renderer_Cluster_Test, 全量前缀和与CPU参考一致)
 //簇光源列表与 CPU 参考成员一致（第二百七十一轮）
 TEST(Renderer_Cluster_Test, 簇光源列表与CPU参考一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	constexpr uint32_t CLUSTERS = 3456;
 	//场景：主方向光 ＋ 一盏点光 ＋ 一盏聚光
@@ -278,7 +278,7 @@ TEST(Renderer_Cluster_Test, 簇光源列表与CPU参考一致)
 //簇数据整备与观测（第二百七十二轮）
 TEST(Renderer_Cluster_Test, 簇数据整备与观测)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	constexpr uint32_t CLUSTERS = 3456;
 	//场景：主方向光 ＋ 点光 ＋ 聚光
@@ -340,15 +340,15 @@ TEST(Renderer_Cluster_Test, 簇数据整备与观测)
 TEST(Renderer_Cluster_Test, 帧内整备与统计)
 {
 	//默认关闭：帧统计簇字段为零（零开销）
-	engine::Renderer off;
+	SilverEngine::Renderer off;
 	ASSERT_TRUE(off.init(hidden_config()));
 	ASSERT_TRUE(off.frame_render());
-	engine::Frame_Stats stats_off = off.frame_stats_get();
+	SilverEngine::Frame_Stats stats_off = off.frame_stats_get();
 	EXPECT_DOUBLE_EQ(stats_off.cluster_build_ms, 0.0);
 	EXPECT_EQ(stats_off.cluster_entries, 0u);
 
 	//开启：需要计算能力（不支持时跳过）
-	engine::Renderer on;
+	SilverEngine::Renderer on;
 	ASSERT_TRUE(on.init(hidden_config()));
 	if (!on.compute().cluster_supported())
 	{
@@ -359,7 +359,7 @@ TEST(Renderer_Cluster_Test, 帧内整备与统计)
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
 	ASSERT_TRUE(on.scene().light_add_point(position, color, 10.0f, 0.5f, 0.1f));
 	ASSERT_TRUE(on.frame_render());
-	engine::Frame_Stats stats_on = on.frame_stats_get();
+	SilverEngine::Frame_Stats stats_on = on.frame_stats_get();
 	EXPECT_GT(stats_on.cluster_entries, 0u);
 	EXPECT_GE(stats_on.cluster_build_ms, 0.0);
 	EXPECT_EQ(on.compute().cluster_entries_get(), stats_on.cluster_entries);
@@ -367,7 +367,7 @@ TEST(Renderer_Cluster_Test, 帧内整备与统计)
 	//关闭后观测清零
 	ASSERT_TRUE(on.compute().cluster_enable_set(false));
 	ASSERT_TRUE(on.frame_render());
-	engine::Frame_Stats stats_closed = on.frame_stats_get();
+	SilverEngine::Frame_Stats stats_closed = on.frame_stats_get();
 	EXPECT_EQ(stats_closed.cluster_entries, 0u);
 }
 
@@ -383,12 +383,12 @@ TEST(Renderer_Cluster_Test, 开关组合矩阵)
 	//八种组合
 	for (uint32_t combo = 0; combo < 8; ++combo)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = 1;
 		config.gpu_cull_enable = (combo & 1u) != 0;
 		config.hiz_enable = (combo & 2u) != 0;
 		config.cluster_enable = (combo & 4u) != 0;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		//请求 Cluster 但不支持时跳过（降级矩阵口径）
 		if (config.cluster_enable)
@@ -399,7 +399,7 @@ TEST(Renderer_Cluster_Test, 开关组合矩阵)
 		}
 		renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 		//全屏墙（z = 3，放大 30 倍）＋ 墙后 10 实例
 		std::array<float, 16> wall = identity_matrix();
@@ -434,7 +434,7 @@ TEST(Renderer_Cluster_Test, 开关组合矩阵)
 //构建性能对照（第二百七十六轮；CPU / GPU 整备耗时基线）
 TEST(Renderer_Cluster_Test, 构建性能对照)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	constexpr uint32_t CLUSTERS = 3456;
 	constexpr uint32_t LIST_CAPACITY = CLUSTERS * 70u;
@@ -507,9 +507,9 @@ TEST(Renderer_Cluster_Test, 组合矩阵_阴影与MSAA)
 			std::vector<std::vector<uint8_t>> pair;
 			for (uint32_t cluster_index = 0; cluster_index < 2; ++cluster_index)
 			{
-				engine::Renderer_Config config = hidden_config();
+				SilverEngine::Renderer_Config config = hidden_config();
 				config.msaa_samples = msaa_list[msaa_index];
-				engine::Renderer renderer;
+				SilverEngine::Renderer renderer;
 				ASSERT_TRUE(renderer.init(config));
 				if (cluster_index != 0)
 				{
@@ -520,7 +520,7 @@ TEST(Renderer_Cluster_Test, 组合矩阵_阴影与MSAA)
 				renderer.scene().shadow_enable_set(shadow_index != 0);
 				renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 				renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-				engine::Mesh_Handle mesh = 0;
+				SilverEngine::Mesh_Handle mesh = 0;
 				ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 				//全屏墙（z = 3，放大 30 倍）＋ 墙后 10 实例
 				std::array<float, 16> wall = identity_matrix();

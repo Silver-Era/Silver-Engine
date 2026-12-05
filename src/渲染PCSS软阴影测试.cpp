@@ -32,9 +32,9 @@ namespace
 	}
 
 	//构造「方向光沿 +Z、环境光 0」的光照组
-	engine::Light_Data positive_z_light(void)
+	SilverEngine::Light_Data positive_z_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
@@ -42,15 +42,15 @@ namespace
 	}
 
 	//应用相机与光照并开启阴影
-	void scene_apply(engine::Renderer& renderer, const engine::Camera_Data& camera, const engine::Light_Data& light)
+	void scene_apply(SilverEngine::Renderer& renderer, const SilverEngine::Camera_Data& camera, const SilverEngine::Light_Data& light)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 	}
 
 	//绘制固定场景并推进一帧，返回画面像素（接收面在原点、遮挡面 z = -3，半影宽度可达数纹素）
-	std::vector<uint8_t> draw_scene(engine::Renderer& renderer, engine::Mesh_Handle occluder, engine::Mesh_Handle receiver)
+	std::vector<uint8_t> draw_scene(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle occluder, SilverEngine::Mesh_Handle receiver)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(occluder, occluder_model(0.0f, 0.0f, -3.0f).data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, translate_model(0.0f, 0.0f, 0.0f).data()));
@@ -79,21 +79,21 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, PCSS关闭口径逐字节一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Light_Data light = positive_z_light();
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light = positive_z_light();
 	//默认（关闭）渲染
 	scene_apply(renderer, camera, light);
 	const std::vector<uint8_t> reference = draw_scene(renderer, occluder, receiver);
@@ -119,21 +119,21 @@ TEST_F(Renderer_Scene_Test, PCSS关闭口径逐字节一致)
 */
 TEST_F(Renderer_Scene_Test, PCSS开启改变阴影边界)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Light_Data light = positive_z_light();
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light = positive_z_light();
 	//关闭：基准帧（先确认中心确实被遮蔽，否则差异断言无意义）
 	scene_apply(renderer, camera, light);
 	const std::vector<uint8_t> hard = draw_scene(renderer, occluder, receiver);
@@ -162,7 +162,7 @@ TEST_F(Renderer_Scene_Test, PCSS开启改变阴影边界)
 */
 TEST_F(Renderer_Scene_Test, PCSS门面钳制与关闭)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//越界参数（搜索 100 / 半径 0.5）→ 钳制后仍可开启
 	renderer.scene().shadow_pcss_set(true, 100.0f, 0.5f);

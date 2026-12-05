@@ -24,7 +24,7 @@ namespace
 	};
 
 	//环境着色场景：中性灰立方体 ＋ 正对相机的方向光
-	void environment_scene_register(engine::Renderer& renderer, engine::Mesh_Handle& mesh, uint64_t& texture)
+	void environment_scene_register(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle& mesh, uint64_t& texture)
 	{
 		std::vector<uint8_t> texels = solid_gray();
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
@@ -38,7 +38,7 @@ namespace
 	}
 
 	//画一帧并回读
-	std::vector<uint8_t> environment_frame(engine::Renderer& renderer, engine::Mesh_Handle mesh)
+	std::vector<uint8_t> environment_frame(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mesh)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -64,7 +64,7 @@ namespace
 //未初始化读取：颜色与强度均为 0
 TEST_F(Renderer_Environment_Test, 未初始化读取为零)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	float color[3] = { 1.0f, 1.0f, 1.0f };
 	float intensity = 9.0f;
 	renderer.scene().environment_get(color, &intensity);
@@ -77,7 +77,7 @@ TEST_F(Renderer_Environment_Test, 未初始化读取为零)
 //设置合法值后可原样读回
 TEST_F(Renderer_Environment_Test, 设置与读取)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const float color[3] = { 0.2f, 0.4f, 0.6f };
 	renderer.scene().environment_set(color, 1.5f);
@@ -93,7 +93,7 @@ TEST_F(Renderer_Environment_Test, 设置与读取)
 //非法颜色或强度整次忽略，保留上一次合法值
 TEST_F(Renderer_Environment_Test, 非法值整次忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const float valid[3] = { 0.1f, 0.2f, 0.3f };
 	renderer.scene().environment_set(valid, 0.5f);
@@ -114,9 +114,9 @@ TEST_F(Renderer_Environment_Test, 非法值整次忽略)
 //场景描述的 environment 字段经 scene_apply 生效
 TEST_F(Renderer_Environment_Test, 场景描述字段生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.environment_color[0] = 0.25f;
 	scene.environment_color[1] = 0.50f;
 	scene.environment_color[2] = 0.75f;
@@ -134,10 +134,10 @@ TEST_F(Renderer_Environment_Test, 场景描述字段生效)
 //环境关闭（默认 0）：连续两帧逐字节一致
 TEST_F(Renderer_Environment_Test, 环境关闭默认帧稳定)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	environment_scene_register(renderer, mesh, texture);
 	std::vector<uint8_t> first = environment_frame(renderer, mesh);
@@ -150,10 +150,10 @@ TEST_F(Renderer_Environment_Test, 环境关闭默认帧稳定)
 //环境开启：画面可区分且中心亮度不下降
 TEST_F(Renderer_Environment_Test, 环境开启提亮画面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	environment_scene_register(renderer, mesh, texture);
 	//环境关闭基线
@@ -174,10 +174,10 @@ TEST_F(Renderer_Environment_Test, 环境开启提亮画面)
 //环境立方图采样：天空盒开启时环境颜色随贴图变化，关闭时退回常量
 TEST_F(Renderer_Environment_Test, 环境立方图采样生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	uint64_t texture = 0;
 	environment_scene_register(renderer, mesh, texture);
 	//环境白色 tint、强度 1；天空盒自身 IBL 强度归零，避免混入
@@ -220,7 +220,7 @@ TEST_F(Renderer_Environment_Test, 环境立方图采样生效)
 */
 TEST_F(Renderer_Environment_Test, 环境漫反射方向平均生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	//灰球（球面法线覆盖多个立方体面）
@@ -228,7 +228,7 @@ TEST_F(Renderer_Environment_Test, 环境漫反射方向平均生效)
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, gray.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 24, 12));
 	//压低方向光、关闭高光，突出环境漫反射
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };

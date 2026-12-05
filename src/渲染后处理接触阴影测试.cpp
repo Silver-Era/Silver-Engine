@@ -13,9 +13,9 @@ namespace
 	构造水平遮挡板（y = height 平面，xz 半宽 half）
 	顶点顺序与 quad_data 一致（同一套索引）。
 	*/
-	engine::Mesh_Data horizontal_quad(float half, float height)
+	SilverEngine::Mesh_Data horizontal_quad(float half, float height)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -half, height, -half }, { 0.0f, 1.0f } },
 			{ { -half, height, half }, { 0.0f, 0.0f } },
@@ -29,9 +29,9 @@ namespace
 	/*
 	构造位于指定中心与深度的竖直四边形（朝向相机 +Z；无 UV 依赖）
 	*/
-	engine::Mesh_Data offset_quad(float half, float center_x, float center_z)
+	SilverEngine::Mesh_Data offset_quad(float half, float center_x, float center_z)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { center_x - half, -half, center_z }, { 0.0f, 1.0f } },
 			{ { center_x + half, -half, center_z }, { 1.0f, 1.0f } },
@@ -52,7 +52,7 @@ namespace
 	std::vector<uint8_t> render_contact(const std::string& frag, float strength, float seed = 0.0f,
 		float thickness = 0.0f)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -68,18 +68,18 @@ namespace
 		renderer.device().render_target_present_set(scene_target);
 
 		//方向光自相机一侧斜射（光线朝左后方，便于接收面射线扫过侧后方的遮挡板）
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[0] = -0.5f;
 		light.direction[2] = 0.866f;
 		light.intensity = 1.0f;
 		light.ambient = 0.3f;
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 
 		//左侧接收面（z = 0）与右侧偏后遮挡板（z = -0.4）
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(receiver, offset_quad(0.5f, -0.45f, 0.0f)));
 		EXPECT_TRUE(renderer.resource().mesh_load(occluder, offset_quad(0.5f, 0.45f, -0.4f)));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, nullptr));
@@ -121,7 +121,7 @@ namespace
 	std::vector<uint8_t> render_contact_spot(float strength, uint32_t slot,
 		const float spot_direction[3])
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -137,11 +137,11 @@ namespace
 		renderer.device().render_target_present_set(scene_target);
 
 		//方向光关闭（强度 0），环境光 0.3
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.intensity = 0.0f;
 		light.ambient = 0.3f;
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 
 		//聚光灯：位于接收面右后方（照射方向与方向光口径接近，便于扫过遮挡板；半径 6，锥 30° / 45°）
@@ -151,8 +151,8 @@ namespace
 			6.0f, 1.0f, 30.0f, 45.0f, 0.0f));
 
 		//左侧接收面（z = 0）与右侧偏后遮挡板（z = -0.4）
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(receiver, offset_quad(0.5f, -0.45f, 0.0f)));
 		EXPECT_TRUE(renderer.resource().mesh_load(occluder, offset_quad(0.5f, 0.45f, -0.4f)));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, nullptr));
@@ -176,7 +176,7 @@ namespace
 	std::vector<uint8_t> render_contact_point(float strength, uint32_t slot, bool spot_slot,
 		uint32_t filler_count = 0)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -192,11 +192,11 @@ namespace
 		renderer.device().render_target_present_set(scene_target);
 
 		//方向光关闭（强度 0），环境光 0.3
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.intensity = 0.0f;
 		light.ambient = 0.3f;
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 
 		//点光源：与聚光灯用例同灯位（右后方、半径 6）
@@ -217,8 +217,8 @@ namespace
 			EXPECT_TRUE(renderer.scene().light_add_point(point_position, point_color, 6.0f, 1.0f, 0.0f));
 
 		//左侧接收面（z = 0）与右侧偏后遮挡板（z = -0.4）
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(receiver, offset_quad(0.5f, -0.45f, 0.0f)));
 		EXPECT_TRUE(renderer.resource().mesh_load(occluder, offset_quad(0.5f, 0.45f, -0.4f)));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, nullptr));
@@ -237,7 +237,7 @@ namespace
 //强度 0 时接触阴影阶段原样输出：与直通管线逐通道差不超过 4
 TEST_F(Renderer_Post_Chain_Test, 接触阴影关闭原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -250,7 +250,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影关闭原样输出)
 //强度 > 0 时近处遮挡在接收面上形成压暗（差异像素与压暗像素均超过阈值）
 TEST_F(Renderer_Post_Chain_Test, 接触阴影开启压暗接收面)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -289,7 +289,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影开启压暗接收面)
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影抖动相位生效)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -313,7 +313,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影抖动相位生效)
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影厚度上限参数化)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -341,7 +341,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影厚度上限参数化)
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影聚光灯生效)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -362,7 +362,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影聚光灯生效)
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影聚光灯空槽位与锥外原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -386,7 +386,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影聚光灯空槽位与锥外原样�
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影点光源生效)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -405,7 +405,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影点光源生效)
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影点光模式聚光槽位原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -422,7 +422,7 @@ TEST_F(Renderer_Post_Chain_Test, 接触阴影点光模式聚光槽位原样输�
 */
 TEST_F(Renderer_Post_Chain_Test, 接触阴影高段槽位点光源)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";

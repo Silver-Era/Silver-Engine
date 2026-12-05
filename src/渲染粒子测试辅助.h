@@ -9,15 +9,15 @@
 namespace
 {
 	//隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(64, 36);
 	}
 
 	//点发射器（数量 32、寿命 0.5..1.0）
-	engine::Particle_Emitter point_emitter(void)
+	SilverEngine::Particle_Emitter point_emitter(void)
 	{
-		engine::Particle_Emitter emitter{};
+		SilverEngine::Particle_Emitter emitter{};
 		emitter.position[0] = 0.0f;
 		emitter.position[1] = 1.0f;
 		emitter.position[2] = 0.0f;
@@ -26,7 +26,7 @@ namespace
 		emitter.speed_max = 2.0f;
 		emitter.lifetime_min = 0.5f;
 		emitter.lifetime_max = 1.0f;
-		emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+		emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 		emitter.count = 32;
 		return emitter;
 	}

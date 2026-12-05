@@ -11,7 +11,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -66,7 +66,7 @@ TEST_F(Renderer_Ui_Text_Align_Test, 左右对齐像素分布)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -100,7 +100,7 @@ TEST_F(Renderer_Ui_Text_Align_Test, 居中与未知句柄)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -153,7 +153,7 @@ TEST_F(Renderer_Ui_Text_Align_Test, 字间距撑宽像素右边界)
 {
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

@@ -11,7 +11,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -43,7 +43,7 @@ class Renderer_Ui_Nested_Clip_Test : public ::testing::Test
 //两级裁剪容器：子项只保留最内层交集区域
 TEST_F(Renderer_Ui_Nested_Clip_Test, 嵌套裁剪相交)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -80,7 +80,7 @@ TEST_F(Renderer_Ui_Nested_Clip_Test, 嵌套裁剪相交)
 //圆角裁剪：完全落在角部切除区的子项不绘制，中心子项照常绘制
 TEST_F(Renderer_Ui_Nested_Clip_Test, 圆角容器角部子项被裁)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -112,7 +112,7 @@ TEST_F(Renderer_Ui_Nested_Clip_Test, 圆角容器角部子项被裁)
 //圆角背景：四角不留背景色，中心仍填充
 TEST_F(Renderer_Ui_Nested_Clip_Test, 圆角背景不越界)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

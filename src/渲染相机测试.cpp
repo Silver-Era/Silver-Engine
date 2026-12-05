@@ -12,7 +12,7 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(320, 180);
 	}
@@ -26,7 +26,7 @@ class Renderer_Camera_Test : public ::testing::Test
 //设置位置与注视点后推进一帧
 TEST_F(Renderer_Camera_Test, 设置位置与注视点)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//把相机拉到前方
 	renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
@@ -38,7 +38,7 @@ TEST_F(Renderer_Camera_Test, 设置位置与注视点)
 //设置视场角与近远平面后推进一帧
 TEST_F(Renderer_Camera_Test, 设置视场角与近远平面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//约 60 度视场角
 	renderer.scene().camera_fov_set(1.0472f);
@@ -50,7 +50,7 @@ TEST_F(Renderer_Camera_Test, 设置视场角与近远平面)
 //拉远拉近组合设置后连续多帧推进
 TEST_F(Renderer_Camera_Test, 组合设置连续跑帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//连续五帧逐步拉近
 	for (uint32_t index = 0; index < 5; ++index)
@@ -66,7 +66,7 @@ TEST_F(Renderer_Camera_Test, 组合设置连续跑帧)
 //极端视场角设置后推进一帧不崩溃
 TEST_F(Renderer_Camera_Test, 极端视场角不崩溃)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//很小的视场角
 	renderer.scene().camera_fov_set(0.1f);
@@ -79,7 +79,7 @@ TEST_F(Renderer_Camera_Test, 极端视场角不崩溃)
 //未初始化时各相机设置接口为安全无操作
 TEST_F(Renderer_Camera_Test, 未初始化设置相机无副作用)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         //未初始化时逐个调用各设置接口
         renderer.scene().camera_position_set(1.0f, 2.0f, 3.0f);
         renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
@@ -97,7 +97,7 @@ TEST_F(Renderer_Camera_Test, 未初始化设置相机无副作用)
 */
 TEST_F(Renderer_Camera_Test, 相机屏幕投影与反投影)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//原点 → 屏幕中心
 	const float origin[3] = { 0.0f, 0.0f, 0.0f };
@@ -133,7 +133,7 @@ TEST_F(Renderer_Camera_Test, 相机屏幕投影与反投影)
 	EXPECT_NEAR(round_v, screen_v, 1e-3f);
 	EXPECT_NEAR(round_depth, screen_depth, 1e-3f);
 	//未初始化：两入口均返回假
-	engine::Renderer uninitialized;
+	SilverEngine::Renderer uninitialized;
 	EXPECT_FALSE(uninitialized.scene().camera_project(origin, &u, &v, &depth));
 	EXPECT_FALSE(uninitialized.scene().camera_unproject(0.5f, 0.5f, 0.5f, world));
 }
@@ -145,7 +145,7 @@ TEST_F(Renderer_Camera_Test, 相机屏幕投影与反投影)
 */
 TEST_F(Renderer_Camera_Test, 包围盒视锥可见性)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//原点附近的小盒（可见）
 	const float center_min[3] = { -0.5f, -0.5f, -0.5f };
@@ -170,7 +170,7 @@ TEST_F(Renderer_Camera_Test, 包围盒视锥可见性)
 	//空入参 / 未初始化
 	EXPECT_FALSE(renderer.scene().camera_aabb_visible(nullptr, center_max));
 	EXPECT_FALSE(renderer.scene().camera_aabb_visible(center_min, nullptr));
-	engine::Renderer uninitialized;
+	SilverEngine::Renderer uninitialized;
 	EXPECT_FALSE(uninitialized.scene().camera_aabb_visible(center_min, center_max));
 }
 
@@ -181,7 +181,7 @@ TEST_F(Renderer_Camera_Test, 包围盒视锥可见性)
 */
 TEST_F(Renderer_Camera_Test, 相机矩阵导出)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	float matrix[16] = {};
 	ASSERT_TRUE(renderer.scene().camera_view_proj(matrix));
@@ -209,7 +209,7 @@ TEST_F(Renderer_Camera_Test, 相机矩阵导出)
 	EXPECT_LT(depth, 1.0f);
 
 	//未初始化 / 空出参
-	engine::Renderer uninitialized;
+	SilverEngine::Renderer uninitialized;
 	EXPECT_FALSE(uninitialized.scene().camera_view_proj(matrix));
 	EXPECT_FALSE(renderer.scene().camera_view_proj(nullptr));
 }
@@ -221,7 +221,7 @@ TEST_F(Renderer_Camera_Test, 相机矩阵导出)
 */
 TEST_F(Renderer_Camera_Test, 正交投影与状态查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认状态
 	float fov = 0.0f;
@@ -263,7 +263,7 @@ TEST_F(Renderer_Camera_Test, 正交投影与状态查询)
 	EXPECT_FALSE(ortho_enabled);
 
 	//未初始化查询返回假
-	engine::Renderer cold;
+	SilverEngine::Renderer cold;
 	EXPECT_FALSE(cold.scene().camera_fov_get(&fov));
 	EXPECT_FALSE(cold.scene().camera_ortho_get(&ortho_enabled, &ortho_height));
 	//未初始化设置无副作用（不崩溃即可）
@@ -277,7 +277,7 @@ TEST_F(Renderer_Camera_Test, 正交投影与状态查询)
 */
 TEST_F(Renderer_Camera_Test, 视深可见高度查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//透视：视深 3 → 约 3.464
 	float height = 0.0f;
@@ -304,6 +304,6 @@ TEST_F(Renderer_Camera_Test, 视深可见高度查询)
 	EXPECT_NEAR(far_height, 2.0f, 1e-3f);
 
 	//未初始化
-	engine::Renderer cold;
+	SilverEngine::Renderer cold;
 	EXPECT_FALSE(cold.scene().camera_world_height_at(3.0f, &height));
 }

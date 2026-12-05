@@ -15,7 +15,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -88,7 +88,7 @@ TEST_F(Renderer_Ui_Scroll_Test, 滚动偏移存取与夹紧)
 //滚动偏移平移直接子节点矩形（基准矩形保持不变，逐帧幂等）
 TEST_F(Renderer_Ui_Scroll_Test, 内容偏移改变矩形)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -124,7 +124,7 @@ TEST_F(Renderer_Ui_Scroll_Test, 内容偏移改变矩形)
 //命中测试使用滚动后的矩形
 TEST_F(Renderer_Ui_Scroll_Test, 命中随滚动偏移)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();
@@ -165,7 +165,7 @@ TEST_F(Renderer_Ui_Scroll_Test, 命中随滚动偏移)
 //像素：滚动后的内容在父裁剪内移动
 TEST_F(Renderer_Ui_Scroll_Test, 内容随偏移移动)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -207,7 +207,7 @@ TEST_F(Renderer_Ui_Scroll_Test, 内容随偏移移动)
 //滚动阶段性能基线：64 个子节点逐帧滚动，记录 ms/帧（不设硬阈值）
 TEST_F(Renderer_Ui_Scroll_Test, 滚动阶段性能基线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

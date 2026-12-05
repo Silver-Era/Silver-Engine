@@ -11,7 +11,7 @@
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -45,7 +45,7 @@ class Renderer_Ui_Cache_Key_Test : public ::testing::Test
 //区域宽度亚像素抖动仍命中
 TEST_F(Renderer_Ui_Cache_Key_Test, 宽度量化命中)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";

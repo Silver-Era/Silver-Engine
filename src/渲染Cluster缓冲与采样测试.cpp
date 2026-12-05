@@ -8,7 +8,7 @@
 TEST(Renderer_Cluster_Test, 光源登记上限与截断)
 {
 	//关闭 Cluster：登记上限 32 盏，第 33 盏被拒并置截断标志
-	engine::Renderer off;
+	SilverEngine::Renderer off;
 	ASSERT_TRUE(off.init(hidden_config()));
 	for (uint32_t index = 0; index < 32; ++index)
 	{
@@ -26,7 +26,7 @@ TEST(Renderer_Cluster_Test, 光源登记上限与截断)
 	EXPECT_EQ(off.scene().point_light_count(), 0u);
 
 	//开启 Cluster：可登记超过 8 盏（本用例登记 32 盏）
-	engine::Renderer on;
+	SilverEngine::Renderer on;
 	ASSERT_TRUE(on.init(hidden_config()));
 	if (!on.compute().cluster_supported())
 	{
@@ -57,7 +57,7 @@ TEST(Renderer_Cluster_Test, 光源登记上限与截断)
 //光源容量边界（第二百八十三轮）
 TEST(Renderer_Cluster_Test, 光源容量边界)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//本机不支持计算路径时跳过（Cluster 开启路径不可用）
 	if (!renderer.compute().cluster_supported())
@@ -78,7 +78,7 @@ TEST(Renderer_Cluster_Test, 光源容量边界)
 	EXPECT_EQ(renderer.scene().point_light_count(), CAPACITY);
 	//记录数在基线上增长；容量约束下有效数仍为 1024
 	EXPECT_EQ(renderer.scene().light_record_count(), base_records + CAPACITY);
-	EXPECT_EQ(engine::light_effective_count(base_records + CAPACITY, true), CAPACITY);
+	EXPECT_EQ(SilverEngine::light_effective_count(base_records + CAPACITY, true), CAPACITY);
 	//第 1025 盏被拒
 	const float extra_position[3] = { 3.0f, 0.0f, 0.0f };
 	const float extra_color[3] = { 1.0f, 1.0f, 1.0f };
@@ -103,9 +103,9 @@ TEST(Renderer_Cluster_Test, 图形set0簇缓冲上传)
 	std::vector<std::vector<uint8_t>> results;
 	for (uint32_t cluster_index = 0; cluster_index < 2; ++cluster_index)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.cluster_enable = cluster_index != 0;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		//开启态需要计算路径
 		if (config.cluster_enable)
@@ -116,7 +116,7 @@ TEST(Renderer_Cluster_Test, 图形set0簇缓冲上传)
 		}
 		renderer.scene().camera_position_set(0.0f, 0.0f, 5.0f);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 		//一盏点光（半径 10 保守覆盖全簇）
 		const float position[3] = { 0.0f, 0.0f, 0.0f };
@@ -129,7 +129,7 @@ TEST(Renderer_Cluster_Test, 图形set0簇缓冲上传)
 			ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 			ASSERT_TRUE(renderer.frame_render(pixels.data(), pixel_count, nullptr, nullptr));
 		}
-		engine::Frame_Stats stats = renderer.frame_stats_get();
+		SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		//关闭：零上传
 		if (cluster_index == 0)
 			EXPECT_EQ(stats.cluster_gpu_bytes, 0u);
@@ -161,9 +161,9 @@ TEST(Renderer_Cluster_Test, 片元簇采样_八盏等价)
 	std::vector<std::vector<uint8_t>> results;
 	for (uint32_t cluster_index = 0; cluster_index < 2; ++cluster_index)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		//开启态需要计算路径
 		if (cluster_index != 0)
@@ -180,7 +180,7 @@ TEST(Renderer_Cluster_Test, 片元簇采样_八盏等价)
 		const float no_direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float no_color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(no_direction, no_color, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 		//六盏点光 ＋ 两盏聚光（半径 20，均保守覆盖全部簇）
 		const float color[3] = { 0.3f, 0.5f, 0.7f };
@@ -226,9 +226,9 @@ TEST(Renderer_Cluster_Test, 片元簇采样_三十三盏扩展)
 	std::vector<std::vector<uint8_t>> results;
 	for (uint32_t cluster_index = 0; cluster_index < 2; ++cluster_index)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		//开启态需要计算路径
 		if (cluster_index != 0)
@@ -245,7 +245,7 @@ TEST(Renderer_Cluster_Test, 片元簇采样_三十三盏扩展)
 		const float no_direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float no_color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(no_direction, no_color, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 		//前 32 盏（半径 20 覆盖全部簇；强度压低避免画面饱和后第 33 盏不可见）
 		const float color[3] = { 0.4f, 0.5f, 0.6f };
@@ -268,7 +268,7 @@ TEST(Renderer_Cluster_Test, 片元簇采样_三十三盏扩展)
 			ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 			ASSERT_TRUE(renderer.frame_render(pixels.data(), pixel_count, nullptr, nullptr));
 		}
-		engine::Frame_Stats stats = renderer.frame_stats_get();
+		SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		//关闭态：截断标志置 1；开启态：无截断
 		EXPECT_EQ(stats.light_truncated, cluster_index == 0 ? 1u : 0u);
 		results.push_back(std::move(pixels));
@@ -292,9 +292,9 @@ TEST(Renderer_Cluster_Test, 片元簇采样_MSAA四倍等价)
 	std::vector<std::vector<uint8_t>> results;
 	for (uint32_t cluster_index = 0; cluster_index < 2; ++cluster_index)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = 4;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		//开启态需要计算路径
 		if (cluster_index != 0)
@@ -311,7 +311,7 @@ TEST(Renderer_Cluster_Test, 片元簇采样_MSAA四倍等价)
 		const float no_direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float no_color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(no_direction, no_color, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 		//六盏点光 ＋ 两盏聚光（半径 20，均保守覆盖全部簇）
 		const float color[3] = { 0.3f, 0.5f, 0.7f };

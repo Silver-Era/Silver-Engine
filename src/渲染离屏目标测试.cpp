@@ -13,7 +13,7 @@
 //未初始化时创建渲染目标失败
 TEST_F(Renderer_Offscreen_Test, 未初始化创建目标失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未 init 直接创建
 	uint64_t handle = 7;
 	EXPECT_FALSE(renderer.resource().render_target_create(handle, 32, 32));
@@ -24,7 +24,7 @@ TEST_F(Renderer_Offscreen_Test, 未初始化创建目标失败)
 //渲染目标的创建与销毁幂等
 TEST_F(Renderer_Offscreen_Test, 创建销毁目标幂等)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//首次创建
 	uint64_t first = 0;
@@ -43,7 +43,7 @@ TEST_F(Renderer_Offscreen_Test, 创建销毁目标幂等)
 //把场景渲染到离屏目标并回读目标内容
 TEST_F(Renderer_Offscreen_Test, 渲染到目标并回读)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -55,7 +55,7 @@ TEST_F(Renderer_Offscreen_Test, 渲染到目标并回读)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_green(2, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//本帧渲染到目标
@@ -90,7 +90,7 @@ TEST_F(Renderer_Offscreen_Test, 渲染到目标并回读)
 //以目标作纹理采样：完成「离屏渲染 → 采样合成」闭环
 TEST_F(Renderer_Offscreen_Test, 目标可作纹理采样闭环)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -101,7 +101,7 @@ TEST_F(Renderer_Offscreen_Test, 目标可作纹理采样闭环)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_green(2, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	std::array<float, 16> full = full_screen_matrix();
 
@@ -136,7 +136,7 @@ TEST_F(Renderer_Offscreen_Test, 目标可作纹理采样闭环)
 //无效渲染目标句柄回落交换链路径
 TEST_F(Renderer_Offscreen_Test, 无效目标句柄回落交换链)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -147,7 +147,7 @@ TEST_F(Renderer_Offscreen_Test, 无效目标句柄回落交换链)
 	std::vector<uint8_t> texels = solid_green(2, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	std::array<float, 16> full = full_screen_matrix();
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, full.data()));
@@ -168,7 +168,7 @@ TEST_F(Renderer_Offscreen_Test, 无效目标句柄回落交换链)
 */
 TEST_F(Renderer_Offscreen_Test, 读回离屏目标内容)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//创建与窗口同尺寸的目标
 	uint64_t target = 0;
@@ -177,7 +177,7 @@ TEST_F(Renderer_Offscreen_Test, 读回离屏目标内容)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_green(2, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	std::array<float, 16> full = full_screen_matrix();
 	renderer.device().render_target_set(target);
@@ -214,14 +214,14 @@ TEST_F(Renderer_Offscreen_Test, 读回离屏目标内容)
 */
 TEST_F(Renderer_Offscreen_Test, 子区域读回与整幅一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(target, WINDOW_WIDTH, WINDOW_HEIGHT));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_green(2, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	std::array<float, 16> full = full_screen_matrix();
 	renderer.device().render_target_set(target);
@@ -278,7 +278,7 @@ TEST_F(Renderer_Offscreen_Test, 子区域读回与整幅一致)
 */
 TEST_F(Renderer_Offscreen_Test, 读回参数校验)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	std::vector<uint8_t> pixels(64 * 36 * 4);
 	//未初始化
 	EXPECT_FALSE(renderer.resource().render_target_readback(1, pixels.data(), static_cast<uint32_t>(pixels.size()), nullptr, nullptr));
@@ -304,14 +304,14 @@ TEST_F(Renderer_Offscreen_Test, 读回参数校验)
 */
 TEST_F(Renderer_Offscreen_Test, 深度读回区分几何与清屏)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
         uint64_t target = 0;
         ASSERT_TRUE(renderer.resource().render_target_create(target, WINDOW_WIDTH, WINDOW_HEIGHT));
         uint64_t texture = 0;
         std::vector<uint8_t> texels = solid_green(2, 2);
         ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-        engine::Mesh_Handle handle = 0;
+        SilverEngine::Mesh_Handle handle = 0;
         ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
         //用单位矩阵（四边形不放大）：中心被覆盖、四角仍为清屏背景
         renderer.device().render_target_set(target);
@@ -359,7 +359,7 @@ TEST_F(Renderer_Offscreen_Test, 深度读回区分几何与清屏)
 */
 TEST_F(Renderer_Offscreen_Test, 目标尺寸可查询)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         //未初始化：返回假且出参归零
         uint32_t width = 7;
         uint32_t height = 7;
@@ -406,11 +406,11 @@ TEST_F(Renderer_Offscreen_Test, 目标尺寸可查询)
 */
 TEST_F(Renderer_Offscreen_Test, 深度子区域读回)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(target, WINDOW_WIDTH, WINDOW_HEIGHT));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//渲染一帧（四边形覆盖中心）
 	renderer.device().render_target_set(target);

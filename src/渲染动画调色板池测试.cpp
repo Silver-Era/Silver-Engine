@@ -18,7 +18,7 @@ class Renderer_Animation_PalettePool_Test : public ::testing::Test
 //顺序分配、释放与空洞复用
 TEST_F(Renderer_Animation_PalettePool_Test, 顺序分配与空洞复用)
 {
-	engine::Animation_Palette_Pool pool;
+	SilverEngine::Animation_Palette_Pool pool;
 	pool.reset(16);
 	//前两段紧邻追加
 	EXPECT_EQ(pool.allocate(4), 0u);
@@ -42,7 +42,7 @@ TEST_F(Renderer_Animation_PalettePool_Test, 顺序分配与空洞复用)
 //容量上限、零条与未知区间
 TEST_F(Renderer_Animation_PalettePool_Test, 容量与非法参数)
 {
-	engine::Animation_Palette_Pool pool;
+	SilverEngine::Animation_Palette_Pool pool;
 	pool.reset(10);
 	//零条与超容量
 	EXPECT_EQ(pool.allocate(0), UINT32_MAX);
@@ -61,7 +61,7 @@ TEST_F(Renderer_Animation_PalettePool_Test, 容量与非法参数)
 //渲染器区间分配：新区间为单位矩阵，释放后按新演员复用
 TEST_F(Renderer_Animation_PalettePool_Test, 渲染器区间分配与读回)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//两段紧邻分配
 	uint32_t first = UINT32_MAX;
@@ -87,16 +87,16 @@ TEST_F(Renderer_Animation_PalettePool_Test, 渲染器区间分配与读回)
 	//未知偏移与超单演员上限
 	EXPECT_FALSE(renderer.resource().animation_palette_release(3));
 	uint32_t ignored = 0;
-	EXPECT_FALSE(renderer.resource().animation_palette_allocate(engine::ANIMATION_ACTOR_BONES_MAX + 1, ignored));
+	EXPECT_FALSE(renderer.resource().animation_palette_allocate(SilverEngine::ANIMATION_ACTOR_BONES_MAX + 1, ignored));
 }
 
 //满容量后拒绝新演员，释放一段后可复用
 TEST_F(Renderer_Animation_PalettePool_Test, 满容量拒绝与释放复用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const uint32_t capacity = renderer.resource().animation_palette_capacity();
-	const uint32_t block = engine::ANIMATION_ACTOR_BONES_MAX;
+	const uint32_t block = SilverEngine::ANIMATION_ACTOR_BONES_MAX;
 	//按单演员上限分块占满
 	uint32_t allocated = 0;
 	uint32_t first_offset = UINT32_MAX;

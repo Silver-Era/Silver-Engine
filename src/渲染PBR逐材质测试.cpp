@@ -20,8 +20,8 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子同帧)
 		blue_texels[index + 0] = 255;
 		blue_texels[index + 3] = 255;
 	}
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	config.hdr_targets = true;
 	ASSERT_TRUE(renderer.init(config));
@@ -33,26 +33,26 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子同帧)
 	const float direction[3] = { 0.4f, -0.25f, -0.9f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
 	renderer.scene().light_set(direction, color, 1.0f, 0.15f);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//三种材质：继承全局（0xFF）/ AgX（4）/ ACES（0）
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Handle inherit_handle = 0;
+	SilverEngine::Material_Handle inherit_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(inherit_handle, base));
-	engine::Material_Data agx_data = base;
+	SilverEngine::Material_Data agx_data = base;
 	agx_data.tone_operator = 4;
-	engine::Material_Handle agx_handle = 0;
+	SilverEngine::Material_Handle agx_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(agx_handle, agx_data));
-	engine::Material_Data aces_data = base;
+	SilverEngine::Material_Data aces_data = base;
 	aces_data.tone_operator = 0;
-	engine::Material_Handle aces_handle = 0;
+	SilverEngine::Material_Handle aces_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(aces_handle, aces_data));
 	//左 / 右各一枚四边形的单帧
-	auto frame_by = [&](engine::Material_Handle left_handle, engine::Material_Handle right_handle)
+	auto frame_by = [&](SilverEngine::Material_Handle left_handle, SilverEngine::Material_Handle right_handle)
 	{
 		std::array<float, 16> left_matrix = quad_offset_matrix(-1.1f);
 		std::array<float, 16> right_matrix = quad_offset_matrix(1.1f);
@@ -111,14 +111,14 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子同帧)
 */
 TEST_F(Renderer_Scene_Test, PBR特性逐材质隔离)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	BYJY_REQUIRE_READBACK(renderer);
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 1.0f, 24, 12));
 	//斜射主光：球面明暗交界与轮廓都可见（sheen / SSS / 各向异性均可观测）
 	const float direction[3] = { 0.4f, -0.25f, -0.9f };
@@ -137,30 +137,30 @@ TEST_F(Renderer_Scene_Test, PBR特性逐材质隔离)
 	renderer.scene().pbr_skin_sss_set(false);
 	renderer.scene().pbr_skin_wrap_set(0.8f);
 	//基础材质与三种特性材质
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.35f;
 	base.pbr_metallic = 0.6f;
-	engine::Material_Handle base_handle = 0;
+	SilverEngine::Material_Handle base_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(base_handle, base));
-	engine::Material_Data aniso = base;
+	SilverEngine::Material_Data aniso = base;
 	aniso.pbr_features_override = true;
-	aniso.pbr_features = engine::PBR_FEATURE_ANISO;
-	engine::Material_Handle aniso_handle = 0;
+	aniso.pbr_features = SilverEngine::PBR_FEATURE_ANISO;
+	SilverEngine::Material_Handle aniso_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(aniso_handle, aniso));
-	engine::Material_Data sheen = base;
+	SilverEngine::Material_Data sheen = base;
 	sheen.pbr_features_override = true;
-	sheen.pbr_features = engine::PBR_FEATURE_SHEEN;
-	engine::Material_Handle sheen_handle = 0;
+	sheen.pbr_features = SilverEngine::PBR_FEATURE_SHEEN;
+	SilverEngine::Material_Handle sheen_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(sheen_handle, sheen));
-	engine::Material_Data sss = base;
+	SilverEngine::Material_Data sss = base;
 	sss.pbr_features_override = true;
-	sss.pbr_features = engine::PBR_FEATURE_SKIN_SSS;
-	engine::Material_Handle sss_handle = 0;
+	sss.pbr_features = SilverEngine::PBR_FEATURE_SKIN_SSS;
+	SilverEngine::Material_Handle sss_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(sss_handle, sss));
 	//左 / 右两枚球：左球换材质、右球恒为基础材质（右半画面作为隔离对照）
-	auto draw_frame = [&](engine::Material_Handle left, engine::Material_Handle right)
+	auto draw_frame = [&](SilverEngine::Material_Handle left, SilverEngine::Material_Handle right)
 	{
 		std::array<float, 16> left_matrix = quad_offset_matrix(-1.1f);
 		std::array<float, 16> right_matrix = quad_offset_matrix(1.1f);
@@ -196,7 +196,7 @@ TEST_F(Renderer_Scene_Test, PBR特性逐材质隔离)
 	//基线：两枚都用基础材质
 	std::vector<uint8_t> baseline = draw_frame(base_handle, base_handle);
 	//逐项只在左球启用，右球保持基础材质（右半必须逐像素不变）
-	auto check_one = [&](engine::Material_Handle feature_handle, const char* label)
+	auto check_one = [&](SilverEngine::Material_Handle feature_handle, const char* label)
 	{
 		std::vector<uint8_t> frame = draw_frame(feature_handle, base_handle);
 		uint32_t left_changed = half_changed(baseline, frame, 0);
@@ -229,8 +229,8 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子透明材质安全)
 	std::vector<uint8_t> texels(2 * 2 * 4, 255);
 	for (std::size_t index = 0; index < texels.size(); index += 4)
 		texels[index + 3] = 128;
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	config.hdr_targets = true;
 	ASSERT_TRUE(renderer.init(config));
@@ -242,20 +242,20 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子透明材质安全)
 	const float direction[3] = { 0.4f, -0.25f, -0.9f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
 	renderer.scene().light_set(direction, color, 1.0f, 0.15f);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//同一半透明材质：继承全局 / 声明 AgX
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
-	base.blend = engine::Blend_Mode::Alpha;
-	engine::Material_Handle inherit_handle = 0;
+	base.blend = SilverEngine::Blend_Mode::Alpha;
+	SilverEngine::Material_Handle inherit_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(inherit_handle, base));
-	engine::Material_Data agx_data = base;
+	SilverEngine::Material_Data agx_data = base;
 	agx_data.tone_operator = 4;
-	engine::Material_Handle agx_handle = 0;
+	SilverEngine::Material_Handle agx_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(agx_handle, agx_data));
 	//各出一帧（同一几何与材质，仅色调声明不同）
-	auto frame_by = [&](engine::Material_Handle handle)
+	auto frame_by = [&](SilverEngine::Material_Handle handle)
 	{
 		renderer.resource().material_bind_set(handle);
 		EXPECT_TRUE(renderer.resource().mesh_draw(quad, nullptr));
@@ -279,8 +279,8 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子透明材质安全)
 TEST_F(Renderer_Scene_Test, PBR逐材质色调算子关闭HDR时忽略覆盖)
 {
 	std::vector<uint8_t> texels(2 * 2 * 4, 255);
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	//8 位默认路径（不启用 HDR 场景目标）
 	config.hdr_targets = false;
@@ -293,18 +293,18 @@ TEST_F(Renderer_Scene_Test, PBR逐材质色调算子关闭HDR时忽略覆盖)
 	const float direction[3] = { 0.4f, -0.25f, -0.9f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
 	renderer.scene().light_set(direction, color, 1.0f, 0.15f);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
-	engine::Material_Handle inherit_handle = 0;
+	SilverEngine::Material_Handle inherit_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(inherit_handle, base));
-	engine::Material_Data agx_data = base;
+	SilverEngine::Material_Data agx_data = base;
 	agx_data.tone_operator = 4;
-	engine::Material_Handle agx_handle = 0;
+	SilverEngine::Material_Handle agx_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(agx_handle, agx_data));
 	//各出一帧（同一几何与材质，仅色调声明不同）
-	auto frame_by = [&](engine::Material_Handle handle)
+	auto frame_by = [&](SilverEngine::Material_Handle handle)
 	{
 		renderer.resource().material_bind_set(handle);
 		EXPECT_TRUE(renderer.resource().mesh_draw(quad, nullptr));

@@ -11,7 +11,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -99,7 +99,7 @@ TEST_F(Renderer_Ui_Style_Test, 主题与角色存取)
 //样式角色与显式同色控件绘制结果一致（像素等价）
 TEST_F(Renderer_Ui_Style_Test, 角色色与显式色像素等价)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	//本机不支持像素回读时跳过
 	if (!renderer.compute().readback_supported())
@@ -126,7 +126,7 @@ TEST_F(Renderer_Ui_Style_Test, 角色色与显式色像素等价)
 //控件默认角色：复选框 / 滑动条跟随主题底色，Custom 仍可覆盖（第九百二十八轮）
 TEST_F(Renderer_Ui_Style_Test, 控件默认角色与主题跟随)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -192,7 +192,7 @@ TEST_F(Renderer_Ui_Style_Test, 不透明度夹紧与存取)
 //不透明度影响最终像素：半透明面板明显暗于不透明同色面板
 TEST_F(Renderer_Ui_Style_Test, 不透明度影响像素)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -249,7 +249,7 @@ TEST_F(Renderer_Ui_Style_Test, 圆角半径与描边存取)
 //半径为零的圆角绘制与普通直角完全一致（像素等价，保证既有路径不变）
 TEST_F(Renderer_Ui_Style_Test, 半径为零绘制等价直角)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -280,7 +280,7 @@ TEST_F(Renderer_Ui_Style_Test, 半径为零绘制等价直角)
 //圆角与直角在四角像素不同、中心与边中点保持一致
 TEST_F(Renderer_Ui_Style_Test, 圆角四角差异)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

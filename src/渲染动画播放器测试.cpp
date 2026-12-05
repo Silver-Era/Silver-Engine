@@ -13,14 +13,14 @@ class Renderer_Animation_Player_Test : public ::testing::Test
 };
 
 //构造合法片段：时长 1 秒，一条平移轨道
-static std::shared_ptr<engine::Animation_Clip> valid_clip(void)
+static std::shared_ptr<SilverEngine::Animation_Clip> valid_clip(void)
 {
-	auto clip = std::make_shared<engine::Animation_Clip>();
+	auto clip = std::make_shared<SilverEngine::Animation_Clip>();
 	clip->name = "walk";
 	clip->duration = 1.0f;
-	engine::Animation_Track track;
+	SilverEngine::Animation_Track track;
 	track.bone = "root";
-	track.channel = engine::Animation_Channel::Translation;
+	track.channel = SilverEngine::Animation_Channel::Translation;
 	track.keys = {
 		{ 0.0f, { 0.0f, 0.0f, 0.0f, 0.0f } },
 		{ 1.0f, { 10.0f, 20.0f, 30.0f, 0.0f } },
@@ -32,7 +32,7 @@ static std::shared_ptr<engine::Animation_Clip> valid_clip(void)
 //构建成功后的初始状态
 TEST_F(Renderer_Animation_Player_Test, 构建与初始状态)
 {
-	engine::Animation_Player player;
+	SilverEngine::Animation_Player player;
 	ASSERT_TRUE(player.build(valid_clip()));
 	EXPECT_FLOAT_EQ(player.duration_get(), 1.0f);
 	EXPECT_FLOAT_EQ(player.time_get(), 0.0f);
@@ -45,7 +45,7 @@ TEST_F(Renderer_Animation_Player_Test, 构建与初始状态)
 //播放态按 delta 推进
 TEST_F(Renderer_Animation_Player_Test, 播放推进)
 {
-	engine::Animation_Player player;
+	SilverEngine::Animation_Player player;
 	ASSERT_TRUE(player.build(valid_clip()));
 	player.play();
 	EXPECT_TRUE(player.playing());
@@ -60,7 +60,7 @@ TEST_F(Renderer_Animation_Player_Test, 播放推进)
 //速度缩放推进量，非法速度被忽略
 TEST_F(Renderer_Animation_Player_Test, 速度缩放)
 {
-	engine::Animation_Player player;
+	SilverEngine::Animation_Player player;
 	ASSERT_TRUE(player.build(valid_clip()));
 	player.play();
 	player.speed_set(2.0f);
@@ -77,7 +77,7 @@ TEST_F(Renderer_Animation_Player_Test, 速度缩放)
 //循环回绕与非循环夹紧
 TEST_F(Renderer_Animation_Player_Test, 循环与非循环归一)
 {
-	engine::Animation_Player player;
+	SilverEngine::Animation_Player player;
 	ASSERT_TRUE(player.build(valid_clip()));
 	player.play();
 	//循环：1.5 秒回绕到 0.5
@@ -96,29 +96,29 @@ TEST_F(Renderer_Animation_Player_Test, 循环与非循环归一)
 //跳转后按当前时间采样轨道
 TEST_F(Renderer_Animation_Player_Test, 跳转与轨道采样)
 {
-	engine::Animation_Player player;
+	SilverEngine::Animation_Player player;
 	ASSERT_TRUE(player.build(valid_clip()));
 	player.time_set(0.5f);
 	float value[4] = {};
-	ASSERT_TRUE(player.track_sample("root", engine::Animation_Channel::Translation, value));
+	ASSERT_TRUE(player.track_sample("root", SilverEngine::Animation_Channel::Translation, value));
 	EXPECT_FLOAT_EQ(value[0], 5.0f);
 	EXPECT_FLOAT_EQ(value[1], 10.0f);
 	EXPECT_FLOAT_EQ(value[2], 15.0f);
 	//不存在的骨骼或通道
-	EXPECT_FALSE(player.track_sample("arm", engine::Animation_Channel::Translation, value));
-	EXPECT_FALSE(player.track_sample("root", engine::Animation_Channel::Scale, value));
+	EXPECT_FALSE(player.track_sample("arm", SilverEngine::Animation_Channel::Translation, value));
+	EXPECT_FALSE(player.track_sample("root", SilverEngine::Animation_Channel::Scale, value));
 }
 
 //空片段与非法片段构建失败并清空状态
 TEST_F(Renderer_Animation_Player_Test, 无效片段构建失败)
 {
-	engine::Animation_Player player;
+	SilverEngine::Animation_Player player;
 	//空指针
 	EXPECT_FALSE(player.build(nullptr));
 	EXPECT_FLOAT_EQ(player.duration_get(), 0.0f);
 	EXPECT_FALSE(player.playing());
 	//非法片段（无轨道）
-	auto invalid = std::make_shared<engine::Animation_Clip>();
+	auto invalid = std::make_shared<SilverEngine::Animation_Clip>();
 	invalid->duration = 1.0f;
 	EXPECT_FALSE(player.build(invalid));
 	EXPECT_EQ(player.clip_get(), nullptr);

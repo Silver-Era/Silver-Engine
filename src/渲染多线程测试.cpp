@@ -29,7 +29,7 @@ namespace
 	constexpr uint8_t TEXTURE_WHITE_MIN = 250;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -41,9 +41,9 @@ namespace
 	}
 
 	//构造中心小四边形（两个三角形；UV 满铺）
-	engine::Mesh_Data quad_data(float half)
+	SilverEngine::Mesh_Data quad_data(float half)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -half, -half, 0.0f }, { 0.0f, 0.0f } },
 			{ { half, -half, 0.0f }, { 1.0f, 0.0f } },
@@ -127,7 +127,7 @@ class Renderer_Thread_Test : public ::testing::Test
 //未初始化时线程数查询与设置均安全
 TEST_F(Renderer_Thread_Test, 未初始化线程数查询与设置安全)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化查询返回 0
 	EXPECT_EQ(renderer.device().render_threads(), 0u);
 	//未初始化设置静默忽略
@@ -138,11 +138,11 @@ TEST_F(Renderer_Thread_Test, 未初始化线程数查询与设置安全)
 //默认配置为单线程且不派发并行任务
 TEST_F(Renderer_Thread_Test, 默认单线程且无并行派发)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	EXPECT_EQ(renderer.device().render_threads(), 0u);
 	//统计口径与门面一致
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.render_threads, 0u);
 	EXPECT_EQ(stats.parallel_dispatches, 0u);
 	//关闭后仍为单线程
@@ -153,9 +153,9 @@ TEST_F(Renderer_Thread_Test, 默认单线程且无并行派发)
 //配置线程数在初始化时生效，运行时切换与钳制有效
 TEST_F(Renderer_Thread_Test, 配置线程数生效与运行时切换)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.render_threads = 2;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	EXPECT_EQ(renderer.device().render_threads(), 2u);
 	EXPECT_EQ(renderer.frame_stats_get().render_threads, 2u);
@@ -179,16 +179,16 @@ TEST_F(Renderer_Thread_Test, 配置线程数生效与运行时切换)
 TEST_F(Renderer_Thread_Test, 并行剔除与单线程结果一致)
 {
 	//两个渲染器：单线程与四线程（容量同为 1024，足以容纳 1000 个实例）
-	engine::Renderer_Config single_config = hidden_config();
+	SilverEngine::Renderer_Config single_config = hidden_config();
 	single_config.instance_capacity = 1024;
-	engine::Renderer single;
+	SilverEngine::Renderer single;
 	ASSERT_TRUE(single.init(single_config));
 	if (!single.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Renderer_Config parallel_config = single_config;
+	SilverEngine::Renderer_Config parallel_config = single_config;
 	parallel_config.render_threads = 4;
-	engine::Renderer parallel;
+	SilverEngine::Renderer parallel;
 	ASSERT_TRUE(parallel.init(parallel_config));
 
 	//两渲染器使用同一批实例矩阵（顺序固定）
@@ -196,21 +196,21 @@ TEST_F(Renderer_Thread_Test, 并行剔除与单线程结果一致)
 
 	//单线程帧
 	single.resource().texture_bind_set(0);
-	engine::Mesh_Handle single_mesh = 0;
+	SilverEngine::Mesh_Handle single_mesh = 0;
 	ASSERT_TRUE(single.resource().mesh_load(single_mesh, quad_data(QUAD_HALF)));
 	ASSERT_TRUE(single.resource().mesh_draw_instanced(single_mesh, matrices[0].data(), INSTANCE_COUNT));
 	std::vector<uint8_t> single_pixels(pixel_bytes());
 	ASSERT_TRUE(single.frame_render(single_pixels.data(), static_cast<uint32_t>(single_pixels.size())));
-	const engine::Frame_Stats single_stats = single.frame_stats_get();
+	const SilverEngine::Frame_Stats single_stats = single.frame_stats_get();
 
 	//四线程帧
 	parallel.resource().texture_bind_set(0);
-	engine::Mesh_Handle parallel_mesh = 0;
+	SilverEngine::Mesh_Handle parallel_mesh = 0;
 	ASSERT_TRUE(parallel.resource().mesh_load(parallel_mesh, quad_data(QUAD_HALF)));
 	ASSERT_TRUE(parallel.resource().mesh_draw_instanced(parallel_mesh, matrices[0].data(), INSTANCE_COUNT));
 	std::vector<uint8_t> parallel_pixels(pixel_bytes());
 	ASSERT_TRUE(parallel.frame_render(parallel_pixels.data(), static_cast<uint32_t>(parallel_pixels.size())));
-	const engine::Frame_Stats parallel_stats = parallel.frame_stats_get();
+	const SilverEngine::Frame_Stats parallel_stats = parallel.frame_stats_get();
 
 	//① 两侧都真的发生了剔除与绘制（否则一致是平凡成立）
 	EXPECT_GT(single_stats.culled_instances, 0u) << "大批实例未被剔除：视锥判定异常";
@@ -239,12 +239,12 @@ TEST_F(Renderer_Thread_Test, 并行剔除与单线程结果一致)
 */
 TEST_F(Renderer_Thread_Test, 实例容量钳制与大批量登记)
 {
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.instance_capacity = 8;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(QUAD_HALF)));
 	std::vector<std::array<float, 16>> matrices = instance_matrices(17);
 
@@ -268,10 +268,10 @@ TEST_F(Renderer_Thread_Test, 实例容量钳制与大批量登记)
 TEST_F(Renderer_Thread_Test, 并行录制场景通道与单线程一致)
 {
 	//单次渲染：按给定线程数跑「场景目标 ＋ 单级后处理链」一帧并读回
-	auto render_chain = [](uint32_t threads, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats) {
-		engine::Renderer_Config config = hidden_config();
+	auto render_chain = [](uint32_t threads, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats) {
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = threads;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(config))
 			return false;
 		if (!renderer.compute().readback_supported())
@@ -287,7 +287,7 @@ TEST_F(Renderer_Thread_Test, 并行录制场景通道与单线程一致)
 		if (!renderer.device().post_chain_set(&pass, 1))
 			return false;
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data(QUAD_HALF)))
 			return false;
 		//64 个绘制项：8×8 网格排布（每项一个独立绘制项，便于切成 4 段）
@@ -319,13 +319,13 @@ TEST_F(Renderer_Thread_Test, 并行录制场景通道与单线程一致)
 
 	//单线程基线
 	std::vector<uint8_t> single_pixels(pixel_bytes());
-	engine::Frame_Stats single_stats{};
+	SilverEngine::Frame_Stats single_stats{};
 	ASSERT_TRUE(render_chain(0, single_pixels, single_stats));
 	ASSERT_EQ(single_stats.last_draw_items, 64u) << "单线程侧未登记 64 个绘制项";
 
 	//四线程（并行录制）
 	std::vector<uint8_t> parallel_pixels(pixel_bytes());
-	engine::Frame_Stats parallel_stats{};
+	SilverEngine::Frame_Stats parallel_stats{};
 	ASSERT_TRUE(render_chain(4, parallel_pixels, parallel_stats));
 
 	//① 绘制项数与像素内容一致（并行只改变录制位置，不改变 GPU 执行顺序）
@@ -350,17 +350,17 @@ TEST_F(Renderer_Thread_Test, 并行录制场景通道与单线程一致)
 TEST_F(Renderer_Thread_Test, 并行录制交换链直通路径与单线程一致)
 {
 	//单次渲染：按给定线程数直接渲染到交换链并读回
-	auto render_direct = [](uint32_t threads, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats) {
-		engine::Renderer_Config config = hidden_config();
+	auto render_direct = [](uint32_t threads, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats) {
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = threads;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(config))
 			return false;
 		if (!renderer.compute().readback_supported())
 			return false;
 		//关闭静态合批：保持 64 个独立绘制项（≥ 32 才启用并行录制）
 		renderer.device().static_batching_set(false);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data(QUAD_HALF)))
 			return false;
 		for (uint32_t row = 0; row < 8; ++row)
@@ -387,14 +387,14 @@ TEST_F(Renderer_Thread_Test, 并行录制交换链直通路径与单线程一致
 
 	//单线程基线
 	std::vector<uint8_t> single_pixels(pixel_bytes());
-	engine::Frame_Stats single_stats{};
+	SilverEngine::Frame_Stats single_stats{};
 	ASSERT_TRUE(render_direct(0, single_pixels, single_stats));
 	ASSERT_EQ(single_stats.last_draw_items, 64u) << "单线程侧未登记 64 个绘制项";
 	EXPECT_EQ(single_stats.parallel_segments, 0u);
 
 	//四线程（并行录制）
 	std::vector<uint8_t> parallel_pixels(pixel_bytes());
-	engine::Frame_Stats parallel_stats{};
+	SilverEngine::Frame_Stats parallel_stats{};
 	ASSERT_TRUE(render_direct(4, parallel_pixels, parallel_stats));
 
 	EXPECT_EQ(parallel_stats.last_draw_items, single_stats.last_draw_items);
@@ -412,10 +412,10 @@ TEST_F(Renderer_Thread_Test, 并行录制交换链直通路径与单线程一致
 TEST_F(Renderer_Thread_Test, 并行录制离屏目标路径与单线程一致)
 {
 	//单次渲染：按给定线程数渲染到离屏目标并读回
-	auto render_offscreen = [](uint32_t threads, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats) {
-		engine::Renderer_Config config = hidden_config();
+	auto render_offscreen = [](uint32_t threads, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats) {
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = threads;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(config))
 			return false;
 		if (!renderer.compute().readback_supported())
@@ -426,7 +426,7 @@ TEST_F(Renderer_Thread_Test, 并行录制离屏目标路径与单线程一致)
 		if (!renderer.resource().render_target_create(target, renderer.device().extent_width(), renderer.device().extent_height()))
 			return false;
 		renderer.device().render_target_set(target);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data(QUAD_HALF)))
 			return false;
 		for (uint32_t row = 0; row < 8; ++row)
@@ -455,14 +455,14 @@ TEST_F(Renderer_Thread_Test, 并行录制离屏目标路径与单线程一致)
 
 	//单线程基线
 	std::vector<uint8_t> single_pixels(pixel_bytes());
-	engine::Frame_Stats single_stats{};
+	SilverEngine::Frame_Stats single_stats{};
 	ASSERT_TRUE(render_offscreen(0, single_pixels, single_stats));
 	ASSERT_EQ(single_stats.last_draw_items, 64u) << "单线程侧未登记 64 个绘制项";
 	EXPECT_EQ(single_stats.parallel_segments, 0u);
 
 	//四线程（并行录制）
 	std::vector<uint8_t> parallel_pixels(pixel_bytes());
-	engine::Frame_Stats parallel_stats{};
+	SilverEngine::Frame_Stats parallel_stats{};
 	ASSERT_TRUE(render_offscreen(4, parallel_pixels, parallel_stats));
 
 	EXPECT_EQ(parallel_stats.last_draw_items, single_stats.last_draw_items);
@@ -482,8 +482,8 @@ TEST_F(Renderer_Thread_Test, MSAA下并行录制与单线程一致)
 {
 	//设备能力预检
 	{
-		engine::Renderer probe;
-		engine::Renderer_Config probe_config = hidden_config();
+		SilverEngine::Renderer probe;
+		SilverEngine::Renderer_Config probe_config = hidden_config();
 		probe_config.msaa_samples = 4;
 		ASSERT_TRUE(probe.init(probe_config));
 		if (probe.device().msaa_samples() <= 1)
@@ -493,11 +493,11 @@ TEST_F(Renderer_Thread_Test, MSAA下并行录制与单线程一致)
 	}
 
 	//单次渲染：4× MSAA ＋ 深度描边链 ＋ 64 项（关闭合批）
-	auto render_msaa = [](uint32_t threads, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats) {
-		engine::Renderer_Config config = hidden_config();
+	auto render_msaa = [](uint32_t threads, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats) {
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = threads;
 		config.msaa_samples = 4;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(config))
 			return false;
 		if (renderer.device().msaa_samples() <= 1)
@@ -514,7 +514,7 @@ TEST_F(Renderer_Thread_Test, MSAA下并行录制与单线程一致)
 		renderer.device().post_stage_param_set(0, 1.0f, 0.0f, 0.5f);
 		renderer.device().post_stage_color_set(0, 1.0f, 0.0f, 0.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data(QUAD_HALF)))
 			return false;
 		for (uint32_t row = 0; row < 8; ++row)
@@ -545,7 +545,7 @@ TEST_F(Renderer_Thread_Test, MSAA下并行录制与单线程一致)
 
 	//单线程基线（4×）
 	std::vector<uint8_t> single_pixels(pixel_bytes());
-	engine::Frame_Stats single_stats{};
+	SilverEngine::Frame_Stats single_stats{};
 	ASSERT_TRUE(render_msaa(0, single_pixels, single_stats));
 	ASSERT_EQ(single_stats.last_draw_items, 64u);
 	EXPECT_EQ(single_stats.msaa_samples, 4u);
@@ -553,7 +553,7 @@ TEST_F(Renderer_Thread_Test, MSAA下并行录制与单线程一致)
 
 	//四线程（4× + 并行录制）
 	std::vector<uint8_t> parallel_pixels(pixel_bytes());
-	engine::Frame_Stats parallel_stats{};
+	SilverEngine::Frame_Stats parallel_stats{};
 	ASSERT_TRUE(render_msaa(4, parallel_pixels, parallel_stats));
 
 	EXPECT_EQ(parallel_stats.last_draw_items, single_stats.last_draw_items);
@@ -572,17 +572,17 @@ TEST_F(Renderer_Thread_Test, MSAA下并行录制与单线程一致)
 TEST_F(Renderer_Thread_Test, 并行录制阈值可配)
 {
 	//按给定阈值渲染一帧并读回
-	auto render_with_threshold = [](uint32_t min_items, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats) {
-		engine::Renderer_Config config = hidden_config();
+	auto render_with_threshold = [](uint32_t min_items, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats) {
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = 4;
 		config.parallel_min_items = min_items;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(config))
 			return false;
 		if (!renderer.compute().readback_supported())
 			return false;
 		renderer.device().static_batching_set(false);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data(QUAD_HALF)))
 			return false;
 		for (uint32_t row = 0; row < 8; ++row)
@@ -609,13 +609,13 @@ TEST_F(Renderer_Thread_Test, 并行录制阈值可配)
 
 	//阈值高于项数：不并行
 	std::vector<uint8_t> high_pixels(pixel_bytes());
-	engine::Frame_Stats high_stats{};
+	SilverEngine::Frame_Stats high_stats{};
 	ASSERT_TRUE(render_with_threshold(100, high_pixels, high_stats));
 	EXPECT_EQ(high_stats.parallel_segments, 0u) << "阈值 100 时 64 项不应并行";
 
 	//阈值低于项数：并行
 	std::vector<uint8_t> low_pixels(pixel_bytes());
-	engine::Frame_Stats low_stats{};
+	SilverEngine::Frame_Stats low_stats{};
 	ASSERT_TRUE(render_with_threshold(16, low_pixels, low_stats));
 	EXPECT_GT(low_stats.parallel_segments, 0u) << "阈值 16 时 64 项应并行";
 
@@ -632,17 +632,17 @@ TEST_F(Renderer_Thread_Test, 并行录制阈值可配)
 TEST_F(Renderer_Thread_Test, 并行录制段数上限可配)
 {
 	//按给定段数上限渲染一帧并读回
-	auto render_with_max_segments = [](uint32_t max_segments, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats) {
-		engine::Renderer_Config config = hidden_config();
+	auto render_with_max_segments = [](uint32_t max_segments, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats) {
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.render_threads = 4;
 		config.parallel_max_segments = max_segments;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(config))
 			return false;
 		if (!renderer.compute().readback_supported())
 			return false;
 		renderer.device().static_batching_set(false);
-		engine::Mesh_Handle quad = 0;
+		SilverEngine::Mesh_Handle quad = 0;
 		if (!renderer.resource().mesh_load(quad, quad_data(QUAD_HALF)))
 			return false;
 		for (uint32_t row = 0; row < 8; ++row)
@@ -669,13 +669,13 @@ TEST_F(Renderer_Thread_Test, 并行录制段数上限可配)
 
 	//上限 2：段数被限制为 2
 	std::vector<uint8_t> limited_pixels(pixel_bytes());
-	engine::Frame_Stats limited_stats{};
+	SilverEngine::Frame_Stats limited_stats{};
 	ASSERT_TRUE(render_with_max_segments(2, limited_pixels, limited_stats));
 	EXPECT_EQ(limited_stats.parallel_segments, 2u) << "段数上限 2 未生效";
 
 	//默认上限 8：项数决定段数（64 / 16 = 4）
 	std::vector<uint8_t> default_pixels(pixel_bytes());
-	engine::Frame_Stats default_stats{};
+	SilverEngine::Frame_Stats default_stats{};
 	ASSERT_TRUE(render_with_max_segments(8, default_pixels, default_stats));
 	EXPECT_EQ(default_stats.parallel_segments, 4u) << "默认上限下段数应由项数决定";
 
@@ -693,18 +693,18 @@ TEST_F(Renderer_Thread_Test, 并行录制段数上限可配)
 TEST_F(Renderer_Thread_Test, 实例剔除并行阈值可配)
 {
 	//强制并行：四线程 ＋ 阈值 1（实例容量需容纳 64 个实例）
-	engine::Renderer_Config force_config = hidden_config();
+	SilverEngine::Renderer_Config force_config = hidden_config();
 	force_config.instance_capacity = 128;
 	force_config.render_threads = 4;
 	force_config.cull_parallel_min_instances = 1;
-	engine::Renderer forced;
+	SilverEngine::Renderer forced;
 	ASSERT_TRUE(forced.init(force_config));
 	if (!forced.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//保持默认阈值（256 > 64，同批实例走单线程）
-	engine::Renderer_Config fallback_config = force_config;
+	SilverEngine::Renderer_Config fallback_config = force_config;
 	fallback_config.cull_parallel_min_instances = 256;
-	engine::Renderer fallback;
+	SilverEngine::Renderer fallback;
 	ASSERT_TRUE(fallback.init(fallback_config));
 
 	//配置默认值与运行时钳制
@@ -722,20 +722,20 @@ TEST_F(Renderer_Thread_Test, 实例剔除并行阈值可配)
 	std::vector<std::array<float, 16>> matrices = instance_matrices(small_count);
 
 	//强制并行侧
-	engine::Mesh_Handle forced_mesh = 0;
+	SilverEngine::Mesh_Handle forced_mesh = 0;
 	ASSERT_TRUE(forced.resource().mesh_load(forced_mesh, quad_data(QUAD_HALF)));
 	ASSERT_TRUE(forced.resource().mesh_draw_instanced(forced_mesh, matrices[0].data(), small_count));
 	std::vector<uint8_t> forced_pixels(pixel_bytes());
 	ASSERT_TRUE(forced.frame_render(forced_pixels.data(), static_cast<uint32_t>(forced_pixels.size())));
-	const engine::Frame_Stats forced_stats = forced.frame_stats_get();
+	const SilverEngine::Frame_Stats forced_stats = forced.frame_stats_get();
 
 	//单线程侧
-	engine::Mesh_Handle fallback_mesh = 0;
+	SilverEngine::Mesh_Handle fallback_mesh = 0;
 	ASSERT_TRUE(fallback.resource().mesh_load(fallback_mesh, quad_data(QUAD_HALF)));
 	ASSERT_TRUE(fallback.resource().mesh_draw_instanced(fallback_mesh, matrices[0].data(), small_count));
 	std::vector<uint8_t> fallback_pixels(pixel_bytes());
 	ASSERT_TRUE(fallback.frame_render(fallback_pixels.data(), static_cast<uint32_t>(fallback_pixels.size())));
-	const engine::Frame_Stats fallback_stats = fallback.frame_stats_get();
+	const SilverEngine::Frame_Stats fallback_stats = fallback.frame_stats_get();
 
 	//统计与画面对齐（阈值只影响并行度，不影响结果）
 	EXPECT_EQ(forced_stats.culled_instances, fallback_stats.culled_instances);

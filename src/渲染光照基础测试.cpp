@@ -11,7 +11,7 @@
 
 TEST_F(Renderer_Scene_Test, 朝向光源更亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -20,13 +20,13 @@ TEST_F(Renderer_Scene_Test, 朝向光源更亮)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//正面朝相机（受光）与背面（背光）两种网格
-	engine::Mesh_Handle lit_mesh = 0;
-	engine::Mesh_Handle dark_mesh = 0;
+	SilverEngine::Mesh_Handle lit_mesh = 0;
+	SilverEngine::Mesh_Handle dark_mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(lit_mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(dark_mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//渲染一帧并返回中心亮度（lambda 内用 EXPECT：ASSERT 不允许出现在有返回值的函数中）
-	auto render_brightness = [&](engine::Mesh_Handle mesh)
+	auto render_brightness = [&](SilverEngine::Mesh_Handle mesh)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -54,14 +54,14 @@ TEST_F(Renderer_Scene_Test, 朝向光源更亮)
 */
 TEST_F(Renderer_Scene_Test, 无法线网格保持满照)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -90,20 +90,20 @@ TEST_F(Renderer_Scene_Test, PBR掠射高光能量修正生效)
 	auto run = [](bool energy)
 	{
 		Outcome outcome;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(hidden_config()) || !renderer.compute().readback_supported())
 			return outcome;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return outcome;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		if (!renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)))
 			return outcome;
 		renderer.resource().texture_bind_set(texture);
 
 		//PBR 开启、主光斜射（入射余弦约 0.6）、纯金属放大镜面，便于观察能量修正
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[0] = -0.8f;
 		light.direction[2] = -0.6f;
 		light.intensity = 1.0f;
@@ -113,8 +113,8 @@ TEST_F(Renderer_Scene_Test, PBR掠射高光能量修正生效)
 		light.pbr_metallic = 1.0f;
 		//提升镜面强度（默认 0 时整段镜面为 0，无法体现能量修正）
 		light.specular_intensity = 2.0f;
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -163,20 +163,20 @@ TEST_F(Renderer_Scene_Test, PBR漫反射能量分摊生效)
 	auto run = [](bool energy)
 	{
 		Outcome outcome;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(hidden_config()) || !renderer.compute().readback_supported())
 			return outcome;
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		if (!renderer.resource().texture_load(texture, texels.data(), 2, 2))
 			return outcome;
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		if (!renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)))
 			return outcome;
 		renderer.resource().texture_bind_set(texture);
 
 		//PBR 介电材质，仅漫反射参与（镜面强度 0）
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[0] = -0.4f;
 		light.direction[2] = -0.9f;
 		light.intensity = 1.0f;
@@ -185,8 +185,8 @@ TEST_F(Renderer_Scene_Test, PBR漫反射能量分摊生效)
 		light.pbr_energy = energy ? 1 : 0;
 		light.pbr_metallic = 0.0f;
 		light.specular_intensity = 0.0f;
-		engine::Camera_Data camera{};
-		engine::Fog_Data fog{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
@@ -221,14 +221,14 @@ TEST_F(Renderer_Scene_Test, PBR漫反射能量分摊生效)
 */
 TEST_F(Renderer_Scene_Test, 非法光照参数整次忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -268,14 +268,14 @@ TEST_F(Renderer_Scene_Test, 非法光照参数整次忽略)
 
 TEST_F(Renderer_Scene_Test, 立方体正面随光照方向明暗反转)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.5f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -311,14 +311,14 @@ TEST_F(Renderer_Scene_Test, 立方体正面随光照方向明暗反转)
 */
 TEST_F(Renderer_Scene_Test, 旋转立方体两侧面明暗不同)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.6f)));
 	renderer.resource().texture_bind_set(texture);
 	//光沿 -X 传播（光源在 +X 一侧）
@@ -368,14 +368,14 @@ TEST_F(Renderer_Scene_Test, 旋转立方体两侧面明暗不同)
 */
 TEST_F(Renderer_Scene_Test, 环境光抬升背光面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -410,14 +410,14 @@ TEST_F(Renderer_Scene_Test, 环境光抬升背光面)
 */
 TEST_F(Renderer_Scene_Test, 点光源近远亮度不同)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float white_light[3] = { 1.0f, 1.0f, 1.0f };

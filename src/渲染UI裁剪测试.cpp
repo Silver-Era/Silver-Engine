@@ -11,7 +11,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 //渲染 UI 裁剪测试夹具
 class Renderer_Ui_Clip_Test : public ::testing::Test
@@ -40,7 +40,7 @@ TEST_F(Renderer_Ui_Clip_Test, 裁剪开关存取)
 //父裁剪开启时子节点超出父矩形的部分不绘制
 TEST_F(Renderer_Ui_Clip_Test, 父裁剪子溢出)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -82,7 +82,7 @@ TEST_F(Renderer_Ui_Clip_Test, 父裁剪子溢出)
 //两级嵌套裁剪取交集：孙节点同时受父与祖父约束
 TEST_F(Renderer_Ui_Clip_Test, 两级裁剪取交)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";
@@ -121,7 +121,7 @@ TEST_F(Renderer_Ui_Clip_Test, 两级裁剪取交)
 //父不裁剪时子节点允许溢出父矩形
 TEST_F(Renderer_Ui_Clip_Test, 父不裁剪允许溢出)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(byjy_render_test::hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

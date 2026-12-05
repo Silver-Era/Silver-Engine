@@ -23,7 +23,7 @@ namespace
 	constexpr uint32_t WINDOW_HEIGHT = 36;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -182,7 +182,7 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}
@@ -196,12 +196,12 @@ class Renderer_Sampler_Anisotropy_Test : public ::testing::Test
 //未初始化时设置采样器状态无副作用（能力查询返回保守值）
 TEST_F(Renderer_Sampler_Anisotropy_Test, 未初始化设置采样器状态无副作用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化时能力查询应为保守值
 	EXPECT_FALSE(renderer.device().sampler_anisotropy_supported());
 	EXPECT_FLOAT_EQ(renderer.device().sampler_max_anisotropy(), 1.0f);
 	//未初始化时设置状态应静默返回（不崩溃）
-	engine::Texture_Sampler_State state;
+	SilverEngine::Texture_Sampler_State state;
 	state.anisotropy = true;
 	state.max_anisotropy = 16.0f;
 	state.min_lod = 0.0f;
@@ -213,7 +213,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 未初始化设置采样器状态无副
 //各向异性与细节层级能力可查询且取值有效
 TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性能力可查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//设备上限恒不小于 1
 	float max_anisotropy = renderer.device().sampler_max_anisotropy();
@@ -229,7 +229,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性能力可查询)
 //开启各向异性并收窄细节层级后，采样器仍有效且绘制 / 回读正常
 TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性与细节层级设置后仍可正常绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -238,11 +238,11 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性与细节层级设置后仍
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, 32, 32, 4));
 	//加载四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//第一帧：开启各向异性（倍数取设备上限）并启用 mip 过滤
-	engine::Texture_Sampler_State anisotropic;
+	SilverEngine::Texture_Sampler_State anisotropic;
 	anisotropic.anisotropy = true;
 	anisotropic.max_anisotropy = renderer.device().sampler_max_anisotropy();
 	anisotropic.mip_filter = true;
@@ -258,7 +258,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性与细节层级设置后仍
 	EXPECT_TRUE(pixel_is_clear(pixel_get(first, 1, 1))) << "角落被意外覆盖";
 
 	//第二帧：显式收窄细节层级（minLod = maxLod = 0，等价于只看第 0 级）并重复设置同一状态（应为空操作）
-	engine::Texture_Sampler_State narrowed;
+	SilverEngine::Texture_Sampler_State narrowed;
 	narrowed.anisotropy = true;
 	narrowed.max_anisotropy = renderer.device().sampler_max_anisotropy();
 	narrowed.mip_filter = true;
@@ -275,7 +275,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性与细节层级设置后仍
 	EXPECT_FALSE(pixel_is_clear(second_center)) << "收窄细节层级后中心像素仍为清屏色：" << pixel_text(second_center);
 
 	//第三帧：切回「不采样 mip」的默认档，仍应正常绘制（状态可往返）
-	engine::Texture_Sampler_State plain;
+	SilverEngine::Texture_Sampler_State plain;
 	renderer.resource().texture_sampler_state_set(plain);
 	renderer.resource().texture_bind_set(texture);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -300,7 +300,7 @@ mip 过滤开关造成可观测的像素级差异（R-SAMPLE-01 的像素级旁�
 */
 TEST_F(Renderer_Sampler_Anisotropy_Test, mip过滤开关产生像素级差异)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -310,11 +310,11 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, mip过滤开关产生像素级差异)
 	std::vector<uint8_t> texels = checker_black_white(256, 4);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 256, 256));
 	//加载四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//第一帧：开启 mip 过滤（各向异性保持关闭，使差异单纯来自 mip 选择）
-	engine::Texture_Sampler_State mip_on;
+	SilverEngine::Texture_Sampler_State mip_on;
 	mip_on.mip_filter = true;
 	renderer.resource().texture_sampler_state_set(mip_on);
 	renderer.resource().texture_bind_set(texture);
@@ -323,7 +323,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, mip过滤开关产生像素级差异)
 	ASSERT_TRUE(renderer.frame_render(filtered.data(), static_cast<uint32_t>(filtered.size())));
 
 	//第二帧：切回默认档（不采样 mip）
-	engine::Texture_Sampler_State mip_off;
+	SilverEngine::Texture_Sampler_State mip_off;
 	renderer.resource().texture_sampler_state_set(mip_off);
 	renderer.resource().texture_bind_set(texture);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -362,7 +362,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, mip过滤开关产生像素级差异)
 */
 TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性开关产生像素级差异)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -371,7 +371,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性开关产生像素级差异
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = stripes_vertical_black_white(256, 2);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 256, 256));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//绕 Y 轴 60° 的模型矩阵（列主序）：使四边形在屏幕空间沿 x 方向严重压缩
@@ -386,7 +386,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性开关产生像素级差异
 	oblique[15] = 1.0f;
 
 	//第一帧：关闭各向异性（倍数 1）
-	engine::Texture_Sampler_State plain;
+	SilverEngine::Texture_Sampler_State plain;
 	plain.mip_filter = true;
 	renderer.resource().texture_sampler_state_set(plain);
 	renderer.resource().texture_bind_set(texture);
@@ -395,7 +395,7 @@ TEST_F(Renderer_Sampler_Anisotropy_Test, 各向异性开关产生像素级差异
 	ASSERT_TRUE(renderer.frame_render(isotropic.data(), static_cast<uint32_t>(isotropic.size())));
 
 	//第二帧：开启各向异性到设备上限
-	engine::Texture_Sampler_State anisotropic;
+	SilverEngine::Texture_Sampler_State anisotropic;
 	anisotropic.mip_filter = true;
 	anisotropic.anisotropy = true;
 	anisotropic.max_anisotropy = renderer.device().sampler_max_anisotropy();

@@ -16,8 +16,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设)
 	//基线：只走 HDR 默认路径（不装配泛光）
 	std::vector<uint8_t> without(pixel_bytes());
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		config.hdr_targets = true;
 		ASSERT_TRUE(renderer.init(config));
@@ -25,7 +25,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设)
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		renderer.resource().texture_bind_set(0);
 		ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 		ASSERT_TRUE(renderer.frame_render(without.data(), static_cast<uint32_t>(without.size())));
@@ -34,16 +34,16 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设)
 		renderer.resource().mesh_unload(handle);
 	}
 	//显式装配泛光链
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	renderer.resource().texture_bind_set(0);
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	Explicit_Bloom_Chain chain;
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset_Desc desc;
 	ASSERT_TRUE(explicit_bloom_chain_build(renderer, chain, desc));
 	renderer.resource().pipeline_bind_set(chain.scene_pipeline);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -82,8 +82,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设)
 */
 TEST_F(Renderer_Post_Chain_Test, HDR泛光预设释放摘引用)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	//场景目标 ＋ 场景管线 ＋ 末级色调
@@ -98,8 +98,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光预设释放摘引用)
 	ASSERT_TRUE(renderer.resource().scene_pipeline_variant_load(scene_pipeline, hdr_format, 1, depth_format));
 	uint64_t tone_pipeline = post_pipeline_register(renderer, "色调映射.frag.spv");
 	ASSERT_NE(tone_pipeline, 0u);
-	engine::Bloom_Preset preset;
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset preset;
+	SilverEngine::Bloom_Preset_Desc desc;
 	ASSERT_TRUE(renderer.device().post_bloom_preset_build(preset, desc));
 	uint64_t stages[4] = { preset.pipelines[0], preset.pipelines[1], preset.pipelines[2], tone_pipeline };
 	ASSERT_TRUE(renderer.device().post_chain_set(stages, 4));
@@ -125,15 +125,15 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光预设释放摘引用)
 */
 TEST_F(Renderer_Post_Chain_Test, HDR泛光预设显式尺寸)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Bloom_Preset preset;
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset preset;
+	SilverEngine::Bloom_Preset_Desc desc;
 	auto target_size = [&](uint64_t handle, uint32_t& width_out, uint32_t& height_out)
 	{
-		engine::Render_Target_Native_Info info{};
+		SilverEngine::Render_Target_Native_Info info{};
 		ASSERT_TRUE(renderer.resource().render_target_native_get(handle, info));
 		width_out = info.width;
 		height_out = info.height;
@@ -150,7 +150,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光预设显式尺寸)
 	}
 	//半分辨率：提取 / 模糊 16×9，叠加 32×18
 	renderer.device().post_bloom_preset_release(preset);
-	engine::Bloom_Preset_Desc half_desc;
+	SilverEngine::Bloom_Preset_Desc half_desc;
 	half_desc.half_res = true;
 	ASSERT_TRUE(renderer.device().post_bloom_preset_build(preset, half_desc, 32, 18));
 	uint32_t width = 0;
@@ -180,16 +180,16 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设参数化)
 	//按（阈值, 强度）出一帧，返回中心与边界外测点
 	auto probes_by = [](float threshold, float intensity, int& center_out, int& probe_out)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		ASSERT_TRUE(renderer.init(config));
 		renderer.resource().texture_bind_set(0);
 		ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		Explicit_Bloom_Chain chain;
-		engine::Bloom_Preset_Desc desc;
+		SilverEngine::Bloom_Preset_Desc desc;
 		desc.threshold = threshold;
 		desc.intensity = intensity;
 		ASSERT_TRUE(explicit_bloom_chain_build(renderer, chain, desc));
@@ -234,15 +234,15 @@ HDR 显式泛光预设随尺寸重建（第 778 轮；取代方向九第 764 轮
 */
 TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设随尺寸重建)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	renderer.resource().texture_bind_set(0);
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//核心亮区边界：自中心沿 +X 找到首个亮度 < 220 的像素（列宽可不同；主体约 232）
 	auto core_edge_x = [](const std::vector<uint8_t>& image, uint32_t width, uint32_t height) -> uint32_t
@@ -256,7 +256,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设随尺寸重建)
 	};
 	//默认尺寸下装配并出两帧
 	Explicit_Bloom_Chain chain;
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset_Desc desc;
 	ASSERT_TRUE(explicit_bloom_chain_build(renderer, chain, desc));
 	renderer.resource().pipeline_bind_set(chain.scene_pipeline);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -333,16 +333,16 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式泛光预设半分辨率)
 	//按半分辨率开关出一帧，返回像素与链级数
 	auto frame_by = [](bool half_res, std::vector<uint8_t>& pixels) -> int
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.vsync = false;
 		EXPECT_TRUE(renderer.init(config));
 		renderer.resource().texture_bind_set(0);
 		EXPECT_TRUE(renderer.scene().exposure_set(2.0f));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 		Explicit_Bloom_Chain chain;
-		engine::Bloom_Preset_Desc desc;
+		SilverEngine::Bloom_Preset_Desc desc;
 		desc.half_res = half_res;
 		EXPECT_TRUE(explicit_bloom_chain_build(renderer, chain, desc));
 		renderer.resource().pipeline_bind_set(chain.scene_pipeline);

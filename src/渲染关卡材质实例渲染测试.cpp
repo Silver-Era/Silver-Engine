@@ -18,8 +18,8 @@ TEST(Renderer_Level_Test, 关卡材质实例清漆往返)
 
 	write_text(level_dir() / L"实例清漆.level", text);
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例清漆.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例清漆.level"), loaded));
 	ASSERT_EQ(loaded.materials.size(), 2u);
 	EXPECT_TRUE(loaded.materials[0].use_clearcoat);
 	EXPECT_TRUE(bit_equal(loaded.materials[0].clear_coat, 0.8f));
@@ -27,9 +27,9 @@ TEST(Renderer_Level_Test, 关卡材质实例清漆往返)
 	EXPECT_FALSE(loaded.materials[1].use_clearcoat);
 
 	//写出再读回：清漆两项一致
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("实例清漆_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例清漆_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("实例清漆_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例清漆_回写.level"), reread));
 	ASSERT_EQ(reread.materials.size(), 2u);
 	EXPECT_EQ(reread.materials[0].use_clearcoat, loaded.materials[0].use_clearcoat);
 	EXPECT_TRUE(bit_equal(reread.materials[0].clear_coat, loaded.materials[0].clear_coat));
@@ -45,33 +45,33 @@ TEST(Renderer_Level_Test, 关卡材质实例清漆非法)
 	//强度下界等于 0（不含）→ 拒绝
 	write_text(level_dir() / L"清漆强度零.level",
 		"level 清漆强度零\nmaterial 甲 模板 clearcoat 0 0.2\n");
-	engine::Level_Data zero;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("清漆强度零.level"), zero));
+	SilverEngine::Level_Data zero;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("清漆强度零.level"), zero));
 	//强度越界 → 拒绝
 	write_text(level_dir() / L"清漆强度高.level",
 		"level 清漆强度高\nmaterial 甲 模板 clearcoat 1.5 0.2\n");
-	engine::Level_Data high;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("清漆强度高.level"), high));
+	SilverEngine::Level_Data high;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("清漆强度高.level"), high));
 	//粗糙度低于下界 → 拒绝
 	write_text(level_dir() / L"清漆粗糙低.level",
 		"level 清漆粗糙低\nmaterial 甲 模板 clearcoat 0.5 0.02\n");
-	engine::Level_Data rough_low;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("清漆粗糙低.level"), rough_low));
+	SilverEngine::Level_Data rough_low;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("清漆粗糙低.level"), rough_low));
 	//缺一个字段 → 拒绝
 	write_text(level_dir() / L"清漆缺字段.level",
 		"level 清漆缺字段\nmaterial 甲 模板 clearcoat 0.5\n");
-	engine::Level_Data missing;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("清漆缺字段.level"), missing));
+	SilverEngine::Level_Data missing;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("清漆缺字段.level"), missing));
 	//重复覆盖 → 拒绝
 	write_text(level_dir() / L"清漆重复.level",
 		"level 清漆重复\nmaterial 甲 模板 clearcoat 0.5 0.2 clearcoat 0.6 0.3\n");
-	engine::Level_Data repeated;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("清漆重复.level"), repeated));
+	SilverEngine::Level_Data repeated;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("清漆重复.level"), repeated));
 	//顺序非法（clearcoat 之后出现 pbr）→ 拒绝
 	write_text(level_dir() / L"清漆顺序.level",
 		"level 清漆顺序\nmaterial 甲 模板 clearcoat 0.5 0.2 pbr 0.3 0.5\n");
-	engine::Level_Data order;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("清漆顺序.level"), order));
+	SilverEngine::Level_Data order;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("清漆顺序.level"), order));
 }
 
 /*
@@ -106,18 +106,18 @@ TEST(Renderer_Level_Test, 关卡材质实例清漆生效)
 		"mtl 方盒材质 cube.mtl\n"
 		"place 方盒 瓷甲 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 	//甲：无清漆
-	engine::Level_Data 甲;
-	engine::Asset_Scene 场景甲;
+	SilverEngine::Level_Data 甲;
+	SilverEngine::Asset_Scene 场景甲;
 	ASSERT_TRUE(level_bridge_load(renderer, 甲, 场景甲, level_utf8("清漆甲.level")));
 	EXPECT_EQ(level_bridge_draw(renderer, 场景甲), 1u);
 	std::vector<uint8_t> 帧甲(LEVEL_WIDTH * LEVEL_HEIGHT * 4);
@@ -125,8 +125,8 @@ TEST(Renderer_Level_Test, 关卡材质实例清漆生效)
 	level_bridge_unload(renderer, 场景甲);
 
 	//乙：实例清漆
-	engine::Level_Data 乙;
-	engine::Asset_Scene 场景乙;
+	SilverEngine::Level_Data 乙;
+	SilverEngine::Asset_Scene 场景乙;
 	ASSERT_TRUE(level_bridge_load(renderer, 乙, 场景乙, level_utf8("清漆乙.level")));
 	//装配结果携带清漆覆盖（模板句柄 ＋ 两项参数）
 	ASSERT_EQ(场景乙.objects.size(), 1u);
@@ -178,18 +178,18 @@ TEST(Renderer_Level_Test, 实例清漆与PBR组合)
 		"mtl 方盒材质 cube.mtl\n"
 		"place 方盒 组合甲 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 	//甲：仅清漆
-	engine::Level_Data 甲;
-	engine::Asset_Scene 场景甲;
+	SilverEngine::Level_Data 甲;
+	SilverEngine::Asset_Scene 场景甲;
 	ASSERT_TRUE(level_bridge_load(renderer, 甲, 场景甲, level_utf8("清漆PBR甲.level")));
 	EXPECT_EQ(level_bridge_draw(renderer, 场景甲), 1u);
 	std::vector<uint8_t> 帧甲(LEVEL_WIDTH * LEVEL_HEIGHT * 4);
@@ -197,8 +197,8 @@ TEST(Renderer_Level_Test, 实例清漆与PBR组合)
 	level_bridge_unload(renderer, 场景甲);
 
 	//乙：PBR ＋ 清漆
-	engine::Level_Data 乙;
-	engine::Asset_Scene 场景乙;
+	SilverEngine::Level_Data 乙;
+	SilverEngine::Asset_Scene 场景乙;
 	ASSERT_TRUE(level_bridge_load(renderer, 乙, 场景乙, level_utf8("清漆PBR乙.level")));
 	ASSERT_EQ(场景乙.objects.size(), 1u);
 	ASSERT_EQ(场景乙.objects[0].material_instances.size(), 1u);
@@ -234,17 +234,17 @@ TEST(Renderer_Level_Test, 实例清漆状态复位)
 		"mtl 方盒材质 cube.mtl\n"
 		"place 方盒 瓷甲 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("清漆复位.level")));
 	//绘制前状态（关卡装配不改变全局清漆状态）
 	const bool 前激活 = renderer.resource().material_clear_coat_active();
@@ -278,17 +278,17 @@ TEST(Renderer_Level_Test, 实例PBR状态复位)
 		"mtl 方盒材质 cube.mtl\n"
 		"place 方盒 金属甲 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("PBR复位.level")));
 	//绘制前状态（关卡装配不改变全局材质状态）
 	const bool 前激活 = renderer.resource().material_pbr_active();
@@ -337,11 +337,11 @@ TEST(Renderer_Level_Test, 实例PBR与卡通组合)
 		"mtl 方盒材质 cube.mtl\n"
 		"place 方盒 丙实例 0 0 0 1 1 1\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -351,8 +351,8 @@ TEST(Renderer_Level_Test, 实例PBR与卡通组合)
 	const char* const 关卡名[3] = { "组合甲.level", "组合乙.level", "组合丙.level" };
 	for (std::size_t index = 0; index < 3; ++index)
 	{
-		engine::Level_Data 关卡;
-		engine::Asset_Scene 场景;
+		SilverEngine::Level_Data 关卡;
+		SilverEngine::Asset_Scene 场景;
 		ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8(关卡名[index])));
 		EXPECT_EQ(level_bridge_draw(renderer, 场景), 1u);
 		帧列表[index].assign(LEVEL_WIDTH * LEVEL_HEIGHT * 4, 0);
@@ -374,25 +374,25 @@ TEST(Renderer_Level_Test, 实例PBR与卡通组合)
 */
 TEST(Renderer_Level_Test, 实例PBR写出拒绝)
 {
-	engine::Level_Data level;
+	SilverEngine::Level_Data level;
 	level.name = "PBR写出";
-	engine::Level_Material material;
+	SilverEngine::Level_Material material;
 	material.实例名 = "甲实例";
 	material.模板 = "甲";
 	material.use_pbr = true;
 	material.pbr_roughness = 5.0f;
 	material.pbr_metallic = 0.5f;
 	level.materials.push_back(material);
-	EXPECT_FALSE(engine::level_text_write(level, level_utf8("PBR写出坏粗.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, level_utf8("PBR写出坏粗.level")));
 
 	//金属度越界
 	level.materials[0].pbr_roughness = 1.0f;
 	level.materials[0].pbr_metallic = 1.5f;
-	EXPECT_FALSE(engine::level_text_write(level, level_utf8("PBR写出坏金属.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, level_utf8("PBR写出坏金属.level")));
 
 	//合法值可写出
 	level.materials[0].pbr_metallic = 0.5f;
-	EXPECT_TRUE(engine::level_text_write(level, level_utf8("PBR写出好.level")));
+	EXPECT_TRUE(SilverEngine::level_text_write(level, level_utf8("PBR写出好.level")));
 }
 
 /*
@@ -422,19 +422,19 @@ TEST(Renderer_Level_Test, 实例PBR与MSAA组合)
 	const uint32_t msaa_list[2] = { 1u, 4u };
 	for (uint32_t msaa_index = 0; msaa_index < 2; ++msaa_index)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = LEVEL_WIDTH;
 		config.height = LEVEL_HEIGHT;
 		config.hidden = true;
 		config.msaa_samples = msaa_list[msaa_index];
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 		//甲：无 PBR
-		engine::Level_Data 甲;
-		engine::Asset_Scene 场景甲;
+		SilverEngine::Level_Data 甲;
+		SilverEngine::Asset_Scene 场景甲;
 		ASSERT_TRUE(level_bridge_load(renderer, 甲, 场景甲, level_utf8("PBRMSAA甲.level")));
 		EXPECT_EQ(level_bridge_draw(renderer, 场景甲), 1u);
 		std::vector<uint8_t> 帧甲(LEVEL_WIDTH * LEVEL_HEIGHT * 4);
@@ -442,8 +442,8 @@ TEST(Renderer_Level_Test, 实例PBR与MSAA组合)
 		level_bridge_unload(renderer, 场景甲);
 
 		//乙：实例 PBR
-		engine::Level_Data 乙;
-		engine::Asset_Scene 场景乙;
+		SilverEngine::Level_Data 乙;
+		SilverEngine::Asset_Scene 场景乙;
 		ASSERT_TRUE(level_bridge_load(renderer, 乙, 场景乙, level_utf8("PBRMSAA乙.level")));
 		EXPECT_EQ(level_bridge_draw(renderer, 场景乙), 1u);
 		std::vector<uint8_t> 帧乙(LEVEL_WIDTH * LEVEL_HEIGHT * 4);
@@ -467,13 +467,13 @@ TEST(Renderer_Level_Test, 关卡材质实例查找)
 		"material 红甲 甲 tint 0.8 0.2 0.2 1 emissive 0.35 toon 4 0.6 0.5\n"
 		"material 素甲 甲\n");
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例查找.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例查找.level"), loaded));
 	ASSERT_EQ(loaded.materials.size(), 2u);
 
 	//命中：逐字段一致
-	engine::Level_Material found;
-	ASSERT_TRUE(engine::level_material_find(loaded, "红甲", found));
+	SilverEngine::Level_Material found;
+	ASSERT_TRUE(SilverEngine::level_material_find(loaded, "红甲", found));
 	EXPECT_EQ(found.实例名, "红甲");
 	EXPECT_EQ(found.模板, "甲");
 	EXPECT_TRUE(found.use_tint);
@@ -487,20 +487,20 @@ TEST(Renderer_Level_Test, 关卡材质实例查找)
 	EXPECT_TRUE(bit_equal(found.toon_specular, 0.5f));
 
 	//缺省实例：两项覆盖为假
-	engine::Level_Material plain;
-	ASSERT_TRUE(engine::level_material_find(loaded, "素甲", plain));
+	SilverEngine::Level_Material plain;
+	ASSERT_TRUE(SilverEngine::level_material_find(loaded, "素甲", plain));
 	EXPECT_FALSE(plain.use_tint);
 	EXPECT_FALSE(plain.use_emissive);
 	EXPECT_FALSE(plain.use_toon);
 
 	//未登记名：返回假且出参不变
-	engine::Level_Material untouched;
+	SilverEngine::Level_Material untouched;
 	untouched.实例名 = "占位";
-	EXPECT_FALSE(engine::level_material_find(loaded, "蓝甲", untouched));
+	EXPECT_FALSE(SilverEngine::level_material_find(loaded, "蓝甲", untouched));
 	EXPECT_EQ(untouched.实例名, "占位");
 
 	//空名：返回假
-	EXPECT_FALSE(engine::level_material_find(loaded, "", untouched));
+	EXPECT_FALSE(SilverEngine::level_material_find(loaded, "", untouched));
 }
 
 /*
@@ -514,12 +514,12 @@ TEST(Renderer_Level_Test, 关卡材质实例更新)
 		"level 实例更新\n"
 		"material 红甲 甲 tint 0.8 0.2 0.2 1 emissive 0.35\n"
 		"material 素甲 甲\n");
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例更新.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例更新.level"), loaded));
 	ASSERT_EQ(loaded.materials.size(), 2u);
 
 	//替换红甲：改底色 ＋ 增 PBR
-	engine::Level_Material 新声明;
+	SilverEngine::Level_Material 新声明;
 	新声明.实例名 = "红甲";
 	新声明.模板 = "甲";
 	新声明.use_tint = true;
@@ -530,11 +530,11 @@ TEST(Renderer_Level_Test, 关卡材质实例更新)
 	新声明.use_pbr = true;
 	新声明.pbr_roughness = 0.3f;
 	新声明.pbr_metallic = 0.8f;
-	ASSERT_TRUE(engine::level_material_update(loaded, "红甲", 新声明));
+	ASSERT_TRUE(SilverEngine::level_material_update(loaded, "红甲", 新声明));
 
 	//替换后查找：新值生效、旧自发光被清掉
-	engine::Level_Material after;
-	ASSERT_TRUE(engine::level_material_find(loaded, "红甲", after));
+	SilverEngine::Level_Material after;
+	ASSERT_TRUE(SilverEngine::level_material_find(loaded, "红甲", after));
 	EXPECT_FALSE(after.use_emissive);
 	EXPECT_TRUE(after.use_pbr);
 	EXPECT_TRUE(bit_equal(after.pbr_roughness, 0.3f));
@@ -544,16 +544,16 @@ TEST(Renderer_Level_Test, 关卡材质实例更新)
 	EXPECT_FALSE(loaded.materials[1].use_pbr);
 
 	//写出再读回：替换值保留
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("实例更新_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例更新_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("实例更新_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例更新_回写.level"), reread));
 	ASSERT_EQ(reread.materials.size(), 2u);
 	EXPECT_TRUE(reread.materials[0].use_pbr);
 	EXPECT_TRUE(bit_equal(reread.materials[0].pbr_metallic, 0.8f));
 
 	//未登记名 / 空名：返回假
-	EXPECT_FALSE(engine::level_material_update(loaded, "蓝甲", 新声明));
-	EXPECT_FALSE(engine::level_material_update(loaded, "", 新声明));
+	EXPECT_FALSE(SilverEngine::level_material_update(loaded, "蓝甲", 新声明));
+	EXPECT_FALSE(SilverEngine::level_material_update(loaded, "", 新声明));
 }
 
 /*
@@ -567,47 +567,47 @@ TEST(Renderer_Level_Test, 关卡材质实例增删)
 		"level 实例增删\n"
 		"material 红甲 甲 tint 0.8 0.2 0.2 1 emissive 0.35\n"
 		"material 素甲 甲\n");
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例增删.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例增删.level"), loaded));
 	ASSERT_EQ(loaded.materials.size(), 2u);
 
 	//追加蓝甲：落到末尾且字段保留
-	engine::Level_Material 新实例;
+	SilverEngine::Level_Material 新实例;
 	新实例.实例名 = "蓝甲";
 	新实例.模板 = "甲";
 	新实例.use_tint = true;
 	新实例.tint[0] = 0.2f;
 	新实例.tint[2] = 0.9f;
 	新实例.tint[3] = 1.0f;
-	ASSERT_TRUE(engine::level_material_add(loaded, 新实例));
+	ASSERT_TRUE(SilverEngine::level_material_add(loaded, 新实例));
 	ASSERT_EQ(loaded.materials.size(), 3u);
 	EXPECT_EQ(loaded.materials[2].实例名, "蓝甲");
-	engine::Level_Material found;
-	ASSERT_TRUE(engine::level_material_find(loaded, "蓝甲", found));
+	SilverEngine::Level_Material found;
+	ASSERT_TRUE(SilverEngine::level_material_find(loaded, "蓝甲", found));
 	EXPECT_TRUE(bit_equal(found.tint[2], 0.9f));
 
 	//重名 / 空名：返回假且声明数不变
-	EXPECT_FALSE(engine::level_material_add(loaded, 新实例));
-	engine::Level_Material 空名实例;
-	EXPECT_FALSE(engine::level_material_add(loaded, 空名实例));
+	EXPECT_FALSE(SilverEngine::level_material_add(loaded, 新实例));
+	SilverEngine::Level_Material 空名实例;
+	EXPECT_FALSE(SilverEngine::level_material_add(loaded, 空名实例));
 	EXPECT_EQ(loaded.materials.size(), 3u);
 
 	//删除红甲：查找失败，其余顺序不变
-	ASSERT_TRUE(engine::level_material_remove(loaded, "红甲"));
+	ASSERT_TRUE(SilverEngine::level_material_remove(loaded, "红甲"));
 	ASSERT_EQ(loaded.materials.size(), 2u);
 	EXPECT_EQ(loaded.materials[0].实例名, "素甲");
 	EXPECT_EQ(loaded.materials[1].实例名, "蓝甲");
-	EXPECT_FALSE(engine::level_material_find(loaded, "红甲", found));
+	EXPECT_FALSE(SilverEngine::level_material_find(loaded, "红甲", found));
 
 	//重复删除 / 未登记名 / 空名：返回假
-	EXPECT_FALSE(engine::level_material_remove(loaded, "红甲"));
-	EXPECT_FALSE(engine::level_material_remove(loaded, "蓝乙"));
-	EXPECT_FALSE(engine::level_material_remove(loaded, ""));
+	EXPECT_FALSE(SilverEngine::level_material_remove(loaded, "红甲"));
+	EXPECT_FALSE(SilverEngine::level_material_remove(loaded, "蓝乙"));
+	EXPECT_FALSE(SilverEngine::level_material_remove(loaded, ""));
 
 	//写出再读回：只剩素甲 / 蓝甲
-	ASSERT_TRUE(engine::level_text_write(loaded, level_utf8("实例增删_回写.level")));
-	engine::Level_Data reread;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("实例增删_回写.level"), reread));
+	ASSERT_TRUE(SilverEngine::level_text_write(loaded, level_utf8("实例增删_回写.level")));
+	SilverEngine::Level_Data reread;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("实例增删_回写.level"), reread));
 	ASSERT_EQ(reread.materials.size(), 2u);
 	EXPECT_EQ(reread.materials[0].实例名, "素甲");
 	EXPECT_EQ(reread.materials[1].实例名, "蓝甲");
@@ -617,16 +617,16 @@ TEST(Renderer_Level_Test, 关卡材质实例增删)
 	loaded.materials.clear();
 	for (uint32_t index = 0; index < 256u; ++index)
 	{
-		engine::Level_Material 批量实例;
+		SilverEngine::Level_Material 批量实例;
 		批量实例.实例名 = "批" + std::to_string(index);
 		批量实例.模板 = "甲";
-		ASSERT_TRUE(engine::level_material_add(loaded, 批量实例));
+		ASSERT_TRUE(SilverEngine::level_material_add(loaded, 批量实例));
 	}
-	engine::Level_Material 超额实例;
+	SilverEngine::Level_Material 超额实例;
 	超额实例.实例名 = "超额";
 	超额实例.模板 = "甲";
-	EXPECT_FALSE(engine::level_material_add(loaded, 超额实例));
-	ASSERT_TRUE(engine::level_material_remove(loaded, "批0"));
-	EXPECT_TRUE(engine::level_material_add(loaded, 超额实例));
+	EXPECT_FALSE(SilverEngine::level_material_add(loaded, 超额实例));
+	ASSERT_TRUE(SilverEngine::level_material_remove(loaded, "批0"));
+	EXPECT_TRUE(SilverEngine::level_material_add(loaded, 超额实例));
 	EXPECT_EQ(loaded.materials.size(), 256u);
 }

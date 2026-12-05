@@ -15,9 +15,9 @@
 namespace
 {
 	//构造隐藏窗口配置（可指定 MSAA 采样数）
-	engine::Renderer_Config hidden_config(uint32_t msaa_samples)
+	SilverEngine::Renderer_Config hidden_config(uint32_t msaa_samples)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 320;
 		config.height = 180;
 		config.hidden = true;
@@ -96,7 +96,7 @@ namespace
 	}
 
 	//渲染一帧旋转平面并回读像素（返回像素数；失败返回空）
-	std::vector<uint8_t> render_diamond(engine::Renderer& renderer, engine::Mesh_Handle plane)
+	std::vector<uint8_t> render_diamond(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle plane)
 	{
 		//模型矩阵（45° 旋转 ＋ 放大）
 		float transform[16] = {};
@@ -121,7 +121,7 @@ class Renderer_Msaa_Test : public ::testing::Test
 //未初始化时查询为 1，设置被静默忽略
 TEST_F(Renderer_Msaa_Test, 未初始化守卫)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	EXPECT_EQ(renderer.device().msaa_samples(), 1u);
 	renderer.device().msaa_samples_set(4);
 	EXPECT_EQ(renderer.device().msaa_samples(), 1u);
@@ -130,14 +130,14 @@ TEST_F(Renderer_Msaa_Test, 未初始化守卫)
 //初始化配置生效：采样数被钳制到设备支持值，且启用后仍可渲染与回读
 TEST_F(Renderer_Msaa_Test, 初始化配置生效并可渲染)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	//设备可能只支持 2×，故只断言「大于 1 且不超过 4」
 	EXPECT_GE(renderer.device().msaa_samples(), 1u);
 	EXPECT_LE(renderer.device().msaa_samples(), 4u);
 
 	//加载平面并绘制
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	std::vector<uint8_t> pixels = render_diamond(renderer, plane);
 	ASSERT_FALSE(pixels.empty());
@@ -147,13 +147,13 @@ TEST_F(Renderer_Msaa_Test, 初始化配置生效并可渲染)
 //斜边平滑：开启 MSAA 后边缘中间亮度像素数明显多于关闭时
 TEST_F(Renderer_Msaa_Test, 斜边像素平滑)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	//设备不支持多重采样则跳过（保持单采样语义）
 	if (renderer.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA（颜色 / 深度格式至少需支持 2×）";
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	//开启 MSAA 的一帧
 	std::vector<uint8_t> antialiased = render_diamond(renderer, plane);
@@ -176,11 +176,11 @@ TEST_F(Renderer_Msaa_Test, 斜边像素平滑)
 //运行时时序：MSAA → 单采样 → 再开启，均能正常出帧
 TEST_F(Renderer_Msaa_Test, 运行时反复切换)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(1)));
 	EXPECT_EQ(renderer.device().msaa_samples(), 1u);
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	//开启
 	renderer.device().msaa_samples_set(4);
@@ -197,13 +197,13 @@ TEST_F(Renderer_Msaa_Test, 运行时反复切换)
 //能力查询与各档位切换：按设备支持逐档设置并出帧
 TEST_F(Renderer_Msaa_Test, 能力查询与各档位切换)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(1)));
 	uint32_t maximum = renderer.device().msaa_max_samples();
 	EXPECT_GE(maximum, 1u);
 	EXPECT_LE(maximum, 8u);
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	//逐档尝试（2 / 4 / 8），不支持则跳过该档
 	const uint32_t tiers[3] = { 2, 4, 8 };
@@ -230,7 +230,7 @@ TEST_F(Renderer_Msaa_Test, 能力查询与各档位切换)
 //MSAA 下同帧后处理链仍可用（内置后处理管线固定单采样，场景仍多重采样）
 TEST_F(Renderer_Msaa_Test, 后处理链在MSAA下可用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	//设备不支持多重采样则跳过
 	if (renderer.device().msaa_samples() <= 1)
@@ -240,7 +240,7 @@ TEST_F(Renderer_Msaa_Test, 后处理链在MSAA下可用)
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
 	//场景目标（与交换链同尺寸）＋ 旋转平面
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -275,8 +275,8 @@ TEST_F(Renderer_Msaa_Test, 后处理链在MSAA下可用)
 //SSAA 与 MSAA 叠加：超采样目标随采样数建立多重采样附件，降采样仍可输出
 TEST_F(Renderer_Msaa_Test, SSAA与MSAA叠加)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config(4);
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config(4);
 	config.ssaa_factor = 2;
 	ASSERT_TRUE(renderer.init(config));
 	if (renderer.device().msaa_samples() <= 1)
@@ -285,7 +285,7 @@ TEST_F(Renderer_Msaa_Test, SSAA与MSAA叠加)
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	EXPECT_EQ(renderer.device().ssaa_factor(), 2u);
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	ASSERT_FALSE(render_diamond(renderer, plane).empty());
 	//帧统计应报告 MSAA 采样数（SSAA 不替代 MSAA）
@@ -296,7 +296,7 @@ TEST_F(Renderer_Msaa_Test, SSAA与MSAA叠加)
 //MSAA 下两级后处理链（两个中间目标 ping-pong）可正常完成
 TEST_F(Renderer_Msaa_Test, 两级后处理链在MSAA下可用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	if (renderer.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";
@@ -317,7 +317,7 @@ TEST_F(Renderer_Msaa_Test, 两级后处理链在MSAA下可用)
 	uint64_t chain[2] = { invert_a, invert_b };
 	ASSERT_TRUE(renderer.device().post_chain_set(chain, 2));
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	float transform[16] = {};
 	diamond_transform(transform);
@@ -338,7 +338,7 @@ TEST_F(Renderer_Msaa_Test, 两级后处理链在MSAA下可用)
 //文字在 MSAA 下可绘制（文字管线随主 pass 采样数）
 TEST_F(Renderer_Msaa_Test, 文字在MSAA下可绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	if (renderer.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";
@@ -351,7 +351,7 @@ TEST_F(Renderer_Msaa_Test, 文字在MSAA下可绘制)
 		GTEST_SKIP() << "本机缺少 consola.ttf";
 
 	//绘制一段文本并统计有墨迹像素
-	engine::Text_Layout layout{};
+	SilverEngine::Text_Layout layout{};
 	renderer.ui().text_draw_layout(font, "MSAA", 20.0f, 40.0f, layout);
 	std::vector<uint8_t> pixels(static_cast<std::size_t>(renderer.device().extent_width()) * renderer.device().extent_height() * 4, 0);
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -372,14 +372,14 @@ TEST_F(Renderer_Msaa_Test, 文字在MSAA下可绘制)
 //关闭 MSAA 后画面恢复到与初始单采样逐字节一致（零副作用）
 TEST_F(Renderer_Msaa_Test, 关闭MSAA后画面与初始一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(1)));
 	if (renderer.device().msaa_max_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	//初始单采样帧
 	std::vector<uint8_t> baseline = render_diamond(renderer, plane);
@@ -399,12 +399,12 @@ TEST_F(Renderer_Msaa_Test, 关闭MSAA后画面与初始一致)
 //阴影与 MSAA 共存：阴影 pass 保持单采样，主 pass 多重采样，均正常出帧
 TEST_F(Renderer_Msaa_Test, 阴影与MSAA共存)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	if (renderer.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	renderer.scene().shadow_enable_set(true);
 	ASSERT_TRUE(renderer.scene().shadow_enabled());
@@ -423,9 +423,9 @@ TEST_F(Renderer_Msaa_Test, 阴影与MSAA共存)
 //帧统计反映最近一帧实际采样数（交换链直通与离屏路径）
 TEST_F(Renderer_Msaa_Test, 帧统计反映采样数)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(1)));
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 
 	//单采样一帧
@@ -458,11 +458,11 @@ TEST_F(Renderer_Msaa_Test, 帧统计反映采样数)
 //渲染目标随采样数重建（句柄不变）；MSAA 下深度读回被拒绝，关闭后恢复
 TEST_F(Renderer_Msaa_Test, 渲染目标随采样数重建且深度读回降级)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 
 	//创建离屏目标并以 MSAA 渲染
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 	ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
@@ -509,7 +509,7 @@ MSAA 4× ＋ 方向光阴影 ＋ 两级后处理链 ＋ 文字 ＋ 静态合批�
 */
 TEST_F(Renderer_Msaa_Test, 高组合冒烟)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config(4)));
 
         //两级链所需目标（与交换链同尺寸）
@@ -527,18 +527,18 @@ TEST_F(Renderer_Msaa_Test, 高组合冒烟)
         ASSERT_TRUE(renderer.device().render_target_present_chain_set(targets, 2));
 
         //场景：方向光沿 +Z，开启阴影
-        engine::Camera_Data camera{};
-        engine::Light_Data light{};
+        SilverEngine::Camera_Data camera{};
+        SilverEngine::Light_Data light{};
         light.direction[2] = 1.0f;
         light.intensity = 1.0f;
         light.ambient = 0.0f;
-        engine::Fog_Data fog{};
+        SilverEngine::Fog_Data fog{};
         renderer.scene().scene_apply(camera, light, fog);
         renderer.scene().shadow_enable_set(true);
 
         //遮挡面与接收面
-        engine::Mesh_Handle receiver = 0;
-        engine::Mesh_Handle occluder = 0;
+        SilverEngine::Mesh_Handle receiver = 0;
+        SilverEngine::Mesh_Handle occluder = 0;
         ASSERT_TRUE(renderer.resource().mesh_plane_load(receiver, 2.0f, 2.0f));
         ASSERT_TRUE(renderer.resource().mesh_plane_load(occluder, 1.0f, 1.0f));
         float transform[16] = {};
@@ -561,7 +561,7 @@ TEST_F(Renderer_Msaa_Test, 高组合冒烟)
                         ASSERT_TRUE(renderer.ui().text_draw(font, "MSAA", 4.0f, 4.0f));
                 ASSERT_TRUE(renderer.frame_render());
         }
-        engine::Frame_Stats stats = renderer.frame_stats_get();
+        SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
         RecordProperty("combo_draw_items", static_cast<int>(stats.draw_items));
         EXPECT_EQ(stats.frames, 3u);
         EXPECT_EQ(stats.post_stages, 2u) << "两级链未生效";
@@ -590,11 +590,11 @@ TEST_F(Renderer_Msaa_Test, MSAA深度解析供深度描边采样)
 	//1× 基线：单采样深度 + 深度描边
 	std::size_t changed_single = 0;
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config(1)));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		uint64_t scene_target = 0;
 		uint64_t outline = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
@@ -639,13 +639,13 @@ TEST_F(Renderer_Msaa_Test, MSAA深度解析供深度描边采样)
 	}
 
 	//4×：默认开启深度解析，轮廓像素应与 1× 同量级
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	if (renderer.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	uint64_t scene_target = 0;
 	uint64_t outline = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
@@ -707,14 +707,14 @@ MSAA 深度解析关闭路径（第二百零六轮）
 */
 TEST_F(Renderer_Msaa_Test, 关闭深度解析后仍可出帧)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(4)));
 	if (renderer.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Mesh_Handle plane = 0;
+	SilverEngine::Mesh_Handle plane = 0;
 	uint64_t scene_target = 0;
 	uint64_t outline = 0;
 	ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));

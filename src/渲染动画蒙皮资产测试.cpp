@@ -61,15 +61,15 @@ protected:
 TEST_F(Renderer_Animation_SkinAsset_Test, 合法资产导入)
 {
 	write_text(std::string(TEST_DIR) + "tri.skin.json", skin_json(2, 3));
-	engine::Skinned_Mesh_Data data;
+	SilverEngine::Skinned_Mesh_Data data;
 	uint32_t bone_count = 0;
-	ASSERT_TRUE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	ASSERT_TRUE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "tri.skin.json", data, bone_count));
 	EXPECT_EQ(bone_count, 2u);
 	ASSERT_EQ(data.vertices.size(), 3u);
 	ASSERT_EQ(data.indices.size(), 3u);
 	//逐顶点关节与权重
-	for (const engine::Skinned_Vertex& vertex : data.vertices)
+	for (const SilverEngine::Skinned_Vertex& vertex : data.vertices)
 	{
 		EXPECT_EQ(vertex.joint[0], 0u);
 		EXPECT_EQ(vertex.joint[1], 1u);
@@ -84,9 +84,9 @@ TEST_F(Renderer_Animation_SkinAsset_Test, 合法资产导入)
 TEST_F(Renderer_Animation_SkinAsset_Test, 权重条数不符拒绝)
 {
 	write_text(std::string(TEST_DIR) + "tri.skin.json", skin_json(2, 2));
-	engine::Skinned_Mesh_Data data;
+	SilverEngine::Skinned_Mesh_Data data;
 	uint32_t bone_count = 7;
-	EXPECT_FALSE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "tri.skin.json", data, bone_count));
 	EXPECT_TRUE(data.vertices.empty());
 	EXPECT_TRUE(data.indices.empty());
@@ -101,9 +101,9 @@ TEST_F(Renderer_Animation_SkinAsset_Test, 关节越界拒绝)
 			{"joint":[2,0,0,0],"weight":[65535,0,0,0]},
 			{"joint":[0,1,0,0],"weight":[32768,32767,0,0]},
 			{"joint":[0,1,0,0],"weight":[16384,16384,0,0]}]})");
-	engine::Skinned_Mesh_Data data;
+	SilverEngine::Skinned_Mesh_Data data;
 	uint32_t bone_count = 0;
-	EXPECT_FALSE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "tri.skin.json", data, bone_count));
 	EXPECT_EQ(bone_count, 0u);
 }
@@ -111,21 +111,21 @@ TEST_F(Renderer_Animation_SkinAsset_Test, 关节越界拒绝)
 //侧车缺失 / 非法 JSON / 骨骼数越界：全部拒绝
 TEST_F(Renderer_Animation_SkinAsset_Test, 非法侧车拒绝)
 {
-	engine::Skinned_Mesh_Data data;
+	SilverEngine::Skinned_Mesh_Data data;
 	uint32_t bone_count = 0;
 	//缺失
-	EXPECT_FALSE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "missing.json", data, bone_count));
 	//非法 JSON
 	write_text(std::string(TEST_DIR) + "broken.json", "{ not json");
-	EXPECT_FALSE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "broken.json", data, bone_count));
 	//骨骼数越界（0 与超上限）
 	write_text(std::string(TEST_DIR) + "zero.json", skin_json(0, 3));
-	EXPECT_FALSE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "zero.json", data, bone_count));
 	write_text(std::string(TEST_DIR) + "over.json", skin_json(65, 3));
-	EXPECT_FALSE(engine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
+	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "over.json", data, bone_count));
 	EXPECT_EQ(bone_count, 0u);
 }

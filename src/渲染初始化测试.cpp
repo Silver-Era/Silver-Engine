@@ -13,9 +13,9 @@
 namespace
 {
 	//构造隐藏窗口配置（尺寸取小以免拖慢构建后运行）
-	engine::Renderer_Config hidden_config(uint32_t width = 320, uint32_t height = 180)
+	SilverEngine::Renderer_Config hidden_config(uint32_t width = 320, uint32_t height = 180)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = width;
 		config.height = height;
 		config.hidden = true;
@@ -32,7 +32,7 @@ class Renderer_Init_Test : public ::testing::Test
 TEST_F(Renderer_Init_Test, 版本查询非空)
 {
 	//渲染层版本号
-	const std::string version = engine::renderer_version();
+	const std::string version = SilverEngine::renderer_version();
 	//应为非空字符串
 	EXPECT_FALSE(version.empty());
 }
@@ -41,7 +41,7 @@ TEST_F(Renderer_Init_Test, 版本查询非空)
 TEST_F(Renderer_Init_Test, 默认构造未初始化)
 {
 	//未初始化的渲染器
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化
 	EXPECT_FALSE(renderer.valid());
 	//帧计数为零
@@ -58,7 +58,7 @@ TEST_F(Renderer_Init_Test, 默认构造未初始化)
 //宽度为零的配置被拒绝
 TEST_F(Renderer_Init_Test, 宽度为零被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//用宽为零的配置初始化
 	EXPECT_FALSE(renderer.init(hidden_config(0, 180)));
 	//仍处于未初始化
@@ -68,7 +68,7 @@ TEST_F(Renderer_Init_Test, 宽度为零被拒绝)
 //高度为零的配置被拒绝
 TEST_F(Renderer_Init_Test, 高度为零被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//用高为零的配置初始化
 	EXPECT_FALSE(renderer.init(hidden_config(320, 0)));
 	EXPECT_FALSE(renderer.valid());
@@ -77,9 +77,9 @@ TEST_F(Renderer_Init_Test, 高度为零被拒绝)
 //在途帧数为零被拒绝（下界越界）
 TEST_F(Renderer_Init_Test, 在途帧数为零被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//在途帧数为零的配置
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.frame_overlap = 0;
 	EXPECT_FALSE(renderer.init(config));
 	EXPECT_FALSE(renderer.valid());
@@ -88,9 +88,9 @@ TEST_F(Renderer_Init_Test, 在途帧数为零被拒绝)
 //在途帧数超上界（4）被拒绝
 TEST_F(Renderer_Init_Test, 在途帧数越界被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//在途帧数为 4 的配置
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.frame_overlap = 4;
 	EXPECT_FALSE(renderer.init(config));
 	EXPECT_FALSE(renderer.valid());
@@ -99,7 +99,7 @@ TEST_F(Renderer_Init_Test, 在途帧数越界被拒绝)
 //隐藏窗口可正常初始化，关闭幂等，并可在关闭后重新初始化
 TEST_F(Renderer_Init_Test, 隐藏窗口初始化与幂等关闭)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//初始化隐藏窗口
 	ASSERT_TRUE(renderer.init(hidden_config())) << "隐藏窗口初始化失败";
 	//已初始化
@@ -123,7 +123,7 @@ TEST_F(Renderer_Init_Test, 隐藏窗口初始化与幂等关闭)
 //已初始化时重复 init 视为幂等成功
 TEST_F(Renderer_Init_Test, 重复初始化幂等)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//重复初始化应返回真且不破坏已初始化状态
 	EXPECT_TRUE(renderer.init(hidden_config()));

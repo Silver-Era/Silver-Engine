@@ -33,9 +33,9 @@ namespace
 	}
 
 	//构造「方向光沿 +Z、环境光 0」的光照组
-	engine::Light_Data positive_z_light(void)
+	SilverEngine::Light_Data positive_z_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
@@ -44,17 +44,17 @@ namespace
 
 	//应用相机与光照（雾保持默认；scene_apply 会按 Light_Data 重置阴影，故调用方随后补开）
 	//第六百五十四轮起级联配置由 Light_Data 驱动，故此处按需传入级联数
-	void scene_apply(engine::Renderer& renderer, const engine::Camera_Data& camera, int cascade_count = 1)
+	void scene_apply(SilverEngine::Renderer& renderer, const SilverEngine::Camera_Data& camera, int cascade_count = 1)
 	{
-		engine::Light_Data light = positive_z_light();
+		SilverEngine::Light_Data light = positive_z_light();
 		light.shadow_cascade_count = cascade_count;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 	}
 
 	//绘制固定场景并推进一帧（遮挡面 z = -10、接收面 z = -9.5）
-	void draw_scene(engine::Renderer& renderer, engine::Mesh_Handle occluder, engine::Mesh_Handle receiver)
+	void draw_scene(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle occluder, SilverEngine::Mesh_Handle receiver)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(occluder, occluder_model(0.0f, 0.0f, -10.0f).data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, translate_model(0.0f, 0.0f, -9.5f).data()));
@@ -62,7 +62,7 @@ namespace
 	}
 
 	//读取整张阴影图（按实际尺寸裁剪）
-	std::vector<uint8_t> shadow_map_read(engine::Renderer& renderer, uint32_t& width_out, uint32_t& height_out)
+	std::vector<uint8_t> shadow_map_read(SilverEngine::Renderer& renderer, uint32_t& width_out, uint32_t& height_out)
 	{
 		const uint32_t capacity = 2048u * 2048u * 4u;
 		std::vector<uint8_t> map(capacity);
@@ -79,21 +79,21 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 亚纹素平移轨迹阴影图不变)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//双级级联（数据侧配置）
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	scene_apply(renderer, camera, 2);
 	uint32_t width = 0;
 	uint32_t height = 0;
@@ -129,21 +129,21 @@ TEST_F(Renderer_Scene_Test, 亚纹素平移轨迹阴影图不变)
 */
 TEST_F(Renderer_Scene_Test, 静止相机阴影复用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//双级级联（数据侧配置）
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	scene_apply(renderer, camera, 2);
 
 	//首帧：必然重绘
@@ -161,7 +161,7 @@ TEST_F(Renderer_Scene_Test, 静止相机阴影复用)
 		std::vector<uint8_t> current = shadow_map_read(renderer, width, height);
 		EXPECT_TRUE(current == reference) << "静止相机下阴影图在第 " << frame + 2 << " 帧发生变化";
 	}
-	const engine::Frame_Stats stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("static_redraws", redraws_after_first);
 	RecordProperty("static_reuses", stats.shadow_reuses);
 	EXPECT_LE(stats.shadow_redraws, redraws_after_first) << "静止相机下阴影被重复重绘";
@@ -179,25 +179,25 @@ TEST_F(Renderer_Scene_Test, 静止相机阴影复用)
 */
 TEST_F(Renderer_Scene_Test, 同一相机重复应用幂等)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle receiver = 0;
-	engine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//同一相机 ＋ 同一份数据（含 2 级级联配置，第六百五十四轮起级联配置由 Light_Data 驱动）
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.shadow_cascade_count = 2;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
 	draw_scene(renderer, occluder, receiver);

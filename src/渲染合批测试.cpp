@@ -17,12 +17,12 @@
 */
 TEST_F(Renderer_Scene_Test, 相邻同等绘制自动合批)
 {
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	//开启合批的渲染器
 	std::vector<uint8_t> batched_pixels;
-	engine::Frame_Stats batched_stats{};
+	SilverEngine::Frame_Stats batched_stats{};
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -37,10 +37,10 @@ TEST_F(Renderer_Scene_Test, 相邻同等绘制自动合批)
 	}
 	//关闭合批的渲染器（对照）
 	std::vector<uint8_t> plain_pixels;
-	engine::Frame_Stats plain_stats{};
+	SilverEngine::Frame_Stats plain_stats{};
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.static_batching = false;
 		ASSERT_TRUE(renderer.init(config));
 		ASSERT_FALSE(renderer.device().static_batching());
@@ -75,27 +75,27 @@ TEST_F(Renderer_Scene_Test, 相邻同等绘制自动合批)
 */
 TEST_F(Renderer_Scene_Test, 不同色调材质不合并)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//红色调材质
-	engine::Material_Data red{};
+	SilverEngine::Material_Data red{};
 	red.tint_override = true;
 	red.tint[0] = 1.0f;
 	red.tint[1] = 0.0f;
 	red.tint[2] = 0.0f;
 	red.tint[3] = 1.0f;
-	engine::Material_Handle material_red = 0;
+	SilverEngine::Material_Handle material_red = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_red, red));
 	//蓝色调材质
-	engine::Material_Data blue = red;
+	SilverEngine::Material_Data blue = red;
 	blue.tint[0] = 0.0f;
 	blue.tint[2] = 1.0f;
-	engine::Material_Handle material_blue = 0;
+	SilverEngine::Material_Handle material_blue = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_blue, blue));
 
 	//红 ×2 → 蓝 ×2
@@ -108,7 +108,7 @@ TEST_F(Renderer_Scene_Test, 不同色调材质不合并)
 
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 
 	RecordProperty("tint_drawn_items", static_cast<int>(stats.drawn_items));
 	EXPECT_EQ(stats.draw_items, 2u) << "同色调内部未合并或跨色调被误合并";
@@ -128,9 +128,9 @@ TEST_F(Renderer_Scene_Test, 不同色调材质不合并)
 */
 TEST_F(Renderer_Scene_Test, 合批开关运行时可切换)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//关闭合批：3 项全部实际绘制
@@ -168,23 +168,23 @@ TEST_F(Renderer_Scene_Test, 阴影列表同样合批)
 {
 	//开合批
 	std::vector<uint8_t> batched_pixels;
-	engine::Frame_Stats batched_stats{};
+	SilverEngine::Frame_Stats batched_stats{};
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 		ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 		//场景：方向光沿 +Z、强度 1
-		engine::Camera_Data camera{};
-		engine::Light_Data light{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 		//遮挡面缩放 0.6、平移到 z = -0.5（同一变换连续两次）
@@ -205,22 +205,22 @@ TEST_F(Renderer_Scene_Test, 阴影列表同样合批)
 	}
 	//关合批（对照）
 	std::vector<uint8_t> plain_pixels;
-	engine::Frame_Stats plain_stats{};
+	SilverEngine::Frame_Stats plain_stats{};
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.static_batching = false;
 		ASSERT_TRUE(renderer.init(config));
-		engine::Mesh_Handle receiver = 0;
-		engine::Mesh_Handle occluder = 0;
+		SilverEngine::Mesh_Handle receiver = 0;
+		SilverEngine::Mesh_Handle occluder = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 		ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
-		engine::Camera_Data camera{};
-		engine::Light_Data light{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 		float transform[16] = {};
@@ -261,7 +261,7 @@ TEST_F(Renderer_Scene_Test, 文字绘制项不参与合批)
 		GTEST_SKIP() << "本机无 " << font_path;
 	//探针渲染器：确认本机支持像素回读
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		if (!probe.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -270,10 +270,10 @@ TEST_F(Renderer_Scene_Test, 文字绘制项不参与合批)
 	按合批开关渲染一帧「同一文本重复两次」
 	成功回填像素与帧统计并返回真。
 	*/
-	auto render_frame = [&font_path](bool batching, std::vector<uint8_t>& pixels, engine::Frame_Stats& stats)
+	auto render_frame = [&font_path](bool batching, std::vector<uint8_t>& pixels, SilverEngine::Frame_Stats& stats)
 	{
-		engine::Renderer renderer;
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer renderer;
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.static_batching = batching;
 		//初始化失败直接返回
 		if (!renderer.init(config))
@@ -295,8 +295,8 @@ TEST_F(Renderer_Scene_Test, 文字绘制项不参与合批)
 
 	std::vector<uint8_t> batched_pixels;
 	std::vector<uint8_t> plain_pixels;
-	engine::Frame_Stats batched_stats{};
-	engine::Frame_Stats plain_stats{};
+	SilverEngine::Frame_Stats batched_stats{};
+	SilverEngine::Frame_Stats plain_stats{};
 	ASSERT_TRUE(render_frame(true, batched_pixels, batched_stats));
 	ASSERT_TRUE(render_frame(false, plain_pixels, plain_stats));
 
@@ -324,13 +324,13 @@ TEST_F(Renderer_Scene_Test, 文字绘制项不参与合批)
 */
 TEST_F(Renderer_Scene_Test, 透明档几何不参与合批)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//Alpha 混合档：同网格连续两次不合并
-	renderer.resource().blend_mode_set(engine::Blend_Mode::Alpha);
+	renderer.resource().blend_mode_set(SilverEngine::Blend_Mode::Alpha);
 	uint64_t before = renderer.frame_stats_get().draw_items;
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -338,7 +338,7 @@ TEST_F(Renderer_Scene_Test, 透明档几何不参与合批)
 	const uint64_t transparent_delta = renderer.frame_stats_get().draw_items - before;
 
 	//恢复不透明档：同网格连续两次合并为一项
-	renderer.resource().blend_mode_set(engine::Blend_Mode::Opaque);
+	renderer.resource().blend_mode_set(SilverEngine::Blend_Mode::Opaque);
 	before = renderer.frame_stats_get().draw_items;
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -360,9 +360,9 @@ TEST_F(Renderer_Scene_Test, 透明档几何不参与合批)
 */
 TEST_F(Renderer_Scene_Test, 合批收益可观测)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//关闭合批：不产生合并
@@ -370,7 +370,7 @@ TEST_F(Renderer_Scene_Test, 合批收益可观测)
 	for (uint32_t index = 0; index < 5; ++index)
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats plain = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats plain = renderer.frame_stats_get();
 	EXPECT_EQ(plain.last_merged_items, 0u) << "关闭合批时不应有合并";
 	EXPECT_EQ(plain.merged_items, 0u);
 
@@ -379,7 +379,7 @@ TEST_F(Renderer_Scene_Test, 合批收益可观测)
 	for (uint32_t index = 0; index < 5; ++index)
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats batched = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats batched = renderer.frame_stats_get();
 	RecordProperty("merged_last_frame", static_cast<int>(batched.last_merged_items));
 	EXPECT_EQ(batched.last_merged_items, 4u) << "本帧合并项数不符";
 	EXPECT_EQ(batched.merged_items, 4u) << "累计合并项数不符";
@@ -395,9 +395,9 @@ TEST_F(Renderer_Scene_Test, 合批收益可观测)
 */
 TEST_F(Renderer_Scene_Test, 合批缓冲跨帧复用无残留)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	for (uint32_t frame = 0; frame < 16; ++frame)
@@ -408,7 +408,7 @@ TEST_F(Renderer_Scene_Test, 合批缓冲跨帧复用无残留)
 		//每帧合并量须恒为 2（复用缓冲不得带入上一帧残留）
 		ASSERT_EQ(renderer.frame_stats_get().last_merged_items, 2u) << "第 " << frame << " 帧合并量异常";
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.merged_items, 32u);
 	EXPECT_EQ(stats.draw_items, 16u);
 	EXPECT_EQ(stats.instances, 48u);

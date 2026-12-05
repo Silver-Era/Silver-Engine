@@ -14,7 +14,7 @@
 */
 TEST_F(Renderer_Post_Chain_Test, 编号附件驱动逐材质色调)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -41,16 +41,16 @@ TEST_F(Renderer_Post_Chain_Test, 编号附件驱动逐材质色调)
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, red_texels.data(), 4, 4));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//AgX 材质（算子 4）
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.texture = texture;
 	data.pbr_override = true;
 	data.pbr_roughness = 0.4f;
 	data.pbr_metallic = 0.0f;
 	data.tone_operator = 4;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, data));
 	renderer.resource().material_bind_set(material);
 	//同帧后处理呈现 ＋ 编号通道 ＋ 高曝光（让红色进入压缩区）
@@ -99,7 +99,7 @@ TEST_F(Renderer_Post_Chain_Test, 编号附件驱动逐材质色调)
 */
 TEST_F(Renderer_Post_Chain_Test, 编号附件多重采样驱动逐材质色调)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -130,16 +130,16 @@ TEST_F(Renderer_Post_Chain_Test, 编号附件多重采样驱动逐材质色调)
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, red_texels.data(), 4, 4));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 	//AgX 材质（算子 4）
-	engine::Material_Data data;
+	SilverEngine::Material_Data data;
 	data.texture = texture;
 	data.pbr_override = true;
 	data.pbr_roughness = 0.4f;
 	data.pbr_metallic = 0.0f;
 	data.tone_operator = 4;
-	engine::Material_Handle material = 0;
+	SilverEngine::Material_Handle material = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material, data));
 	renderer.resource().material_bind_set(material);
 	//同帧后处理呈现 ＋ 编号通道 ＋ 高曝光（让红色进入压缩区）
@@ -260,7 +260,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR锐化中间级保留逐材质色调)
 */
 TEST_F(Renderer_Post_Chain_Test, HDR回落算子查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//登记单级链（反色即可，只为让级序有效）
 	uint64_t invert = post_pipeline_register(renderer, "反色.frag.spv");
@@ -284,8 +284,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR回落算子查询)
 */
 TEST_F(Renderer_Post_Chain_Test, HDR双轨不污染全局回落参数)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	config.hdr_targets = true;
 	config.hdr_tone_operator = 5;
@@ -296,7 +296,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR双轨不污染全局回落参数)
 	ASSERT_TRUE(renderer.scene().exposure_set(2.0f));
 	//全局回落：阈值 5.0（几乎无泛光）
 	renderer.device().bloom_param_set(5.0f, 0.1f, 1.0f);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(quad, nullptr));
 	std::vector<uint8_t> warmup(pixel_bytes());
@@ -313,8 +313,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR双轨不污染全局回落参数)
 	ASSERT_TRUE(renderer.resource().scene_pipeline_variant_load(scene_pipeline, hdr_format, 1, depth_format));
 	uint64_t tone_pipeline = post_pipeline_register(renderer, "材质色调映射.frag.spv");
 	ASSERT_NE(tone_pipeline, 0u);
-	engine::Bloom_Preset preset;
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset preset;
+	SilverEngine::Bloom_Preset_Desc desc;
 	ASSERT_TRUE(renderer.device().post_bloom_preset_build(preset, desc));
 	uint64_t stages[4] = { preset.pipelines[0], preset.pipelines[1], preset.pipelines[2], tone_pipeline };
 	uint64_t targets[4] = { scene_target, preset.targets[0], preset.targets[1], preset.targets[2] };
@@ -366,8 +366,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光链保留逐材质色调)
 		texels[index + 0] = 255;
 		texels[index + 3] = 255;
 	}
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	renderer.resource().texture_bind_set(0);
@@ -375,7 +375,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光链保留逐材质色调)
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
 	renderer.scene().light_set(direction, color, 1.0f, 0.0f);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	const uint32_t width = renderer.device().extent_width();
 	const uint32_t height = renderer.device().extent_height();
@@ -388,8 +388,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光链保留逐材质色调)
 	ASSERT_TRUE(renderer.resource().scene_pipeline_variant_load(scene_pipeline, hdr_format, 1, depth_format));
 	uint64_t tone_pipeline = post_pipeline_register(renderer, "材质色调映射.frag.spv");
 	ASSERT_NE(tone_pipeline, 0u);
-	engine::Bloom_Preset preset;
-	engine::Bloom_Preset_Desc desc;
+	SilverEngine::Bloom_Preset preset;
+	SilverEngine::Bloom_Preset_Desc desc;
 	ASSERT_TRUE(renderer.device().post_bloom_preset_build(preset, desc));
 	uint64_t stages[4] = { preset.pipelines[0], preset.pipelines[1], preset.pipelines[2], tone_pipeline };
 	ASSERT_TRUE(renderer.device().post_chain_set(stages, 4));
@@ -400,19 +400,19 @@ TEST_F(Renderer_Post_Chain_Test, HDR泛光链保留逐材质色调)
 	//两种材质
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	//场景管线变体：材质引用它后仍可携带逐材质色调编号
 	base.pipeline = scene_pipeline;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Data agx_data = base;
+	SilverEngine::Material_Data agx_data = base;
 	agx_data.tone_operator = 4;
-	engine::Material_Data aces_data = base;
+	SilverEngine::Material_Data aces_data = base;
 	aces_data.tone_operator = 0;
-	engine::Material_Handle agx_handle = 0;
-	engine::Material_Handle aces_handle = 0;
+	SilverEngine::Material_Handle agx_handle = 0;
+	SilverEngine::Material_Handle aces_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(agx_handle, agx_data));
 	ASSERT_TRUE(renderer.resource().material_load(aces_handle, aces_data));
 	std::array<float, 16> left_matrix = {};
@@ -476,8 +476,8 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式链逐材质色调)
 		texels[index + 0] = 255;
 		texels[index + 3] = 255;
 	}
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.vsync = false;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
@@ -487,7 +487,7 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式链逐材质色调)
 	const float direction[3] = { 0.0f, 0.0f, -1.0f };
 	const float color[3] = { 1.0f, 1.0f, 1.0f };
 	renderer.scene().light_set(direction, color, 1.0f, 0.0f);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//16F 场景目标 ＋ 16F 场景管线 ＋ 通用色调末级
 	const uint32_t width = renderer.device().extent_width();
@@ -508,19 +508,19 @@ TEST_F(Renderer_Post_Chain_Test, HDR显式链逐材质色调)
 	//两种材质：AgX（4）/ ACES（0）
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Material_Data base;
+	SilverEngine::Material_Data base;
 	base.texture = texture;
 	//场景管线变体：材质引用它后仍可携带逐材质色调编号
 	base.pipeline = scene_pipeline;
 	base.pbr_override = true;
 	base.pbr_roughness = 0.4f;
 	base.pbr_metallic = 0.0f;
-	engine::Material_Data agx_data = base;
+	SilverEngine::Material_Data agx_data = base;
 	agx_data.tone_operator = 4;
-	engine::Material_Data aces_data = base;
+	SilverEngine::Material_Data aces_data = base;
 	aces_data.tone_operator = 0;
-	engine::Material_Handle agx_handle = 0;
-	engine::Material_Handle aces_handle = 0;
+	SilverEngine::Material_Handle agx_handle = 0;
+	SilverEngine::Material_Handle aces_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(agx_handle, agx_data));
 	ASSERT_TRUE(renderer.resource().material_load(aces_handle, aces_data));
 	//左 AgX / 右 ACES

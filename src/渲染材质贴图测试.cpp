@@ -64,7 +64,7 @@ TEST_F(Renderer_Scene_Test, 材质无贴图逐字节不变)
 	//参考帧：直接绑定纹理
 	std::vector<uint8_t> direct(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -72,15 +72,15 @@ TEST_F(Renderer_Scene_Test, 材质无贴图逐字节不变)
 		std::vector<uint8_t> texels = solid_white();
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 		renderer.resource().texture_bind_set(texture);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
-		engine::Camera_Data camera{};
-		engine::Light_Data light{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		ASSERT_TRUE(renderer.frame_render(direct.data(), static_cast<uint32_t>(direct.size())));
 		renderer.resource().mesh_unload(mesh);
@@ -89,25 +89,25 @@ TEST_F(Renderer_Scene_Test, 材质无贴图逐字节不变)
 	//对照帧：材质路径（无贴图）
 	std::vector<uint8_t> material(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		uint64_t texture = 0;
 		std::vector<uint8_t> texels = solid_white();
 		ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-		engine::Material_Data data{};
+		SilverEngine::Material_Data data{};
 		data.texture = texture;
-		engine::Material_Handle handle = 0;
+		SilverEngine::Material_Handle handle = 0;
 		ASSERT_TRUE(renderer.resource().material_load(handle, data));
 		renderer.resource().material_bind_set(handle);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
-		engine::Camera_Data camera{};
-		engine::Light_Data light{};
+		SilverEngine::Camera_Data camera{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		ASSERT_TRUE(renderer.frame_render(material.data(), static_cast<uint32_t>(material.size())));
 		renderer.resource().mesh_unload(mesh);
@@ -135,7 +135,7 @@ TEST_F(Renderer_Scene_Test, 材质无贴图逐字节不变)
 */
 TEST_F(Renderer_Scene_Test, 法线贴图改变受光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -147,22 +147,22 @@ TEST_F(Renderer_Scene_Test, 法线贴图改变受光)
 	std::vector<uint8_t> normal_texels = tilted_normal_map();
 	ASSERT_TRUE(renderer.resource().texture_load(normal_texture, normal_texels.data(), 2, 2));
 	//场景：方向光沿 +Z、环境光 0
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//无法线贴图（强度 0）
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = albedo;
 	plain.normal_texture = normal_texture;
 	plain.normal_strength = 0.0f;
-	engine::Material_Handle plain_handle = 0;
+	SilverEngine::Material_Handle plain_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain_handle, plain));
 	renderer.resource().material_bind_set(plain_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -170,11 +170,11 @@ TEST_F(Renderer_Scene_Test, 法线贴图改变受光)
 	ASSERT_TRUE(renderer.frame_render(plain_pixels.data(), static_cast<uint32_t>(plain_pixels.size())));
 
 	//启用法线贴图（强度 1）
-	engine::Material_Data mapped{};
+	SilverEngine::Material_Data mapped{};
 	mapped.texture = albedo;
 	mapped.normal_texture = normal_texture;
 	mapped.normal_strength = 1.0f;
-	engine::Material_Handle mapped_handle = 0;
+	SilverEngine::Material_Handle mapped_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(mapped_handle, mapped));
 	renderer.resource().material_bind_set(mapped_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -204,7 +204,7 @@ TEST_F(Renderer_Scene_Test, 法线贴图改变受光)
 */
 TEST_F(Renderer_Scene_Test, 粗糙度贴图改变高光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -220,25 +220,25 @@ TEST_F(Renderer_Scene_Test, 粗糙度贴图改变高光)
 	ASSERT_TRUE(renderer.resource().texture_load(rough_white, white_texels.data(), 2, 2));
 
 	//场景：PBR 开启、方向光沿 -Z（与相机同侧，使 N·L 与 N·V 均为 1，中心即高光峰值）、环境光 0
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = -1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().pbr_enable_set(true);
 	renderer.scene().specular_set(2.0f, 16.0f);
 	//逐光高光缩放（默认 0 会把方向光高光整段乘零，故显式开启）
 	renderer.scene().directional_specular_set(1.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//粗糙度贴图 = 0.2
-	engine::Material_Data smooth{};
+	SilverEngine::Material_Data smooth{};
 	smooth.texture = albedo;
 	smooth.roughness_texture = rough_low;
-	engine::Material_Handle smooth_handle = 0;
+	SilverEngine::Material_Handle smooth_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(smooth_handle, smooth));
 	renderer.resource().material_bind_set(smooth_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -246,10 +246,10 @@ TEST_F(Renderer_Scene_Test, 粗糙度贴图改变高光)
 	ASSERT_TRUE(renderer.frame_render(smooth_pixels.data(), static_cast<uint32_t>(smooth_pixels.size())));
 
 	//粗糙度贴图 = 1.0（白）
-	engine::Material_Data rough{};
+	SilverEngine::Material_Data rough{};
 	rough.texture = albedo;
 	rough.roughness_texture = rough_white;
-	engine::Material_Handle rough_handle = 0;
+	SilverEngine::Material_Handle rough_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(rough_handle, rough));
 	renderer.resource().material_bind_set(rough_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -284,7 +284,7 @@ TEST_F(Renderer_Scene_Test, 粗糙度贴图改变高光)
 */
 TEST_F(Renderer_Scene_Test, 自发光贴图默认白逐字节不变)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -295,20 +295,20 @@ TEST_F(Renderer_Scene_Test, 自发光贴图默认白逐字节不变)
 	std::vector<uint8_t> white_texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(white_map, white_texels.data(), 2, 2));
 	//场景：关闭方向光与环境光，画面只剩自发光项，便于直接观察贴图乘子
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//不配贴图（仅标量自发光）
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = albedo;
 	plain.emissive = 1.0f;
-	engine::Material_Handle plain_handle = 0;
+	SilverEngine::Material_Handle plain_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain_handle, plain));
 	renderer.resource().material_bind_set(plain_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -316,11 +316,11 @@ TEST_F(Renderer_Scene_Test, 自发光贴图默认白逐字节不变)
 	ASSERT_TRUE(renderer.frame_render(plain_pixels.data(), static_cast<uint32_t>(plain_pixels.size())));
 
 	//配白贴图
-	engine::Material_Data mapped{};
+	SilverEngine::Material_Data mapped{};
 	mapped.texture = albedo;
 	mapped.emissive = 1.0f;
 	mapped.emissive_texture = white_map;
-	engine::Material_Handle mapped_handle = 0;
+	SilverEngine::Material_Handle mapped_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(mapped_handle, mapped));
 	renderer.resource().material_bind_set(mapped_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -355,7 +355,7 @@ TEST_F(Renderer_Scene_Test, 自发光贴图默认白逐字节不变)
 */
 TEST_F(Renderer_Scene_Test, 自发光贴图改变发光颜色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -369,21 +369,21 @@ TEST_F(Renderer_Scene_Test, 自发光贴图改变发光颜色)
 	std::vector<uint8_t> red_texels = solid_rgba(255, 0, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(red_map, red_texels.data(), 2, 2));
 	//场景：关闭方向光与环境光
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//白贴图
-	engine::Material_Data white_material{};
+	SilverEngine::Material_Data white_material{};
 	white_material.texture = albedo;
 	white_material.emissive = 1.0f;
 	white_material.emissive_texture = white_map;
-	engine::Material_Handle white_handle = 0;
+	SilverEngine::Material_Handle white_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(white_handle, white_material));
 	renderer.resource().material_bind_set(white_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -391,11 +391,11 @@ TEST_F(Renderer_Scene_Test, 自发光贴图改变发光颜色)
 	ASSERT_TRUE(renderer.frame_render(white_pixels.data(), static_cast<uint32_t>(white_pixels.size())));
 
 	//纯红贴图
-	engine::Material_Data red_material{};
+	SilverEngine::Material_Data red_material{};
 	red_material.texture = albedo;
 	red_material.emissive = 1.0f;
 	red_material.emissive_texture = red_map;
-	engine::Material_Handle red_handle = 0;
+	SilverEngine::Material_Handle red_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(red_handle, red_material));
 	renderer.resource().material_bind_set(red_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -441,7 +441,7 @@ TEST_F(Renderer_Scene_Test, 自发光贴图改变发光颜色)
 */
 TEST_F(Renderer_Scene_Test, 环境光遮蔽贴图降低环境光)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -455,19 +455,19 @@ TEST_F(Renderer_Scene_Test, 环境光遮蔽贴图降低环境光)
 	std::vector<uint8_t> dark_texels = solid_rgba(51, 51, 51);
 	ASSERT_TRUE(renderer.resource().texture_load(dark_map, dark_texels.data(), 2, 2));
 	//场景：关闭方向光、环境光 0.5
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.5f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//不配遮蔽贴图
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = albedo;
-	engine::Material_Handle plain_handle = 0;
+	SilverEngine::Material_Handle plain_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(plain_handle, plain));
 	renderer.resource().material_bind_set(plain_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -475,10 +475,10 @@ TEST_F(Renderer_Scene_Test, 环境光遮蔽贴图降低环境光)
 	ASSERT_TRUE(renderer.frame_render(plain_pixels.data(), static_cast<uint32_t>(plain_pixels.size())));
 
 	//白遮蔽贴图
-	engine::Material_Data white_material{};
+	SilverEngine::Material_Data white_material{};
 	white_material.texture = albedo;
 	white_material.ao_texture = white_map;
-	engine::Material_Handle white_handle = 0;
+	SilverEngine::Material_Handle white_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(white_handle, white_material));
 	renderer.resource().material_bind_set(white_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -486,10 +486,10 @@ TEST_F(Renderer_Scene_Test, 环境光遮蔽贴图降低环境光)
 	ASSERT_TRUE(renderer.frame_render(white_pixels.data(), static_cast<uint32_t>(white_pixels.size())));
 
 	//中灰（0.2）遮蔽贴图
-	engine::Material_Data dark_material{};
+	SilverEngine::Material_Data dark_material{};
 	dark_material.texture = albedo;
 	dark_material.ao_texture = dark_map;
-	engine::Material_Handle dark_handle = 0;
+	SilverEngine::Material_Handle dark_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(dark_handle, dark_material));
 	renderer.resource().material_bind_set(dark_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -533,7 +533,7 @@ TEST_F(Renderer_Scene_Test, 环境光遮蔽贴图降低环境光)
 */
 TEST_F(Renderer_Scene_Test, 金属度贴图改变漫反射权重)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -547,26 +547,26 @@ TEST_F(Renderer_Scene_Test, 金属度贴图改变漫反射权重)
 	std::vector<uint8_t> black_texels = solid_rgba(0, 0, 0);
 	ASSERT_TRUE(renderer.resource().texture_load(black_map, black_texels.data(), 2, 2));
 	//场景：PBR 开启、方向光沿 -Z、环境光 0、高光关闭
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = -1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().pbr_enable_set(true);
 	renderer.scene().specular_set(0.0f, 16.0f);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 
 	//白金属度贴图（金属度 1 → 漫反射权重 0）
-	engine::Material_Data metal{};
+	SilverEngine::Material_Data metal{};
 	metal.texture = albedo;
 	metal.metallic_texture = white_map;
 	metal.pbr_override = true;
 	metal.pbr_roughness = 1.0f;
 	metal.pbr_metallic = 1.0f;
-	engine::Material_Handle metal_handle = 0;
+	SilverEngine::Material_Handle metal_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(metal_handle, metal));
 	renderer.resource().material_bind_set(metal_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -574,13 +574,13 @@ TEST_F(Renderer_Scene_Test, 金属度贴图改变漫反射权重)
 	ASSERT_TRUE(renderer.frame_render(metal_pixels.data(), static_cast<uint32_t>(metal_pixels.size())));
 
 	//黑金属度贴图（金属度 0 → 漫反射权重 1）
-	engine::Material_Data dielectric{};
+	SilverEngine::Material_Data dielectric{};
 	dielectric.texture = albedo;
 	dielectric.metallic_texture = black_map;
 	dielectric.pbr_override = true;
 	dielectric.pbr_roughness = 1.0f;
 	dielectric.pbr_metallic = 1.0f;
-	engine::Material_Handle dielectric_handle = 0;
+	SilverEngine::Material_Handle dielectric_handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(dielectric_handle, dielectric));
 	renderer.resource().material_bind_set(dielectric_handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -611,7 +611,7 @@ TEST_F(Renderer_Scene_Test, 金属度贴图改变漫反射权重)
 */
 TEST_F(Renderer_Scene_Test, 五张材质贴图同时生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -631,17 +631,17 @@ TEST_F(Renderer_Scene_Test, 五张材质贴图同时生效)
 	std::vector<uint8_t> dark_texels = solid_rgba(51, 51, 51);
 	ASSERT_TRUE(renderer.resource().texture_load(dark_map, dark_texels.data(), 2, 2));
 	//场景：方向光关闭、环境光 0.5
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.5f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//五张贴图同时挂到同一材质
-	engine::Material_Data mapped{};
+	SilverEngine::Material_Data mapped{};
 	mapped.texture = albedo;
 	mapped.normal_texture = tilted_normal;
 	mapped.normal_strength = 1.0f;
@@ -650,7 +650,7 @@ TEST_F(Renderer_Scene_Test, 五张材质贴图同时生效)
 	mapped.emissive_texture = red_map;
 	mapped.ao_texture = dark_map;
 	mapped.metallic_texture = white_map;
-	engine::Material_Handle handle = 0;
+	SilverEngine::Material_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().material_load(handle, mapped));
 	renderer.resource().material_bind_set(handle);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -692,7 +692,7 @@ TEST_F(Renderer_Scene_Test, 五张材质贴图同时生效)
 */
 TEST_F(Renderer_Scene_Test, 贴图UV变换改变采样位置)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -700,19 +700,19 @@ TEST_F(Renderer_Scene_Test, 贴图UV变换改变采样位置)
 	std::vector<uint8_t> texels = left_right_rgba();
 	ASSERT_TRUE(renderer.resource().texture_load(albedo, texels.data(), 4, 4));
 	//场景：环境光 1、方向光关闭（画面 = 反照率 × 色调）
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 1.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 
 	//渲染一帧并返回中心像素
-	auto render_center = [&](const engine::Material_Data& data)
+	auto render_center = [&](const SilverEngine::Material_Data& data)
 	{
-		engine::Material_Handle handle = 0;
+		SilverEngine::Material_Handle handle = 0;
 		EXPECT_TRUE(renderer.resource().material_load(handle, data));
 		renderer.resource().material_bind_set(handle);
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
@@ -737,20 +737,20 @@ TEST_F(Renderer_Scene_Test, 贴图UV变换改变采样位置)
 	};
 
 	//默认 UV
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = albedo;
 	const std::array<uint8_t, 4> plain_center = render_center(plain);
 	//显式默认值（1,1）/(0,0)：应与默认逐字节一致
-	engine::Material_Data explicit_default = plain;
+	SilverEngine::Material_Data explicit_default = plain;
 	explicit_default.uv_scale[0] = 1.0f;
 	explicit_default.uv_scale[1] = 1.0f;
 	const std::array<uint8_t, 4> explicit_center = render_center(explicit_default);
 	//缩放 0.5：中心落到左半（红）
-	engine::Material_Data scaled = plain;
+	SilverEngine::Material_Data scaled = plain;
 	scaled.uv_scale[0] = 0.5f;
 	const std::array<uint8_t, 4> scaled_center = render_center(scaled);
 	//偏移 0.25：中心落到右半（蓝）
-	engine::Material_Data shifted = plain;
+	SilverEngine::Material_Data shifted = plain;
 	shifted.uv_offset[0] = 0.25f;
 	const std::array<uint8_t, 4> shifted_center = render_center(shifted);
 

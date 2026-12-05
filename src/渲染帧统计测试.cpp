@@ -16,13 +16,13 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(64, 36);
 	}
 
 	//构造三角形网格（三顶点、三索引）
-	inline engine::Mesh_Data triangle_data(void)
+	inline SilverEngine::Mesh_Data triangle_data(void)
 	{
 		return byjy_render_test::triangle_data();
 	}
@@ -36,8 +36,8 @@ class Renderer_Stats_Test : public ::testing::Test
 //未初始化时取帧统计，各项为零
 TEST_F(Renderer_Stats_Test, 未初始化取帧统计为零)
 {
-	engine::Renderer renderer;
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 0u);
 	EXPECT_EQ(stats.draw_items, 0u);
 	EXPECT_EQ(stats.instances, 0u);
@@ -47,11 +47,11 @@ TEST_F(Renderer_Stats_Test, 未初始化取帧统计为零)
 //空帧（无绘制项）：帧数推进、绘制计数为零、帧时间大于零
 TEST_F(Renderer_Stats_Test, 空帧计数为零且帧时间大于零)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//不登记任何绘制项，推进一帧
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 1u);
 	EXPECT_EQ(stats.draw_items, 0u);
 	EXPECT_EQ(stats.instances, 0u);
@@ -61,12 +61,12 @@ TEST_F(Renderer_Stats_Test, 空帧计数为零且帧时间大于零)
 //绘制计数与登记项一致：逐次绘制项与实例化绘制项混合
 TEST_F(Renderer_Stats_Test, 绘制计数与登记项一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	//初始统计为零
-	engine::Frame_Stats initial = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats initial = renderer.frame_stats_get();
 	EXPECT_EQ(initial.frames, 0u);
 	EXPECT_EQ(initial.draw_items, 0u);
 	EXPECT_EQ(initial.instances, 0u);
@@ -74,7 +74,7 @@ TEST_F(Renderer_Stats_Test, 绘制计数与登记项一致)
 	//第一帧：登记一个逐次绘制项（1 实例）
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats after_first = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats after_first = renderer.frame_stats_get();
 	EXPECT_EQ(after_first.frames, 1u);
 	EXPECT_EQ(after_first.draw_items, 1u);
 	EXPECT_EQ(after_first.instances, 1u);
@@ -83,7 +83,7 @@ TEST_F(Renderer_Stats_Test, 绘制计数与登记项一致)
 	//第二帧：登记一个 3 实例的实例化绘制项
 	ASSERT_TRUE(renderer.resource().mesh_draw_instanced(mesh, nullptr, 3));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats after_second = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats after_second = renderer.frame_stats_get();
 	EXPECT_EQ(after_second.frames, 2u);
 	EXPECT_EQ(after_second.draw_items, 2u);
 	EXPECT_EQ(after_second.instances, 4u);
@@ -95,9 +95,9 @@ TEST_F(Renderer_Stats_Test, 绘制计数与登记项一致)
 //累计主机侧耗时单调不减，且等于逐帧快照 frame_ms 之和
 TEST_F(Renderer_Stats_Test, 累计主机侧耗时单调不减)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	//上一帧的累计值（用于单调性比较）
 	double previous_total = 0.0;
@@ -107,14 +107,14 @@ TEST_F(Renderer_Stats_Test, 累计主机侧耗时单调不减)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
-		engine::Frame_Stats stats = renderer.frame_stats_get();
+		SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		//累计值不得回退
 		EXPECT_GE(stats.frame_total_ms, previous_total) << "第 " << index << " 帧累计耗时回退";
 		//累计本帧快照耗时
 		sum_frame_ms += stats.frame_ms;
 		previous_total = stats.frame_total_ms;
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 5u);
 	EXPECT_GT(stats.frame_total_ms, 0.0);
 	//累计值恰为各帧快照之和（同一累加顺序，故按位相等）
@@ -125,7 +125,7 @@ TEST_F(Renderer_Stats_Test, 累计主机侧耗时单调不减)
 //GPU 样本数与帧数关系符合「按帧槽环形读回」口径；不支持时两字段恒 0（优雅降级）
 TEST_F(Renderer_Stats_Test, GPU样本数与帧数关系符合口径)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//在途帧数（配置默认 2）
 	constexpr uint64_t OVERLAP = 2;
@@ -133,7 +133,7 @@ TEST_F(Renderer_Stats_Test, GPU样本数与帧数关系符合口径)
 	constexpr uint64_t FRAMES = 6;
 	for (uint64_t index = 0; index < FRAMES; ++index)
 		ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, FRAMES);
 	//若设备支持 GPU 时间戳
 	if (renderer.compute().gpu_timestamp_supported())
@@ -157,9 +157,9 @@ TEST_F(Renderer_Stats_Test, GPU样本数与帧数关系符合口径)
 */
 TEST_F(Renderer_Stats_Test, 实际绘制量等于登记量)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	//本用例验证「登记项完整性」，故关闭静态合批（合批会让相邻等价项合并为一次实例化绘制）
 	renderer.device().static_batching_set(false);
@@ -170,7 +170,7 @@ TEST_F(Renderer_Stats_Test, 实际绘制量等于登记量)
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 3u);
 	EXPECT_EQ(stats.draw_items, 3u);
 	EXPECT_EQ(stats.instances, 3u);
@@ -183,11 +183,11 @@ TEST_F(Renderer_Stats_Test, 实际绘制量等于登记量)
 //不使用材质 / 纹理的纯空帧：实际绘制量恒为 0（清屏不产生绘制项）
 TEST_F(Renderer_Stats_Test, 空帧实际绘制量为零)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	for (uint32_t index = 0; index < 3; ++index)
 		ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.draw_items, 0u);
 	EXPECT_EQ(stats.instances, 0u);
 	EXPECT_EQ(stats.drawn_items, 0u);
@@ -212,15 +212,15 @@ std::array<float, 16> translated_x(float offset)
 */
 TEST_F(Renderer_Stats_Test, 视锥外实例被剔除)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	//平移到视口外后登记（应被剔除）
 	std::array<float, 16> matrix = translated_x(100.0f);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, matrix.data()));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 1u);
 	EXPECT_EQ(stats.draw_items, 0u);
 	EXPECT_EQ(stats.instances, 0u);
@@ -236,14 +236,14 @@ TEST_F(Renderer_Stats_Test, 视锥外实例被剔除)
 */
 TEST_F(Renderer_Stats_Test, 部分相交实例不被剔除)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	std::array<float, 16> matrix = translated_x(3.0f);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, matrix.data()));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.frames, 1u);
 	EXPECT_EQ(stats.draw_items, 1u);
 	EXPECT_EQ(stats.drawn_items, 1u);
@@ -258,19 +258,19 @@ TEST_F(Renderer_Stats_Test, 部分相交实例不被剔除)
 */
 TEST_F(Renderer_Stats_Test, 关闭剔除后视锥外实例仍登记)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认开启
 	EXPECT_TRUE(renderer.device().cull_enabled());
 	//关闭剔除
 	renderer.device().cull_enabled_set(false);
 	EXPECT_FALSE(renderer.device().cull_enabled());
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	std::array<float, 16> matrix = translated_x(100.0f);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, matrix.data()));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_EQ(stats.draw_items, 1u);
 	EXPECT_EQ(stats.drawn_items, 1u);
 	EXPECT_EQ(stats.culled_items, 0u);
@@ -291,11 +291,11 @@ TEST_F(Renderer_Stats_Test, 关闭剔除后视锥外实例仍登记)
 */
 TEST_F(Renderer_Stats_Test, 直通路径后处理级数为零)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
         for (uint32_t index = 0; index < 2; ++index)
                 ASSERT_TRUE(renderer.frame_render());
-        engine::Frame_Stats stats = renderer.frame_stats_get();
+        SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
         EXPECT_EQ(stats.frames, 2u);
         EXPECT_EQ(stats.post_stages, 0u);
 }
@@ -307,14 +307,14 @@ TEST_F(Renderer_Stats_Test, 直通路径后处理级数为零)
 */
 TEST_F(Renderer_Stats_Test, 按需上传字节入统计)
 {
-        engine::Renderer renderer;
+        SilverEngine::Renderer renderer;
         ASSERT_TRUE(renderer.init(hidden_config()));
-        engine::Mesh_Handle mesh = 0;
+        SilverEngine::Mesh_Handle mesh = 0;
         ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
         //首帧：场景 UBO 与实例缓冲均需写入
         ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
         ASSERT_TRUE(renderer.frame_render());
-        engine::Frame_Stats stats = renderer.frame_stats_get();
+        SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
         EXPECT_EQ(stats.scene_upload_bytes, renderer.scene_upload_bytes());
         EXPECT_EQ(stats.instance_upload_bytes, renderer.instance_upload_bytes());
         EXPECT_GT(stats.scene_upload_bytes, 0u);
@@ -326,7 +326,7 @@ TEST_F(Renderer_Stats_Test, 按需上传字节入统计)
                 ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
                 ASSERT_TRUE(renderer.frame_render());
         }
-        engine::Frame_Stats later = renderer.frame_stats_get();
+        SilverEngine::Frame_Stats later = renderer.frame_stats_get();
         EXPECT_EQ(later.instance_upload_bytes, renderer.instance_upload_bytes());
         EXPECT_LT(later.instance_upload_bytes, before + 400u) << "静止帧仍在整块上传实例";
         renderer.resource().mesh_unload(mesh);
@@ -335,18 +335,18 @@ TEST_F(Renderer_Stats_Test, 按需上传字节入统计)
 //帧统计清零（第九十一轮）：清零累计量后帧数 / 绘制项 / 上传字节归零，随后渲染重新累计
 TEST_F(Renderer_Stats_Test, 帧统计可清零)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, triangle_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats before = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats before = renderer.frame_stats_get();
 	EXPECT_EQ(before.frames, 1u);
 	EXPECT_GE(before.draw_items, 1u);
 
 	renderer.frame_stats_reset();
-	engine::Frame_Stats cleared = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats cleared = renderer.frame_stats_get();
 	EXPECT_EQ(cleared.frames, 0u);
 	EXPECT_EQ(cleared.draw_items, 0u);
 	EXPECT_EQ(cleared.instances, 0u);
@@ -358,7 +358,7 @@ TEST_F(Renderer_Stats_Test, 帧统计可清零)
 	//清零后重新渲染，累计量从 1 开始
         ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
         ASSERT_TRUE(renderer.frame_render());
-        engine::Frame_Stats after = renderer.frame_stats_get();
+        SilverEngine::Frame_Stats after = renderer.frame_stats_get();
         EXPECT_EQ(after.frames, 1u);
         EXPECT_GE(after.draw_items, 1u);
         renderer.resource().mesh_unload(handle);
@@ -371,32 +371,32 @@ TEST_F(Renderer_Stats_Test, 帧统计可清零)
 */
 TEST_F(Renderer_Stats_Test, 最近一帧绘制量与累计一致)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.static_batching = false;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 
 	//首帧：3 项 / 3 实例
 	for (uint32_t index = 0; index < 3; ++index)
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats first = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats first = renderer.frame_stats_get();
 	EXPECT_EQ(first.last_draw_items, 3u);
 	EXPECT_EQ(first.last_instances, 3u);
 
 	//次帧：1 项 / 1 实例，累计 4
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats second = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats second = renderer.frame_stats_get();
 	EXPECT_EQ(second.last_draw_items, 1u) << "最近一帧量未随帧切换";
 	EXPECT_EQ(second.last_instances, 1u);
 	EXPECT_EQ(second.draw_items, 4u);
 
 	//清零累计量：最近一帧量保持不变
 	renderer.frame_stats_reset();
-	engine::Frame_Stats cleared = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats cleared = renderer.frame_stats_get();
 	EXPECT_EQ(cleared.draw_items, 0u);
 	EXPECT_EQ(cleared.last_draw_items, 1u) << "清零不应改动最近一帧即时量";
 	EXPECT_EQ(cleared.last_instances, 1u);
@@ -411,9 +411,9 @@ TEST_F(Renderer_Stats_Test, 最近一帧绘制量与累计一致)
 */
 TEST_F(Renderer_Stats_Test, 最近一帧剔除量)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	ASSERT_TRUE(renderer.device().cull_enabled());
 
@@ -426,7 +426,7 @@ TEST_F(Renderer_Stats_Test, 最近一帧剔除量)
 	transform[15] = 1.0f;
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, transform));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats culled = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats culled = renderer.frame_stats_get();
 	EXPECT_EQ(culled.culled_items, 1u);
 	EXPECT_EQ(culled.last_culled_items, 1u) << "最近一帧剔除量未记录";
 	EXPECT_EQ(culled.last_draw_items, 0u);
@@ -434,7 +434,7 @@ TEST_F(Renderer_Stats_Test, 最近一帧剔除量)
 	//可见：最近一帧剔除归零，累计保持 1
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats visible = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats visible = renderer.frame_stats_get();
 	EXPECT_EQ(visible.culled_items, 1u);
 	EXPECT_EQ(visible.last_culled_items, 0u) << "最近一帧剔除量未按帧重置";
 	EXPECT_EQ(visible.last_draw_items, 1u);
@@ -448,13 +448,13 @@ TEST_F(Renderer_Stats_Test, 最近一帧剔除量)
 */
 TEST_F(Renderer_Stats_Test, 主机侧分段与总耗时一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("host_record_ms", stats.host_record_ms);
 	RecordProperty("host_submit_ms", stats.host_submit_ms);
 	RecordProperty("host_present_ms", stats.host_present_ms);
@@ -469,7 +469,7 @@ TEST_F(Renderer_Stats_Test, 主机侧分段与总耗时一致)
 	//清零累计量：三段即时量保持
 	const double record_before = stats.host_record_ms;
 	renderer.frame_stats_reset();
-	engine::Frame_Stats cleared = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats cleared = renderer.frame_stats_get();
 	EXPECT_EQ(cleared.frame_ms, stats.frame_ms);
 	EXPECT_EQ(cleared.host_record_ms, record_before);
 	EXPECT_EQ(cleared.host_submit_ms, stats.host_submit_ms);
@@ -484,17 +484,17 @@ TEST_F(Renderer_Stats_Test, 主机侧分段与总耗时一致)
 */
 TEST_F(Renderer_Stats_Test, 离屏路径无呈现段)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(target, renderer.device().extent_width(), renderer.device().extent_height()));
 	//设为本帧渲染目标（无返回值入口）
 	renderer.device().render_target_set(target);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("offscreen_record_ms", stats.host_record_ms);
 
 	EXPECT_GT(stats.frame_ms, 0.0);
@@ -512,16 +512,16 @@ TEST_F(Renderer_Stats_Test, 离屏路径无呈现段)
 */
 TEST_F(Renderer_Stats_Test, 主机侧分段累计)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 4; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("host_record_total_ms", stats.host_record_total_ms);
 	RecordProperty("frame_total_ms", stats.frame_total_ms);
 	EXPECT_GT(stats.host_record_total_ms, 0.0) << "录制累计未累加";
@@ -533,7 +533,7 @@ TEST_F(Renderer_Stats_Test, 主机侧分段累计)
 	//清零：三段累计归零，即时量保持
 	const double record_last = stats.host_record_ms;
 	renderer.frame_stats_reset();
-	engine::Frame_Stats cleared = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats cleared = renderer.frame_stats_get();
 	EXPECT_EQ(cleared.frame_total_ms, 0.0);
 	EXPECT_EQ(cleared.host_record_total_ms, 0.0);
 	EXPECT_EQ(cleared.host_submit_total_ms, 0.0);
@@ -549,19 +549,19 @@ TEST_F(Renderer_Stats_Test, 主机侧分段累计)
 */
 TEST_F(Renderer_Stats_Test, 离屏累计不含呈现段)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(target, renderer.device().extent_width(), renderer.device().extent_height()));
 	renderer.device().render_target_set(target);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 	for (uint32_t index = 0; index < 2; ++index)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render());
 	}
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_GT(stats.host_record_total_ms, 0.0);
 	EXPECT_EQ(stats.host_present_total_ms, 0.0) << "离屏帧不应累计呈现段";
 	EXPECT_LE(stats.host_record_total_ms + stats.host_submit_total_ms, stats.frame_total_ms + 0.01);
@@ -578,24 +578,24 @@ TEST_F(Renderer_Stats_Test, 离屏累计不含呈现段)
 */
 TEST_F(Renderer_Stats_Test, 阴影重绘与复用计数)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//方向光沿 +Z、强度 1、环境光 0，并开启阴影
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[2] = 1.0f;
 	light.intensity = 1.0f;
 	light.ambient = 0.0f;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	renderer.scene().shadow_enable_set(true);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, triangle_data()));
 
 	//第一帧：必须重绘
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats first = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats first = renderer.frame_stats_get();
 	EXPECT_EQ(first.shadow_redraws, 1u) << "首帧未重绘阴影图";
 	EXPECT_EQ(first.shadow_reuses, 0u);
 	EXPECT_GE(first.last_shadow_items, 1u) << "重绘项数未记录";
@@ -604,7 +604,7 @@ TEST_F(Renderer_Stats_Test, 阴影重绘与复用计数)
 	//第二帧：输入一致 → 复用
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats second = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats second = renderer.frame_stats_get();
 	EXPECT_EQ(second.shadow_redraws, 1u) << "输入未变却重绘了阴影图";
 	EXPECT_EQ(second.shadow_reuses, 1u) << "输入未变却未记为复用";
 	EXPECT_EQ(second.shadow_last_redrawn, 0u);
@@ -617,7 +617,7 @@ TEST_F(Renderer_Stats_Test, 阴影重绘与复用计数)
 	scaled[15] = 1.0f;
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, scaled));
 	ASSERT_TRUE(renderer.frame_render());
-	engine::Frame_Stats third = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats third = renderer.frame_stats_get();
 	EXPECT_EQ(third.shadow_redraws, 2u) << "输入变化后未重绘阴影图";
 	EXPECT_EQ(third.shadow_reuses, 1u);
 	EXPECT_EQ(third.shadow_last_redrawn, 1u);
@@ -625,7 +625,7 @@ TEST_F(Renderer_Stats_Test, 阴影重绘与复用计数)
 	//清零：累计归零，最近一次量保持
 	const uint32_t last_items = third.last_shadow_items;
 	renderer.frame_stats_reset();
-	engine::Frame_Stats cleared = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats cleared = renderer.frame_stats_get();
 	EXPECT_EQ(cleared.shadow_redraws, 0u);
 	EXPECT_EQ(cleared.shadow_reuses, 0u);
 	EXPECT_EQ(cleared.last_shadow_items, last_items);

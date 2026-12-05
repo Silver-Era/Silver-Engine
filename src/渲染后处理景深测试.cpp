@@ -30,7 +30,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深对焦面保持清晰)
 	//参考帧：直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -40,7 +40,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深对焦面保持清晰)
 		ASSERT_NE(pass, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 		renderer.resource().mesh_unload(handle);
@@ -50,7 +50,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深对焦面保持清晰)
 	//对照帧：景深（对焦在 3）
 	std::vector<uint8_t> dof(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -61,7 +61,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深对焦面保持清晰)
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().post_stage_param_set(0, 3.0f, 1.0f, 6.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(dof.data(), static_cast<uint32_t>(dof.size())));
 		renderer.resource().mesh_unload(handle);
@@ -97,7 +97,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深离焦使边缘变软)
 	//参考帧：直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -107,7 +107,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深离焦使边缘变软)
 		ASSERT_NE(pass, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 		renderer.resource().mesh_unload(handle);
@@ -117,7 +117,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深离焦使边缘变软)
 	//对照帧：景深（严重离焦）
 	std::vector<uint8_t> dof(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -128,7 +128,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深离焦使边缘变软)
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().post_stage_param_set(0, 0.6f, 1.0f, 6.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(dof.data(), static_cast<uint32_t>(dof.size())));
 		renderer.resource().mesh_unload(handle);
@@ -163,7 +163,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深最大模糊近零近似直通)
 	//参考帧：直通
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -173,7 +173,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深最大模糊近零近似直通)
 		ASSERT_NE(pass, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 		renderer.resource().mesh_unload(handle);
@@ -183,7 +183,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深最大模糊近零近似直通)
 	//对照帧：景深（模糊半径近零）
 	std::vector<uint8_t> dof(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -194,7 +194,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深最大模糊近零近似直通)
 		ASSERT_TRUE(renderer.device().post_chain_set(&pass, 1));
 		renderer.device().post_stage_param_set(0, 0.6f, 1.0f, 0.001f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(dof.data(), static_cast<uint32_t>(dof.size())));
 		renderer.resource().mesh_unload(handle);
@@ -218,7 +218,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深在MSAA下区分对焦与离焦)
 {
 	//单次渲染：按给定采样数与对焦距离跑一帧景深并读回
 	auto render_dof = [](uint32_t samples, float focus, std::vector<uint8_t>& pixels) {
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		if (!renderer.init(msaa_config(samples)))
 			return false;
 		if (!renderer.compute().readback_supported())
@@ -233,7 +233,7 @@ TEST_F(Renderer_Post_Chain_Test, 景深在MSAA下区分对焦与离焦)
 			return false;
 		renderer.device().post_stage_param_set(0, focus, 1.0f, 6.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		bool ok = renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size()));
 		renderer.resource().mesh_unload(handle);
@@ -261,13 +261,13 @@ TEST_F(Renderer_Post_Chain_Test, 景深在MSAA下区分对焦与离焦)
 
 	//设备能力预检：本机交换链图像须可回读
 	{
-		engine::Renderer probe;
+		SilverEngine::Renderer probe;
 		ASSERT_TRUE(probe.init(hidden_config()));
 		if (!probe.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	}
 	//支持多重采样才继续（本用例只验证 > 1× 的行为）
-	engine::Renderer msaa_probe;
+	SilverEngine::Renderer msaa_probe;
 	ASSERT_TRUE(msaa_probe.init(msaa_config(4)));
 	if (msaa_probe.device().msaa_samples() <= 1)
 		GTEST_SKIP() << "当前设备不支持 MSAA";

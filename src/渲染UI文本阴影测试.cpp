@@ -13,7 +13,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -94,7 +94,7 @@ TEST_F(Renderer_Ui_Text_Shadow_Test, 阴影参数存取)
 //阴影绘制：记录 +1，偏移带出现亮像素，关闭后消失
 TEST_F(Renderer_Ui_Text_Shadow_Test, 阴影绘制记录与像素偏移)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

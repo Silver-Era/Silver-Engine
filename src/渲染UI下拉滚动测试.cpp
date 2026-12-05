@@ -9,7 +9,7 @@
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {

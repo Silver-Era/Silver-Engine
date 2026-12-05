@@ -14,7 +14,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -87,7 +87,7 @@ TEST_F(Renderer_Ui_Anim_Test, 插值速率存取)
 //按帧时间趋近：显示值驱动绘制，目标值读取不变
 TEST_F(Renderer_Ui_Anim_Test, 按帧时间趋近)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机不支持像素回读";

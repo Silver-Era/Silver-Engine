@@ -13,7 +13,7 @@ namespace
 	std::vector<uint8_t> render_outline(const char* shader, const std::array<float, 4>& params,
 		const std::array<float, 3>& color = { 0.0f, 0.0f, 0.0f })
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -25,7 +25,7 @@ namespace
 		//描边色（默认黑 = 压暗轮廓）
 		renderer.device().post_stage_color_set(0, color[0], color[1], color[2]);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle cube = 0;
+		SilverEngine::Mesh_Handle cube = 0;
 		EXPECT_TRUE(renderer.resource().mesh_cube_load(cube, 0.4f));
 		EXPECT_TRUE(renderer.resource().mesh_draw(cube, nullptr));
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -40,7 +40,7 @@ namespace
 //强度 0 时深度描边原样输出：与直通画面逐通道差不超过 2
 TEST_F(Renderer_Post_Chain_Test, 深度描边强度为零原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -70,7 +70,7 @@ TEST_F(Renderer_Post_Chain_Test, 深度描边在轮廓处产生差异)
 //未初始化设置无副作用
 TEST_F(Renderer_Post_Chain_Test, 深度描边未初始化设置无副作用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	renderer.device().post_stage_param4_set(0, 1.0f, 1.0f, 2.0f, 1.0f);
 	renderer.device().post_stage_color_set(0, 1.0f, 0.0f, 0.0f);
 	renderer.device().post_chain_set(nullptr, 0);

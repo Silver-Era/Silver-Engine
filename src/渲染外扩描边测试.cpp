@@ -18,7 +18,7 @@ namespace
 	constexpr uint32_t WINDOW_HEIGHT = 36;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -85,14 +85,14 @@ class Renderer_Outline_Test : public ::testing::Test
 //默认关闭：只登记一个主体项，画面无描边色
 TEST_F(Renderer_Outline_Test, 默认关闭不登记描边项)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//默认外扩宽度为 0
 	EXPECT_EQ(renderer.scene().outline_width(), 0.0f);
 	//加载立方体并登记绘制
-	engine::Mesh_Handle cube = 0;
+	SilverEngine::Mesh_Handle cube = 0;
 	ASSERT_TRUE(renderer.resource().mesh_cube_load(cube, 0.5f));
 	ASSERT_TRUE(renderer.resource().mesh_draw(cube, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -107,12 +107,12 @@ TEST_F(Renderer_Outline_Test, 默认关闭不登记描边项)
 //开启后：额外登记一条描边项，轮廓出现描边色；outline_clear 后恢复
 TEST_F(Renderer_Outline_Test, 开启后轮廓出现描边色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//加载立方体
-	engine::Mesh_Handle cube = 0;
+	SilverEngine::Mesh_Handle cube = 0;
 	ASSERT_TRUE(renderer.resource().mesh_cube_load(cube, 0.5f));
 
 	//第一帧：开启 0.5 世界单位外扩 ＋ 纯红描边
@@ -140,7 +140,7 @@ TEST_F(Renderer_Outline_Test, 开启后轮廓出现描边色)
 //宽度与颜色归一：负值 / 超界 / 非有限值
 TEST_F(Renderer_Outline_Test, 宽度与颜色非法值归一)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//负宽度按 0（关闭）
 	renderer.scene().outline_set(-0.5f, nullptr);
@@ -166,12 +166,12 @@ TEST_F(Renderer_Outline_Test, 宽度与颜色非法值归一)
 */
 TEST_F(Renderer_Outline_Test, 描边宽度按视距补偿)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//加载球体（球面法线连续，外扩轮廓在各方向一致，便于测量厚度）与纯红描边
-	engine::Mesh_Handle sphere = 0;
+	SilverEngine::Mesh_Handle sphere = 0;
 	ASSERT_TRUE(renderer.resource().mesh_sphere_load(sphere, 0.5f, 24, 16));
 	const float red[3] = { 1.0f, 0.0f, 0.0f };
 	renderer.scene().outline_set(1.0f, red);

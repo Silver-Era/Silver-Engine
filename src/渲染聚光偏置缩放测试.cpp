@@ -20,9 +20,9 @@ namespace
 	}
 
 	//构造「1 盏聚光灯 ＋ 单盏聚光阴影」的光照组
-	engine::Light_Data one_spot_light(void)
+	SilverEngine::Light_Data one_spot_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.spot_count = 1;
 		light.spot_position[0][1] = 2.0f;
 		light.spot_position[0][2] = 3.0f;
@@ -38,7 +38,7 @@ namespace
 	}
 
 	//推进一帧（绘制遮挡面与接收面）
-	void render_once_with(engine::Renderer& renderer, engine::Mesh_Handle occluder, engine::Mesh_Handle receiver)
+	void render_once_with(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle occluder, SilverEngine::Mesh_Handle receiver)
 	{
 		EXPECT_TRUE(renderer.resource().mesh_draw(occluder, occluder_model(0.0f, 0.0f, -1.0f).data()));
 		EXPECT_TRUE(renderer.resource().mesh_draw(receiver, occluder_model(0.0f, 0.0f, 0.0f).data()));
@@ -52,19 +52,19 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 聚光偏置缩放默认口径)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
-	engine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, one_spot_light(), fog);
 	render_once_with(renderer, occluder, receiver);
 
@@ -86,21 +86,21 @@ TEST_F(Renderer_Scene_Test, 聚光偏置缩放默认口径)
 */
 TEST_F(Renderer_Scene_Test, 聚光偏置缩放数据侧生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
-	engine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 
 	//基准
-	engine::Light_Data light = one_spot_light();
+	SilverEngine::Light_Data light = one_spot_light();
 	renderer.scene().scene_apply(camera, light, fog);
 	render_once_with(renderer, occluder, receiver);
 	float base_bias = 0.0f;
@@ -133,18 +133,18 @@ TEST_F(Renderer_Scene_Test, 聚光偏置缩放数据侧生效)
 */
 TEST_F(Renderer_Scene_Test, 聚光偏置缩放门面钳制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle occluder = 0;
-	engine::Mesh_Handle receiver = 0;
+	SilverEngine::Mesh_Handle occluder = 0;
+	SilverEngine::Mesh_Handle receiver = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(occluder, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_load(receiver, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, one_spot_light(), fog);
 	render_once_with(renderer, occluder, receiver);
 	float base_bias = 0.0f;

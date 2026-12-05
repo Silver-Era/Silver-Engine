@@ -13,7 +13,7 @@
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -77,7 +77,7 @@ class Renderer_Ui_Atlas_Grow_Test : public ::testing::Test
 //中文压力补烘：图集高度翻倍且无跳过码点
 TEST_F(Renderer_Ui_Atlas_Grow_Test, 图集扩容与压力补烘)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(640, 200)));
 	if (!font_available())
 		GTEST_SKIP() << "系统中文测试字体不存在";

@@ -8,14 +8,14 @@
 
 TEST_F(Renderer_Scene_Test, 距离雾压暗远处物体)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -56,14 +56,14 @@ TEST_F(Renderer_Scene_Test, 距离雾压暗远处物体)
 */
 TEST_F(Renderer_Scene_Test, 非法雾参数被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -96,14 +96,14 @@ TEST_F(Renderer_Scene_Test, 非法雾参数被忽略)
 */
 TEST_F(Renderer_Scene_Test, 场景描述携带距离雾)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -117,7 +117,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带距离雾)
 	};
 
 	//基线：默认场景（雾关闭）
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	renderer.scene().scene_apply(scene);
 	uint32_t plain = render_brightness();
 	//开启黑雾（密度 1、区间 [1, 4]）
@@ -151,14 +151,14 @@ TEST_F(Renderer_Scene_Test, 场景描述携带距离雾)
 */
 TEST_F(Renderer_Scene_Test, 场景描述非法雾参数被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -171,11 +171,11 @@ TEST_F(Renderer_Scene_Test, 场景描述非法雾参数被忽略)
 		return pixels;
 	};
 
-	engine::Scene_Data baseline{};
+	SilverEngine::Scene_Data baseline{};
 	renderer.scene().scene_apply(baseline);
 	std::vector<uint8_t> plain = render_frame();
 	//非法雾密度（-1）应被整次忽略
-	engine::Scene_Data invalid = baseline;
+	SilverEngine::Scene_Data invalid = baseline;
 	invalid.fog_density = -1.0f;
 	renderer.scene().scene_apply(invalid);
 	EXPECT_EQ(render_frame(), plain) << "场景描述中的非法雾参数改变了画面";
@@ -192,7 +192,7 @@ TEST_F(Renderer_Scene_Test, 场景描述非法雾参数被忽略)
 
 TEST_F(Renderer_Scene_Test, 雾场景上的文字仍可见)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -203,7 +203,7 @@ TEST_F(Renderer_Scene_Test, 雾场景上的文字仍可见)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -240,19 +240,19 @@ TEST_F(Renderer_Scene_Test, 雾场景上的文字仍可见)
 */
 TEST_F(Renderer_Scene_Test, 雾不影响背景清屏色)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 
 	//场景：相机背对四边形 ＋ 绿色清屏色 ＋ 黑雾
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.position[0] = 0.0f;
 	scene.position[1] = 0.0f;
 	scene.position[2] = 3.0f;
@@ -288,14 +288,14 @@ TEST_F(Renderer_Scene_Test, 雾不影响背景清屏色)
 */
 TEST_F(Renderer_Scene_Test, 雾起始距离内无雾)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -326,14 +326,14 @@ TEST_F(Renderer_Scene_Test, 雾起始距离内无雾)
 */
 TEST_F(Renderer_Scene_Test, 雾结束距离处完全遮蔽)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -371,14 +371,14 @@ TEST_F(Renderer_Scene_Test, 雾结束距离处完全遮蔽)
 */
 TEST_F(Renderer_Scene_Test, 指数平方雾按距离饱和)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -413,14 +413,14 @@ TEST_F(Renderer_Scene_Test, 指数平方雾按距离饱和)
 */
 TEST_F(Renderer_Scene_Test, 指数平方雾比线性更浓)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -456,14 +456,14 @@ TEST_F(Renderer_Scene_Test, 指数平方雾比线性更浓)
 */
 TEST_F(Renderer_Scene_Test, 指数平方雾切回线性还原)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -502,17 +502,17 @@ TEST_F(Renderer_Scene_Test, 指数平方雾切回线性还原)
 TEST_F(Renderer_Scene_Test, 非法指数平方雾参数被忽略)
 {
 	//未初始化：模式恒 0
-	engine::Renderer uninitialized;
+	SilverEngine::Renderer uninitialized;
 	EXPECT_EQ(uninitialized.scene().fog_mode_get(), 0u);
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -549,14 +549,14 @@ TEST_F(Renderer_Scene_Test, 非法指数平方雾参数被忽略)
 */
 TEST_F(Renderer_Scene_Test, 场景描述携带指数平方雾)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -570,7 +570,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带指数平方雾)
 	};
 
 	//线性基线（模式 0）
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.fog_color[0] = 0.0f;
 	scene.fog_color[1] = 0.0f;
 	scene.fog_color[2] = 0.0f;
@@ -605,14 +605,14 @@ TEST_F(Renderer_Scene_Test, 场景描述携带指数平方雾)
 */
 TEST_F(Renderer_Scene_Test, 高度雾不影响地面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -649,19 +649,19 @@ TEST_F(Renderer_Scene_Test, 高度雾不影响地面)
 */
 TEST_F(Renderer_Scene_Test, 高度雾在抬升物体上更稀薄)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
 	//相机与目标一同上移到 y = 0.8，四边形放大 0.5 且抬到 y = 0.8
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.position[0] = 0.0f;
 	scene.position[1] = 0.8f;
 	scene.position[2] = 3.0f;
@@ -717,14 +717,14 @@ TEST_F(Renderer_Scene_Test, 高度雾在抬升物体上更稀薄)
 */
 TEST_F(Renderer_Scene_Test, 非法雾高度衰减系数被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 

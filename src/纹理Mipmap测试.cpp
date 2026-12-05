@@ -29,7 +29,7 @@ namespace
 	constexpr float MEDIUM_QUAD_HALF = 0.6f;
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -142,9 +142,9 @@ namespace
 	}
 
 	//构造中心四边形（世界边长为 2 × half；纹理坐标由参数给出）
-	engine::Mesh_Data quad_data(float half, float u0, float u1, float v0, float v1)
+	SilverEngine::Mesh_Data quad_data(float half, float u0, float u1, float v0, float v1)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -half, -half, 0.0f }, { u0, v1 } },
 			{ { half, -half, 0.0f }, { u1, v1 } },
@@ -181,10 +181,10 @@ class Renderer_Mipmap_Test : public ::testing::Test
 //未初始化时设置采样器状态无副作用
 TEST_F(Renderer_Mipmap_Test, 未初始化设置采样器状态无副作用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化即调用（应静默返回，不崩溃）
-	engine::Texture_Sampler_State state;
-	state.address_mode = engine::Texture_Address_Mode::Clamp_To_Edge;
+	SilverEngine::Texture_Sampler_State state;
+	state.address_mode = SilverEngine::Texture_Address_Mode::Clamp_To_Edge;
 	state.mip_filter = true;
 	renderer.resource().texture_sampler_state_set(state);
 	//后续调用仍按未初始化处理
@@ -195,7 +195,7 @@ TEST_F(Renderer_Mipmap_Test, 未初始化设置采样器状态无副作用)
 //启用 mip 过滤后棋盘格纹理仍可正常绘制
 TEST_F(Renderer_Mipmap_Test, 启用mip过滤后仍可正常绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -204,11 +204,11 @@ TEST_F(Renderer_Mipmap_Test, 启用mip过滤后仍可正常绘制)
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, CHECKER_SIZE, CHECKER_SIZE, CHECKER_CELL));
 	renderer.resource().texture_bind_set(texture);
 	//启用 mip 过滤
-	engine::Texture_Sampler_State state;
+	SilverEngine::Texture_Sampler_State state;
 	state.mip_filter = true;
 	renderer.resource().texture_sampler_state_set(state);
 	//满屏覆盖的四边形 + 跑帧
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(1.0f, 0.0f, 1.0f, 0.0f, 1.0f)));
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -224,7 +224,7 @@ TEST_F(Renderer_Mipmap_Test, 启用mip过滤后仍可正常绘制)
 //缩小绘制时 mip 过滤真实生效（关 / 开两帧对比）
 TEST_F(Renderer_Mipmap_Test, 缩小绘制时mip生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -233,11 +233,11 @@ TEST_F(Renderer_Mipmap_Test, 缩小绘制时mip生效)
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, CHECKER_SIZE, CHECKER_SIZE, CHECKER_CELL));
 	renderer.resource().texture_bind_set(texture);
 	//小四边形（屏幕覆盖约 5~6 像素 → 每像素跨约 13 个纹素，属明显缩小绘制）
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(SMALL_QUAD_HALF, 0.0f, 1.0f, 0.0f, 1.0f)));
 
 	//第一帧：关闭 mip 过滤（maxLod = 0，等价于只采第 0 级）
-	engine::Texture_Sampler_State without_mip;
+	SilverEngine::Texture_Sampler_State without_mip;
 	without_mip.mip_filter = false;
 	renderer.resource().texture_sampler_state_set(without_mip);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -245,7 +245,7 @@ TEST_F(Renderer_Mipmap_Test, 缩小绘制时mip生效)
 	ASSERT_TRUE(renderer.frame_render(no_mip_pixels.data(), static_cast<uint32_t>(no_mip_pixels.size())));
 
 	//第二帧：启用 mip 过滤（几何与纹理完全不变，只改采样器状态）
-	engine::Texture_Sampler_State with_mip;
+	SilverEngine::Texture_Sampler_State with_mip;
 	with_mip.mip_filter = true;
 	renderer.resource().texture_sampler_state_set(with_mip);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
@@ -271,7 +271,7 @@ TEST_F(Renderer_Mipmap_Test, 缩小绘制时mip生效)
 //寻址模式可配（重复 vs 边缘钳制）
 TEST_F(Renderer_Mipmap_Test, 寻址模式可配)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -281,20 +281,20 @@ TEST_F(Renderer_Mipmap_Test, 寻址模式可配)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//纹理坐标 u ∈ [1, 2]（越界一倍；v 正常），用于区分重复与边缘钳制
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(1.0f, 1.0f, 2.0f, 0.0f, 1.0f)));
 
 	//第一帧：重复寻址（默认）→ u = 1.5 回绕到 0.5，落在白 / 黑交界 → 中间灰
-	engine::Texture_Sampler_State repeat_state;
-	repeat_state.address_mode = engine::Texture_Address_Mode::Repeat;
+	SilverEngine::Texture_Sampler_State repeat_state;
+	repeat_state.address_mode = SilverEngine::Texture_Address_Mode::Repeat;
 	renderer.resource().texture_sampler_state_set(repeat_state);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> repeat_pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(repeat_pixels.data(), static_cast<uint32_t>(repeat_pixels.size())));
 
 	//第二帧：边缘钳制 → u = 1.5 钳到 1.0，取最右一列（黑）
-	engine::Texture_Sampler_State clamp_state;
-	clamp_state.address_mode = engine::Texture_Address_Mode::Clamp_To_Edge;
+	SilverEngine::Texture_Sampler_State clamp_state;
+	clamp_state.address_mode = SilverEngine::Texture_Address_Mode::Clamp_To_Edge;
 	renderer.resource().texture_sampler_state_set(clamp_state);
 	ASSERT_TRUE(renderer.resource().mesh_draw(handle, nullptr));
 	std::vector<uint8_t> clamp_pixels(pixel_bytes());
@@ -325,7 +325,7 @@ TEST_F(Renderer_Mipmap_Test, 寻址模式可配)
 */
 TEST_F(Renderer_Mipmap_Test, 细节层级偏置改变缩小采样)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -333,13 +333,13 @@ TEST_F(Renderer_Mipmap_Test, 细节层级偏置改变缩小采样)
 	uint64_t texture = 0;
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(texture, CHECKER_SIZE, CHECKER_SIZE, CHECKER_CELL));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data(MEDIUM_QUAD_HALF, 0.0f, 1.0f, 0.0f, 1.0f)));
 
 	//按给定偏置渲染一帧（void λ 以允许 ASSERT）
 	auto render_with_bias = [&](float bias, std::vector<uint8_t>& pixels)
 	{
-		engine::Texture_Sampler_State state;
+		SilverEngine::Texture_Sampler_State state;
 		state.mip_filter = true;
 		state.lod_bias = bias;
 		renderer.resource().texture_sampler_state_set(state);
@@ -383,23 +383,23 @@ TEST_F(Renderer_Mipmap_Test, 细节层级偏置改变缩小采样)
 */
 TEST_F(Renderer_Mipmap_Test, 采样器状态可读与钳制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化：返回默认状态
-	engine::Texture_Sampler_State before_init = renderer.resource().texture_sampler_state_get();
+	SilverEngine::Texture_Sampler_State before_init = renderer.resource().texture_sampler_state_get();
 	EXPECT_EQ(before_init.lod_bias, 0.0f);
 	EXPECT_FALSE(before_init.mip_filter);
 
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//默认值（与本轮之前行为一致）
-	engine::Texture_Sampler_State default_state = renderer.resource().texture_sampler_state_get();
-	EXPECT_EQ(default_state.address_mode, engine::Texture_Address_Mode::Repeat);
+	SilverEngine::Texture_Sampler_State default_state = renderer.resource().texture_sampler_state_get();
+	EXPECT_EQ(default_state.address_mode, SilverEngine::Texture_Address_Mode::Repeat);
 	EXPECT_FALSE(default_state.mip_filter);
 	EXPECT_EQ(default_state.min_lod, 0.0f);
 	EXPECT_EQ(default_state.max_lod, -1.0f);
 	EXPECT_EQ(default_state.lod_bias, 0.0f);
 
 	//合法值原样保留
-	engine::Texture_Sampler_State legal;
+	SilverEngine::Texture_Sampler_State legal;
 	legal.mip_filter = true;
 	legal.lod_bias = -2.0f;
 	renderer.resource().texture_sampler_state_set(legal);
@@ -411,19 +411,19 @@ TEST_F(Renderer_Mipmap_Test, 采样器状态可读与钳制)
 	ASSERT_GT(lod_bias_limit, 0.0f);
 
 	//上界钳制
-	engine::Texture_Sampler_State high;
+	SilverEngine::Texture_Sampler_State high;
 	high.lod_bias = 99.0f;
 	renderer.resource().texture_sampler_state_set(high);
 	EXPECT_EQ(renderer.resource().texture_sampler_state_get().lod_bias, lod_bias_limit);
 
 	//下界钳制
-	engine::Texture_Sampler_State low;
+	SilverEngine::Texture_Sampler_State low;
 	low.lod_bias = -99.0f;
 	renderer.resource().texture_sampler_state_set(low);
 	EXPECT_EQ(renderer.resource().texture_sampler_state_get().lod_bias, -lod_bias_limit);
 
 	//非数归 0
-	engine::Texture_Sampler_State not_a_number;
+	SilverEngine::Texture_Sampler_State not_a_number;
 	not_a_number.lod_bias = std::numeric_limits<float>::quiet_NaN();
 	renderer.resource().texture_sampler_state_set(not_a_number);
 	EXPECT_EQ(renderer.resource().texture_sampler_state_get().lod_bias, 0.0f);

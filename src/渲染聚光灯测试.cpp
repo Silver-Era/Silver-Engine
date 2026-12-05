@@ -14,14 +14,14 @@
 
 TEST_F(Renderer_Scene_Test, 聚光灯只照亮锥内)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float white_light[3] = { 1.0f, 1.0f, 1.0f };
@@ -76,7 +76,7 @@ TEST_F(Renderer_Scene_Test, 聚光灯只照亮锥内)
 */
 TEST_F(Renderer_Scene_Test, 聚光灯参数校验与上限)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const float position[3] = { 0.0f, 0.0f, 1.0f };
 	const float forward[3] = { 0.0f, 0.0f, -1.0f };
@@ -107,14 +107,14 @@ TEST_F(Renderer_Scene_Test, 聚光灯参数校验与上限)
 */
 TEST_F(Renderer_Scene_Test, 场景描述携带聚光灯只照亮锥内)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -135,7 +135,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带聚光灯只照亮锥内)
 	};
 
 	//场景：方向光关闭 ＋ 一盏正对四边形的聚光灯
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.light_intensity = 0.0f;
 	scene.spot_light_count = 1;
 	scene.spot_light_position[0][2] = 1.0f;
@@ -175,14 +175,14 @@ TEST_F(Renderer_Scene_Test, 场景描述携带聚光灯只照亮锥内)
 */
 TEST_F(Renderer_Scene_Test, 场景描述聚光灯非法参数被跳过)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -196,11 +196,11 @@ TEST_F(Renderer_Scene_Test, 场景描述聚光灯非法参数被跳过)
 	};
 
 	//基线：默认场景（方向光满照）
-	engine::Scene_Data baseline{};
+	SilverEngine::Scene_Data baseline{};
 	renderer.scene().scene_apply(baseline);
 	std::vector<uint8_t> plain = render_frame();
 	//非法聚光灯（内角 40° ≥ 外角 30°）应被跳过
-	engine::Scene_Data invalid = baseline;
+	SilverEngine::Scene_Data invalid = baseline;
 	invalid.spot_light_count = 1;
 	invalid.spot_light_position[0][2] = 1.0f;
 	invalid.spot_light_inner_deg[0] = 40.0f;
@@ -222,14 +222,14 @@ TEST_F(Renderer_Scene_Test, 场景描述聚光灯非法参数被跳过)
 */
 TEST_F(Renderer_Scene_Test, 平方反比衰减模式可切换)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	//关闭方向光，只观察点光源
@@ -276,14 +276,14 @@ TEST_F(Renderer_Scene_Test, 平方反比衰减模式可切换)
 */
 TEST_F(Renderer_Scene_Test, 非法衰减模式被拒)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float forward[3] = { 0.0f, 0.0f, -1.0f };
@@ -318,14 +318,14 @@ TEST_F(Renderer_Scene_Test, 非法衰减模式被拒)
 */
 TEST_F(Renderer_Scene_Test, 场景描述携带衰减模式)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -339,7 +339,7 @@ TEST_F(Renderer_Scene_Test, 场景描述携带衰减模式)
 	};
 
 	//场景：方向光关闭 ＋ 一盏远距点光源（距离 2.9、半径 3）
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.light_intensity = 0.0f;
 	scene.light_count = 1;
 	scene.point_light_position[0][2] = 2.9f;
@@ -366,14 +366,14 @@ TEST_F(Renderer_Scene_Test, 场景描述携带衰减模式)
 */
 TEST_F(Renderer_Scene_Test, 场景描述非法衰减模式被忽略)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -386,11 +386,11 @@ TEST_F(Renderer_Scene_Test, 场景描述非法衰减模式被忽略)
 		return pixels;
 	};
 
-	engine::Scene_Data baseline{};
+	SilverEngine::Scene_Data baseline{};
 	renderer.scene().scene_apply(baseline);
 	std::vector<uint8_t> plain = render_frame();
 	//非法模式（3）应被忽略，模式保持 0
-	engine::Scene_Data invalid = baseline;
+	SilverEngine::Scene_Data invalid = baseline;
 	invalid.attenuation_mode = 3;
 	renderer.scene().scene_apply(invalid);
 	EXPECT_EQ(renderer.scene().light_attenuation_get(), 0u);
@@ -409,14 +409,14 @@ TEST_F(Renderer_Scene_Test, 场景描述非法衰减模式被忽略)
 
 TEST_F(Renderer_Scene_Test, 平方反比下聚光灯仍只照锥内)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float white_light[3] = { 1.0f, 1.0f, 1.0f };
@@ -457,14 +457,14 @@ TEST_F(Renderer_Scene_Test, 平方反比下聚光灯仍只照锥内)
 */
 TEST_F(Renderer_Scene_Test, 聚光灯锥内两种衰减可区分)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
 	renderer.resource().texture_bind_set(texture);
 	const float white_light[3] = { 1.0f, 1.0f, 1.0f };
@@ -503,14 +503,14 @@ TEST_F(Renderer_Scene_Test, 聚光灯锥内两种衰减可区分)
 
 TEST_F(Renderer_Scene_Test, 逐光源衰减模式覆盖全局)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.5f)));
 	renderer.resource().texture_bind_set(texture);
 

@@ -23,7 +23,7 @@ namespace
 	const char* const SOLID_FRAGMENT_SHADER = "纯色.frag.spv";
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -58,7 +58,7 @@ namespace
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
 		return byjy_render_test::quad_data();
 	}
@@ -102,7 +102,7 @@ class Renderer_Multi_Pipeline_Test : public ::testing::Test
 //未初始化时登记管线失败
 TEST_F(Renderer_Multi_Pipeline_Test, 未初始化登记管线失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未 init 直接登记
 	uint64_t handle = 12345;
 	EXPECT_FALSE(renderer.resource().pipeline_load(handle, VERTEX_SHADER, SOLID_FRAGMENT_SHADER));
@@ -113,7 +113,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 未初始化登记管线失败)
 //着色器文件不存在时登记失败
 TEST_F(Renderer_Multi_Pipeline_Test, 不存在的着色器登记失败)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//片元着色器文件名不存在
 	uint64_t handle = 0;
@@ -127,7 +127,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 不存在的着色器登记失败)
 //同帧两项分别挂默认场景管线与具名纯色管线，各自像素结果正确
 TEST_F(Renderer_Multi_Pipeline_Test, 同帧两项不同管线各自正确)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -138,7 +138,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 同帧两项不同管线各自正确)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//加载四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//登记具名纯色管线（片元输出纯红）
@@ -189,7 +189,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 同帧两项不同管线各自正确)
 //无效句柄回落默认场景管线
 TEST_F(Renderer_Multi_Pipeline_Test, 无效句柄回落默认管线)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -199,7 +199,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 无效句柄回落默认管线)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//加载四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//选择一个从未登记的句柄
@@ -219,7 +219,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 无效句柄回落默认管线)
 //卸载具名管线后其句柄失效并回落默认场景管线
 TEST_F(Renderer_Multi_Pipeline_Test, 卸载后句柄失效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -229,7 +229,7 @@ TEST_F(Renderer_Multi_Pipeline_Test, 卸载后句柄失效)
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
 	//加载四边形
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(handle, quad_data()));
 
 	//登记并选择具名纯色管线

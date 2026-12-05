@@ -10,7 +10,7 @@
 
 TEST_F(Renderer_Post_Chain_Test, 未初始化设置无副作用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化时调用应静默返回 / 返回假（不崩溃）
 	EXPECT_FALSE(renderer.device().render_target_present_chain_set(nullptr, 1));
 	EXPECT_FALSE(renderer.device().post_chain_set(nullptr, 0));
@@ -20,7 +20,7 @@ TEST_F(Renderer_Post_Chain_Test, 未初始化设置无副作用)
 //未登记句柄被整链拒绝，且无效呈现目标被回落
 TEST_F(Renderer_Post_Chain_Test, 无效句柄回落)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -42,7 +42,7 @@ TEST_F(Renderer_Post_Chain_Test, 无效句柄回落)
 //单级链（count = 1，反色）生效：中心（四边形）被反色为黑、角落（清屏色）被反色为亮
 TEST_F(Renderer_Post_Chain_Test, 单级链反色生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -54,7 +54,7 @@ TEST_F(Renderer_Post_Chain_Test, 单级链反色生效)
 	ASSERT_NE(invert, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&invert, 1));
 	//登记场景并设定同帧后处理呈现
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -80,11 +80,11 @@ TEST_F(Renderer_Post_Chain_Test, 两级反色恒等于原画面)
 	//参考帧：直接走交换链路径
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
 		renderer.resource().mesh_unload(handle);
@@ -92,7 +92,7 @@ TEST_F(Renderer_Post_Chain_Test, 两级反色恒等于原画面)
 	//对照帧：两级「反色 → 反色」链
 	std::vector<uint8_t> chained(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -109,7 +109,7 @@ TEST_F(Renderer_Post_Chain_Test, 两级反色恒等于原画面)
 		ASSERT_NE(stages[1], 0u);
 		ASSERT_NE(stages[0], stages[1]);
 		ASSERT_TRUE(renderer.device().post_chain_set(stages, 2));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		renderer.device().render_target_present_set(scene_target);
 		uint64_t chain_targets[2] = { scene_target, second_target };
@@ -130,7 +130,7 @@ TEST_F(Renderer_Post_Chain_Test, 两级反色恒等于原画面)
 //两级链「反色 → 亮度阈值」：中心（四边形）为纯黑、角落（清屏色）为纯白
 TEST_F(Renderer_Post_Chain_Test, 两级反色与阈值叠加)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -147,7 +147,7 @@ TEST_F(Renderer_Post_Chain_Test, 两级反色与阈值叠加)
 	ASSERT_NE(stages[1], 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(stages, 2));
 	//登记场景并设定成对目标
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	uint64_t chain_targets[2] = { scene_target, second_target };
@@ -183,13 +183,13 @@ TEST_F(Renderer_Post_Chain_Test, 单级链与既有单级路径等价)
 	//参考帧：既有单级默认路径（不设链）
 	std::vector<uint8_t> reference(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 		uint64_t scene_target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		renderer.device().render_target_present_set(scene_target);
 		ASSERT_TRUE(renderer.frame_render(reference.data(), static_cast<uint32_t>(reference.size())));
@@ -199,7 +199,7 @@ TEST_F(Renderer_Post_Chain_Test, 单级链与既有单级路径等价)
 	//对照帧：链长 1（同一片元着色器，经 pipeline_load 登记）
 	std::vector<uint8_t> chained(pixel_bytes());
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(hidden_config()));
 		if (!renderer.compute().readback_supported())
 			GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -208,7 +208,7 @@ TEST_F(Renderer_Post_Chain_Test, 单级链与既有单级路径等价)
 		uint64_t stage = post_pipeline_register(renderer, "后处理.frag.spv");
 		ASSERT_NE(stage, 0u);
 		ASSERT_TRUE(renderer.device().post_chain_set(&stage, 1));
-		engine::Mesh_Handle handle = 0;
+		SilverEngine::Mesh_Handle handle = 0;
 		scene_register(renderer, handle);
 		renderer.device().render_target_present_set(scene_target);
 		ASSERT_TRUE(renderer.frame_render(chained.data(), static_cast<uint32_t>(chained.size())));
@@ -228,7 +228,7 @@ TEST_F(Renderer_Post_Chain_Test, 单级链与既有单级路径等价)
 */
 TEST_F(Renderer_Post_Chain_Test, 目标尺寸不一致仍走后处理)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -239,7 +239,7 @@ TEST_F(Renderer_Post_Chain_Test, 目标尺寸不一致仍走后处理)
 	uint64_t invert = post_pipeline_register(renderer, "反色.frag.spv");
 	ASSERT_NE(invert, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&invert, 1));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(narrow_target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -265,7 +265,7 @@ TEST_F(Renderer_Post_Chain_Test, 目标尺寸不一致仍走后处理)
 */
 TEST_F(Renderer_Post_Chain_Test, 链计数与级序可读)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	//未初始化时一律 0
 	EXPECT_EQ(renderer.device().post_chain_count(), 0u);
 	uint64_t probe[4] = { 0, 0, 0, 0 };
@@ -323,7 +323,7 @@ TEST_F(Renderer_Post_Chain_Test, 链计数与级序可读)
 */
 TEST_F(Renderer_Post_Chain_Test, 灰度预设去色生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -332,7 +332,7 @@ TEST_F(Renderer_Post_Chain_Test, 灰度预设去色生效)
 	uint64_t gray = post_pipeline_register(renderer, "灰度.frag.spv");
 	ASSERT_NE(gray, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&gray, 1));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -361,7 +361,7 @@ TEST_F(Renderer_Post_Chain_Test, 灰度预设去色生效)
 */
 TEST_F(Renderer_Post_Chain_Test, 描边预设压暗边界)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -371,8 +371,8 @@ TEST_F(Renderer_Post_Chain_Test, 描边预设压暗边界)
 	uint64_t edge = post_pipeline_register(renderer, "描边.frag.spv");
 	ASSERT_NE(gray, 0u);
 	ASSERT_NE(edge, 0u);
-	engine::Mesh_Handle handle = 0;
-	engine::Mesh_Handle scene_mesh = 0;
+	SilverEngine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle scene_mesh = 0;
 	scene_register(renderer, scene_mesh);
 	handle = scene_mesh;
 	renderer.device().render_target_present_set(scene_target);
@@ -409,7 +409,7 @@ TEST_F(Renderer_Post_Chain_Test, 描边预设压暗边界)
 */
 TEST_F(Renderer_Post_Chain_Test, 色调映射压缩高亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -418,7 +418,7 @@ TEST_F(Renderer_Post_Chain_Test, 色调映射压缩高亮)
 	uint64_t tone = post_pipeline_register(renderer, "色调映射.frag.spv");
 	ASSERT_NE(tone, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&tone, 1));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	std::vector<uint8_t> pixels(pixel_bytes());
@@ -443,7 +443,7 @@ Hable filmic 曲线（无色彩矩阵）：白四边形中心压缩到 170–220
 */
 TEST_F(Renderer_Post_Chain_Test, 胶片色调映射压缩高亮)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -453,7 +453,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片色调映射压缩高亮)
 	uint64_t filmic_stage = post_pipeline_register(renderer, "胶片色调映射.frag.spv");
 	ASSERT_NE(aces, 0u);
 	ASSERT_NE(filmic_stage, 0u);
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	//ACES 基线
@@ -490,7 +490,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片色调映射压缩高亮)
 */
 TEST_F(Renderer_Post_Chain_Test, 胶片曲线白点可配)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -499,7 +499,7 @@ TEST_F(Renderer_Post_Chain_Test, 胶片曲线白点可配)
 	uint64_t filmic_stage = post_pipeline_register(renderer, "胶片色调映射.frag.spv");
 	ASSERT_NE(filmic_stage, 0u);
 	ASSERT_TRUE(renderer.device().post_chain_set(&filmic_stage, 1));
-	engine::Mesh_Handle handle = 0;
+	SilverEngine::Mesh_Handle handle = 0;
 	scene_register(renderer, handle);
 	renderer.device().render_target_present_set(scene_target);
 	//按当前参数出帧（绘制项按帧提交）
@@ -546,8 +546,8 @@ TEST_F(Renderer_Post_Chain_Test, 胶片曲线白点可配)
 */
 TEST_F(Renderer_Post_Chain_Test, 强光照下胶片曲线不顶满)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config(320, 180);
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config(320, 180);
 	config.instance_capacity = 128;
 	config.vsync = false;
 	config.validation = false;
@@ -568,7 +568,7 @@ TEST_F(Renderer_Post_Chain_Test, 强光照下胶片曲线不顶满)
 	std::vector<uint8_t> texels = solid_gray();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.15f)));
 	//100 个实例：10 × 10 网格平铺在 z = 0 平面（多物体场景）
 	std::vector<std::array<float, 16>> instances(100, rotation_y_matrix(0.0f));

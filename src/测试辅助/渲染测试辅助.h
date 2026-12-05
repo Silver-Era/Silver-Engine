@@ -24,9 +24,9 @@ namespace byjy_render_test
 	inline constexpr uint32_t WINDOW_HEIGHT = 36;
 
 	//构造隐藏窗口配置（默认 64×36；自定义尺寸用例显式传入）
-	inline engine::Renderer_Config hidden_config(uint32_t width = WINDOW_WIDTH, uint32_t height = WINDOW_HEIGHT)
+	inline SilverEngine::Renderer_Config hidden_config(uint32_t width = WINDOW_WIDTH, uint32_t height = WINDOW_HEIGHT)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = width;
 		config.height = height;
 		config.hidden = true;
@@ -34,9 +34,9 @@ namespace byjy_render_test
 	}
 
 	//构造多重采样配置（尺寸与 hidden_config 相同，仅改采样数）
-	inline engine::Renderer_Config msaa_config(uint32_t samples)
+	inline SilverEngine::Renderer_Config msaa_config(uint32_t samples)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = samples;
 		return config;
 	}
@@ -81,9 +81,9 @@ namespace byjy_render_test
 	}
 
 	//构造覆盖视口中央的四边形（NDC 尺度 1，位于 z = 0；默认相机在 +Z 3 单位处）
-	inline engine::Mesh_Data quad_data(void)
+	inline SilverEngine::Mesh_Data quad_data(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -1.0f, -1.0f, 0.0f }, { 0.0f, 1.0f } },
 			{ { 1.0f, -1.0f, 0.0f }, { 1.0f, 1.0f } },
@@ -95,9 +95,9 @@ namespace byjy_render_test
 	}
 
 	//构造带法线的四边形（nx / ny / nz 为四个顶点共用的法线）
-	inline engine::Mesh_Data quad_data_with_normal(float nx, float ny, float nz)
+	inline SilverEngine::Mesh_Data quad_data_with_normal(float nx, float ny, float nz)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -1.0f, -1.0f, 0.0f }, { 0.0f, 1.0f }, { nx, ny, nz } },
 			{ { 1.0f, -1.0f, 0.0f }, { 1.0f, 1.0f }, { nx, ny, nz } },
@@ -109,9 +109,9 @@ namespace byjy_render_test
 	}
 
 	//构造三角形网格（三顶点、三索引）
-	inline engine::Mesh_Data triangle_data(void)
+	inline SilverEngine::Mesh_Data triangle_data(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { 0.0f, 0.5f, 0.0f }, { 0.5f, 0.0f } },
 			{ { 0.5f, -0.5f, 0.0f }, { 1.0f, 1.0f } },
@@ -122,11 +122,11 @@ namespace byjy_render_test
 	}
 
 	//构造带逐面法线的立方体（与网格模块 cube_generate 一致：24 顶点 / 36 索引）
-	inline engine::Mesh_Data cube_data(float half_extent)
+	inline SilverEngine::Mesh_Data cube_data(float half_extent)
 	{
 		//半边长
 		const float h = half_extent;
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			// +X 面
 			{ { +h, -h, -h }, { 0.0f, 0.0f }, { 1.0f, 0.0f, 0.0f } },
@@ -256,7 +256,7 @@ namespace byjy_render_test
 	}
 
 	//本机是否具备像素回读能力
-	inline bool readback_supported(engine::Renderer& renderer)
+	inline bool readback_supported(SilverEngine::Renderer& renderer)
 	{
 		return renderer.compute().readback_supported();
 	}

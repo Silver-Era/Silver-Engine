@@ -30,7 +30,7 @@ namespace
 	};
 
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(WINDOW_WIDTH, WINDOW_HEIGHT);
 	}
@@ -59,9 +59,9 @@ namespace
 	}
 
 	//XY 平面四边形（法线 +Z、UV 0..1）
-	engine::Mesh_Data quad_data(void)
+	SilverEngine::Mesh_Data quad_data(void)
 	{
-		engine::Mesh_Data data;
+		SilverEngine::Mesh_Data data;
 		data.vertices = {
 			{ { -1.0f, -1.0f, 0.0f }, { 0.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
 			{ { 1.0f, -1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 0.0f, 1.0f } },
@@ -73,7 +73,7 @@ namespace
 	}
 
 	//纯色纹理（RGBA8 紧排 2×2）
-	uint64_t solid_texture(engine::Renderer& renderer, uint8_t red, uint8_t green, uint8_t blue)
+	uint64_t solid_texture(SilverEngine::Renderer& renderer, uint8_t red, uint8_t green, uint8_t blue)
 	{
 		std::vector<uint8_t> texels(2 * 2 * 4, 255);
 		for (std::size_t offset = 0; offset < texels.size(); offset += 4)
@@ -89,7 +89,7 @@ namespace
 	}
 
 	//固定相机与光照（保证两侧取样只受反照率影响）
-	void apply_scene(engine::Renderer& renderer)
+	void apply_scene(SilverEngine::Renderer& renderer)
 	{
 		renderer.scene().camera_position_set(0.0f, 0.0f, 6.0f);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
@@ -185,7 +185,7 @@ class Renderer_Per_Draw_Texture_Test : public ::testing::Test
 */
 TEST_F(Renderer_Per_Draw_Texture_Test, 同帧两个四边形各自贴图)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -196,7 +196,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 同帧两个四边形各自贴图)
 	ASSERT_NE(white_texture, 0u);
 	ASSERT_NE(black_texture, 0u);
 	//同一网格，左右两块（覆盖左右半屏）
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	const std::array<float, 16> left = make_transform(-2.9f, 0.0f, 0.0f, 2.6f, 3.0f);
 	const std::array<float, 16> right = make_transform(2.9f, 0.0f, 0.0f, 2.6f, 3.0f);
@@ -232,7 +232,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 同帧两个四边形各自贴图)
 */
 TEST_F(Renderer_Per_Draw_Texture_Test, 静态合批不跨纹理合并)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -242,7 +242,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 静态合批不跨纹理合并)
 	const uint64_t black_texture = solid_texture(renderer, 20, 20, 20);
 	ASSERT_NE(white_texture, 0u);
 	ASSERT_NE(black_texture, 0u);
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	//左右两块紧邻（实例区首尾相接，满足旧合批条件）
 	const std::array<float, 16> left = make_transform(-2.9f, 0.0f, 0.0f, 2.6f, 3.0f);
@@ -276,7 +276,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 静态合批不跨纹理合并)
 */
 TEST_F(Renderer_Per_Draw_Texture_Test, 棋盘格四边形可见)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -301,7 +301,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 棋盘格四边形可见)
 	}
 	ASSERT_GT(dark_texels, 0u) << "棋盘纹理缺少暗格";
 	ASSERT_GT(light_texels, 0u) << "棋盘纹理缺少亮格";
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	const std::array<float, 16> full = make_transform(0.0f, 0.0f, 0.0f, 5.2f, 3.0f);
 	renderer.resource().texture_bind_set(checker);
@@ -327,7 +327,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 棋盘格四边形可见)
 */
 TEST_F(Renderer_Per_Draw_Texture_Test, 文字绘制不覆盖场景纹理)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -342,7 +342,7 @@ TEST_F(Renderer_Per_Draw_Texture_Test, 文字绘制不覆盖场景纹理)
 	uint64_t checker = 0;
 	//格边长 2 像素 → 满屏约 32 格（每格约 9 像素），中心邻域内必含明暗两档
 	ASSERT_TRUE(renderer.resource().texture_load_checkerboard(checker, 64, 64, 2));
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	const std::array<float, 16> full = make_transform(0.0f, 0.0f, 0.0f, 5.2f, 3.0f);
 	//对照帧：只画棋盘四边形

@@ -14,27 +14,27 @@ using namespace byjy_render_test;
 namespace
 {
 	//单骨骼骨架（根绑定为零、逆绑定单位）
-	std::shared_ptr<engine::Animation_Skeleton> single_bone_skeleton(void)
+	std::shared_ptr<SilverEngine::Animation_Skeleton> single_bone_skeleton(void)
 	{
-		std::vector<engine::Animation_Bone> bones;
-		engine::Animation_Bone root;
+		std::vector<SilverEngine::Animation_Bone> bones;
+		SilverEngine::Animation_Bone root;
 		root.name = "root";
 		root.parent = -1;
 		bones.push_back(root);
-		auto skeleton = std::make_shared<engine::Animation_Skeleton>();
-		engine::Animation_Skeleton::build(bones, *skeleton);
+		auto skeleton = std::make_shared<SilverEngine::Animation_Skeleton>();
+		SilverEngine::Animation_Skeleton::build(bones, *skeleton);
 		return skeleton;
 	}
 
 	//返回片段：根平移 from → to（时长 1 秒）
-	engine::Animation_Clip translation_clip(float from, float to)
+	SilverEngine::Animation_Clip translation_clip(float from, float to)
 	{
-		engine::Animation_Clip clip;
+		SilverEngine::Animation_Clip clip;
 		clip.name = "move";
 		clip.duration = 1.0f;
-		engine::Animation_Track track;
+		SilverEngine::Animation_Track track;
 		track.bone = "root";
-		track.channel = engine::Animation_Channel::Translation;
+		track.channel = SilverEngine::Animation_Channel::Translation;
 		track.keys = {
 			{ 0.0f, { from, 0.0f, 0.0f, 0.0f } },
 			{ 1.0f, { to, 0.0f, 0.0f, 0.0f } },
@@ -44,14 +44,14 @@ namespace
 	}
 
 	//返回片段：根绕 Z 旋转 0 → 90°（时长 1 秒）
-	engine::Animation_Clip rotation_clip(void)
+	SilverEngine::Animation_Clip rotation_clip(void)
 	{
-		engine::Animation_Clip clip;
+		SilverEngine::Animation_Clip clip;
 		clip.name = "turn";
 		clip.duration = 1.0f;
-		engine::Animation_Track track;
+		SilverEngine::Animation_Track track;
 		track.bone = "root";
-		track.channel = engine::Animation_Channel::Rotation;
+		track.channel = SilverEngine::Animation_Channel::Rotation;
 		const float half = 0.70710678f;
 		track.keys = {
 			{ 0.0f, { 0.0f, 0.0f, 0.0f, 1.0f } },
@@ -71,16 +71,16 @@ class Renderer_Animation_Blend_Test : public ::testing::Test
 TEST_F(Renderer_Animation_Blend_Test, 权重端点退化为源姿态)
 {
 	auto skeleton = single_bone_skeleton();
-	const engine::Animation_Clip first = translation_clip(0.0f, 10.0f);
-	const engine::Animation_Clip second = translation_clip(20.0f, 30.0f);
-	engine::Animation_Pose pose;
+	const SilverEngine::Animation_Clip first = translation_clip(0.0f, 10.0f);
+	const SilverEngine::Animation_Clip second = translation_clip(20.0f, 30.0f);
+	SilverEngine::Animation_Pose pose;
 	//权重 0：0.5 秒处根平移 5
-	ASSERT_TRUE(engine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 0.0f, false, false, pose));
+	ASSERT_TRUE(SilverEngine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 0.0f, false, false, pose));
 	float matrix[16] = {};
 	ASSERT_TRUE(pose.world_get(0, matrix));
 	EXPECT_FLOAT_EQ(matrix[12], 5.0f);
 	//权重 1：根平移 25
-	ASSERT_TRUE(engine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 1.0f, false, false, pose));
+	ASSERT_TRUE(SilverEngine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 1.0f, false, false, pose));
 	ASSERT_TRUE(pose.world_get(0, matrix));
 	EXPECT_FLOAT_EQ(matrix[12], 25.0f);
 }
@@ -89,20 +89,20 @@ TEST_F(Renderer_Animation_Blend_Test, 权重端点退化为源姿态)
 TEST_F(Renderer_Animation_Blend_Test, 中间权重线性混合与夹紧)
 {
 	auto skeleton = single_bone_skeleton();
-	const engine::Animation_Clip first = translation_clip(0.0f, 10.0f);
-	const engine::Animation_Clip second = translation_clip(20.0f, 30.0f);
-	engine::Animation_Pose pose;
+	const SilverEngine::Animation_Clip first = translation_clip(0.0f, 10.0f);
+	const SilverEngine::Animation_Clip second = translation_clip(20.0f, 30.0f);
+	SilverEngine::Animation_Pose pose;
 	float matrix[16] = {};
 	//中点：5 与 25 之间取 15
-	ASSERT_TRUE(engine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 0.5f, false, false, pose));
+	ASSERT_TRUE(SilverEngine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 0.5f, false, false, pose));
 	ASSERT_TRUE(pose.world_get(0, matrix));
 	EXPECT_FLOAT_EQ(matrix[12], 15.0f);
 	//负权重夹紧到 0
-	ASSERT_TRUE(engine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, -2.0f, false, false, pose));
+	ASSERT_TRUE(SilverEngine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, -2.0f, false, false, pose));
 	ASSERT_TRUE(pose.world_get(0, matrix));
 	EXPECT_FLOAT_EQ(matrix[12], 5.0f);
 	//大于 1 的权重夹紧到 1
-	ASSERT_TRUE(engine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 3.0f, false, false, pose));
+	ASSERT_TRUE(SilverEngine::animation_clip_pose_blend(first, second, skeleton, 0.5f, 0.5f, 3.0f, false, false, pose));
 	ASSERT_TRUE(pose.world_get(0, matrix));
 	EXPECT_FLOAT_EQ(matrix[12], 25.0f);
 }
@@ -111,10 +111,10 @@ TEST_F(Renderer_Animation_Blend_Test, 中间权重线性混合与夹紧)
 TEST_F(Renderer_Animation_Blend_Test, 旋转混合取短弧中点)
 {
 	auto skeleton = single_bone_skeleton();
-	const engine::Animation_Clip still = translation_clip(0.0f, 0.0f);
-	const engine::Animation_Clip turn = rotation_clip();
-	engine::Animation_Pose pose;
-	ASSERT_TRUE(engine::animation_clip_pose_blend(still, turn, skeleton, 1.0f, 1.0f, 0.5f, false, false, pose));
+	const SilverEngine::Animation_Clip still = translation_clip(0.0f, 0.0f);
+	const SilverEngine::Animation_Clip turn = rotation_clip();
+	SilverEngine::Animation_Pose pose;
+	ASSERT_TRUE(SilverEngine::animation_clip_pose_blend(still, turn, skeleton, 1.0f, 1.0f, 0.5f, false, false, pose));
 	float matrix[16] = {};
 	ASSERT_TRUE(pose.world_get(0, matrix));
 	//45° 绕 Z：列主序第一列为 (cos45, sin45, 0)
@@ -128,37 +128,37 @@ TEST_F(Renderer_Animation_Blend_Test, 旋转混合取短弧中点)
 TEST_F(Renderer_Animation_Blend_Test, 非法输入拒绝)
 {
 	auto skeleton = single_bone_skeleton();
-	const engine::Animation_Clip valid = translation_clip(0.0f, 10.0f);
-	engine::Animation_Clip invalid;
-	engine::Animation_Pose pose;
+	const SilverEngine::Animation_Clip valid = translation_clip(0.0f, 10.0f);
+	SilverEngine::Animation_Clip invalid;
+	SilverEngine::Animation_Pose pose;
 	//非有限权重
-	EXPECT_FALSE(engine::animation_clip_pose_blend(valid, valid, skeleton, 0.0f, 0.0f,
+	EXPECT_FALSE(SilverEngine::animation_clip_pose_blend(valid, valid, skeleton, 0.0f, 0.0f,
 		std::numeric_limits<float>::quiet_NaN(), false, false, pose));
 	//非法源片段
-	EXPECT_FALSE(engine::animation_clip_pose_blend(invalid, valid, skeleton, 0.0f, 0.0f, 0.5f, false, false, pose));
+	EXPECT_FALSE(SilverEngine::animation_clip_pose_blend(invalid, valid, skeleton, 0.0f, 0.0f, 0.5f, false, false, pose));
 	//空骨架
-	auto empty = std::make_shared<engine::Animation_Skeleton>();
-	EXPECT_FALSE(engine::animation_clip_pose_blend(valid, valid, empty, 0.0f, 0.0f, 0.5f, false, false, pose));
+	auto empty = std::make_shared<SilverEngine::Animation_Skeleton>();
+	EXPECT_FALSE(SilverEngine::animation_clip_pose_blend(valid, valid, empty, 0.0f, 0.0f, 0.5f, false, false, pose));
 }
 
 //门面：混合姿态写入演员调色板并可读回
 TEST_F(Renderer_Animation_Blend_Test, 门面混合写入调色板)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint32_t offset = UINT32_MAX;
 	ASSERT_TRUE(renderer.animation().actor_create(1, offset));
 
 	auto skeleton = single_bone_skeleton();
-	const engine::Animation_Clip first = translation_clip(0.0f, 10.0f);
-	const engine::Animation_Clip second = translation_clip(20.0f, 30.0f);
+	const SilverEngine::Animation_Clip first = translation_clip(0.0f, 10.0f);
+	const SilverEngine::Animation_Clip second = translation_clip(20.0f, 30.0f);
 	//权重 0.5：根世界平移 15，逆绑定单位 → 调色板平移 15
 	ASSERT_TRUE(renderer.animation().actor_blend_write(offset, first, second, skeleton, 0.5f, 0.5f, 0.5f, false));
 	float matrix[16] = {};
 	ASSERT_TRUE(renderer.resource().animation_palette_readback(matrix, 1, offset));
 	EXPECT_FLOAT_EQ(matrix[12], 15.0f);
 	//非法片段拒绝
-	engine::Animation_Clip invalid;
+	SilverEngine::Animation_Clip invalid;
 	EXPECT_FALSE(renderer.animation().actor_blend_write(offset, invalid, second, skeleton, 0.0f, 0.0f, 0.5f, false));
 	renderer.animation().actor_destroy(offset);
 }

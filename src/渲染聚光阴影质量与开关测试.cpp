@@ -19,20 +19,20 @@ TEST(Renderer_Level_Test, 八盏聚光阴影512档细节)
 	//较大画幅（512×288）以显现分辨率差异
 	const uint32_t 宽 = 512;
 	const uint32_t 高 = 288;
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 宽;
 	config.height = 高;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 1;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -72,22 +72,22 @@ TEST(Renderer_Level_Test, 关卡八盏聚光阴影)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 8u);
 
 	//单盏（序号 0）：只遮蔽最左
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_all = 0;
 	灯光.spot_shadow_index = 0;
@@ -122,22 +122,22 @@ TEST(Renderer_Level_Test, 八盏聚光逐瓦片互异)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 8u);
 
 	//关闭聚光阴影基准
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 0;
 	灯光.spot_shadow_all = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -184,25 +184,25 @@ TEST(Renderer_Level_Test, 八盏聚光逐瓦片互异_簇路径)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	if (!renderer.compute().cluster_supported())
 		GTEST_SKIP() << "本机不支持 Cluster 计算路径";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 	ASSERT_EQ(关卡.light.spot_count, 8u);
 	ASSERT_TRUE(renderer.compute().cluster_enable_set(true));
 
 	//簇路径关闭聚光阴影基准
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 0;
 	灯光.spot_shadow_all = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -250,21 +250,21 @@ TEST(Renderer_Level_Test, 八盏聚光质量参数组合)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 	//关闭聚光阴影：无阴影参照图
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 0;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
 	EXPECT_EQ(level_bridge_draw(renderer, 场景), 9u);
@@ -335,21 +335,21 @@ TEST(Renderer_Level_Test, 关卡八盏聚光分辨率切换)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 	//八盏全部投影，1024 基准图
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_all = 1;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -400,18 +400,18 @@ TEST(Renderer_Level_Test, 聚光灯偏置自校准)
 		"place 方块 方块材质 -4 0.6 0 1.2 1.2 1.2\n"
 		"place 方块 方块材质 4 0.6 0 1.2 1.2 1.2\n");
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("偏置自校准.level"), false));
 
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_all = 1;
 	renderer.scene().scene_apply(关卡.camera, 灯光, 关卡.fog);
@@ -457,21 +457,21 @@ TEST(Renderer_Level_Test, 八盏聚光运行期开关)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 	//单盏（序号 0）
-	engine::Light_Data 灯光 = 关卡.light;
+	SilverEngine::Light_Data 灯光 = 关卡.light;
 	灯光.spot_shadow_enabled = 1;
 	灯光.spot_shadow_all = 0;
 	灯光.spot_shadow_index = 0;
@@ -513,15 +513,15 @@ TEST(Renderer_Level_Test, 关卡八盏聚光开销)
 	write_cube_assets();
 	write_eight_spot_level();
 
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = LEVEL_WIDTH;
 	config.height = LEVEL_HEIGHT;
 	config.hidden = true;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 
-	engine::Level_Data 关卡;
-	engine::Asset_Scene 场景;
+	SilverEngine::Level_Data 关卡;
+	SilverEngine::Asset_Scene 场景;
 	ASSERT_TRUE(level_bridge_load(renderer, 关卡, 场景, level_utf8("八盏聚光.level"), false));
 
 	//分别按 1 / 8 盏登记，全部投影并预热 6 帧
@@ -530,7 +530,7 @@ TEST(Renderer_Level_Test, 关卡八盏聚光开销)
 	std::string keys[2] = { "spot_shadow_gpu_ms_1of8", "spot_shadow_gpu_ms_8of8" };
 	for (std::size_t index = 0; index < 2; ++index)
 	{
-		engine::Light_Data 灯光 = 关卡.light;
+		SilverEngine::Light_Data 灯光 = 关卡.light;
 		灯光.spot_shadow_enabled = 1;
 		灯光.spot_shadow_all = 1;
 		灯光.spot_count = counts[index];
@@ -571,13 +571,13 @@ TEST(Renderer_Level_Test, 八盏点光边界)
 	}
 	write_text(level_dir() / L"八盏.level", text);
 
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("八盏.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("八盏.level"), loaded));
 	EXPECT_EQ(loaded.light.point_count, 8u);
 
 	text += "light point 8 0 0 1 1 1 5 1 0 1 0\n";
 	write_text(level_dir() / L"九盏.level", text);
-	engine::Level_Data too_many;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("九盏.level"), too_many));
+	SilverEngine::Level_Data too_many;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("九盏.level"), too_many));
 	EXPECT_EQ(too_many.light.point_count, 0u);
 }

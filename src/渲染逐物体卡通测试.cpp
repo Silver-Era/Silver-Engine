@@ -11,10 +11,10 @@
 namespace
 {
 	//用同一渲染器渲染一帧（material 为 0 时不绑定材质，即全局卡通参数路径；第四百零八轮）
-	std::vector<uint8_t> render_frame(engine::Renderer& renderer, engine::Mesh_Handle mesh,
-		const engine::Camera_Data& camera, const engine::Light_Data& light, engine::Material_Handle material)
+	std::vector<uint8_t> render_frame(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mesh,
+		const SilverEngine::Camera_Data& camera, const SilverEngine::Light_Data& light, SilverEngine::Material_Handle material)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		//绑定材质（0 = 不绑定，保持默认管线与白纹理）
 		if (material != 0)
@@ -29,10 +29,10 @@ namespace
 	}
 
 	//登记带卡通覆盖的材质（参数原样传入，非法值由渲染层拒绝；tint 为暗部色调，默认 (1,1,1)）
-	engine::Material_Handle load_toon_material(engine::Renderer& renderer, float steps, float rim, float specular,
+	SilverEngine::Material_Handle load_toon_material(SilverEngine::Renderer& renderer, float steps, float rim, float specular,
 		float tint_r = 1.0f, float tint_g = 1.0f, float tint_b = 1.0f)
 	{
-		engine::Material_Data data{};
+		SilverEngine::Material_Data data{};
 		data.toon_override = true;
 		data.toon_steps = steps;
 		data.toon_rim = rim;
@@ -40,7 +40,7 @@ namespace
 		data.toon_shadow_tint[0] = tint_r;
 		data.toon_shadow_tint[1] = tint_g;
 		data.toon_shadow_tint[2] = tint_b;
-		engine::Material_Handle material = 0;
+		SilverEngine::Material_Handle material = 0;
 		EXPECT_TRUE(renderer.resource().material_load(material, data));
 		return material;
 	}
@@ -114,7 +114,7 @@ namespace
 //材质带 toon_override 但三项参数为 0（等价于全关）：画面应与「不绑定材质」逐通道差 ≤ 2
 TEST_F(Renderer_Scene_Test, 逐物体卡通全关等价无覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -122,10 +122,10 @@ TEST_F(Renderer_Scene_Test, 逐物体卡通全关等价无覆盖)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.4f)));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[0] = 0.6f;
 	light.direction[1] = -0.6f;
 	light.direction[2] = -0.6f;
@@ -133,7 +133,7 @@ TEST_F(Renderer_Scene_Test, 逐物体卡通全关等价无覆盖)
 	light.ambient = 0.0f;
 
 	std::vector<uint8_t> without = render_frame(renderer, mesh, camera, light, 0);
-	engine::Material_Handle material = load_toon_material(renderer, 0.0f, 0.0f, 0.0f);
+	SilverEngine::Material_Handle material = load_toon_material(renderer, 0.0f, 0.0f, 0.0f);
 	std::vector<uint8_t> with = render_frame(renderer, mesh, camera, light, material);
 	int difference = max_channel_diff(without, with);
 	RecordProperty("toon_object_off_max_diff", difference);
@@ -150,7 +150,7 @@ TEST_F(Renderer_Scene_Test, 逐物体卡通全关等价无覆盖)
 */
 TEST_F(Renderer_Scene_Test, 逐物体色阶覆盖改变分面明暗)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -158,10 +158,10 @@ TEST_F(Renderer_Scene_Test, 逐物体色阶覆盖改变分面明暗)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.4f)));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[0] = 0.6f;
 	light.direction[1] = -0.6f;
 	light.direction[2] = -0.6f;
@@ -169,7 +169,7 @@ TEST_F(Renderer_Scene_Test, 逐物体色阶覆盖改变分面明暗)
 	light.ambient = 0.0f;
 
 	std::vector<uint8_t> plain = render_frame(renderer, mesh, camera, light, 0);
-	engine::Material_Handle material = load_toon_material(renderer, 1.0f, 0.0f, 0.0f);
+	SilverEngine::Material_Handle material = load_toon_material(renderer, 1.0f, 0.0f, 0.0f);
 	std::vector<uint8_t> quantized = render_frame(renderer, mesh, camera, light, material);
 	uint32_t changes = differing_count(plain, quantized, 20);
 	RecordProperty("toon_object_steps_changed_pixels", static_cast<int>(changes));
@@ -185,7 +185,7 @@ TEST_F(Renderer_Scene_Test, 逐物体色阶覆盖改变分面明暗)
 */
 TEST_F(Renderer_Scene_Test, 逐物体边缘光抬升表面亮度)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -193,15 +193,15 @@ TEST_F(Renderer_Scene_Test, 逐物体边缘光抬升表面亮度)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.7071f, 0.7071f)));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.intensity = 0.0f;
 	light.ambient = 0.0f;
 
 	std::vector<uint8_t> plain = render_frame(renderer, mesh, camera, light, 0);
-	engine::Material_Handle material = load_toon_material(renderer, 0.0f, 1.0f, 0.0f);
+	SilverEngine::Material_Handle material = load_toon_material(renderer, 0.0f, 1.0f, 0.0f);
 	std::vector<uint8_t> rim_pixels = render_frame(renderer, mesh, camera, light, material);
 	const std::array<uint8_t, 4> plain_center = pixel_get(plain, WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2);
 	const std::array<uint8_t, 4> rim_center = pixel_get(rim_pixels, WINDOW_WIDTH / 2, WINDOW_HEIGHT / 2);
@@ -219,7 +219,7 @@ TEST_F(Renderer_Scene_Test, 逐物体边缘光抬升表面亮度)
 //非法卡通参数（色阶 9 越界）按「不覆盖」登记：画面应与不绑定材质逐通道差 ≤ 2
 TEST_F(Renderer_Scene_Test, 逐物体卡通非法参数按不覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -227,10 +227,10 @@ TEST_F(Renderer_Scene_Test, 逐物体卡通非法参数按不覆盖)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.4f)));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[0] = 0.6f;
 	light.direction[1] = -0.6f;
 	light.direction[2] = -0.6f;
@@ -238,7 +238,7 @@ TEST_F(Renderer_Scene_Test, 逐物体卡通非法参数按不覆盖)
 	light.ambient = 0.0f;
 
 	std::vector<uint8_t> plain = render_frame(renderer, mesh, camera, light, 0);
-	engine::Material_Handle material = load_toon_material(renderer, 9.0f, 0.0f, 0.0f);
+	SilverEngine::Material_Handle material = load_toon_material(renderer, 9.0f, 0.0f, 0.0f);
 	std::vector<uint8_t> invalid = render_frame(renderer, mesh, camera, light, material);
 	int difference = max_channel_diff(plain, invalid);
 	RecordProperty("toon_object_invalid_max_diff", difference);
@@ -255,7 +255,7 @@ TEST_F(Renderer_Scene_Test, 逐物体卡通非法参数按不覆盖)
 */
 TEST_F(Renderer_Scene_Test, 逐物体暗部色调生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -263,10 +263,10 @@ TEST_F(Renderer_Scene_Test, 逐物体暗部色调生效)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.4f)));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	//场景：方向光自 +Z 射向 -Z（可见的 +Z 正面 ndotl = 0 → 处于暗部）、环境光 0.5 提供基底亮度
 	light.direction[0] = 0.0f;
 	light.direction[1] = 0.0f;
@@ -275,7 +275,7 @@ TEST_F(Renderer_Scene_Test, 逐物体暗部色调生效)
 	light.ambient = 0.5f;
 
 	std::vector<uint8_t> plain = render_frame(renderer, mesh, camera, light, 0);
-	engine::Material_Handle material = load_toon_material(renderer, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f);
+	SilverEngine::Material_Handle material = load_toon_material(renderer, 0.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f);
 	std::vector<uint8_t> tinted = render_frame(renderer, mesh, camera, light, material);
 	uint32_t darkened = darkened_count(tinted, plain, 0.05f);
 	RecordProperty("toon_object_tint_darkened_pixels", static_cast<int>(darkened));
@@ -288,7 +288,7 @@ TEST_F(Renderer_Scene_Test, 逐物体暗部色调生效)
 //逐物体暗部色调默认 (1,1,1) 为乘性恒等：覆盖标志为真时画面仍应与不覆盖逐通道差 ≤ 2
 TEST_F(Renderer_Scene_Test, 逐物体暗部色调默认可配)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -296,10 +296,10 @@ TEST_F(Renderer_Scene_Test, 逐物体暗部色调默认可配)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.4f)));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	light.direction[0] = 0.6f;
 	light.direction[1] = -0.6f;
 	light.direction[2] = -0.6f;
@@ -307,7 +307,7 @@ TEST_F(Renderer_Scene_Test, 逐物体暗部色调默认可配)
 	light.ambient = 0.0f;
 
 	std::vector<uint8_t> plain = render_frame(renderer, mesh, camera, light, 0);
-	engine::Material_Handle material = load_toon_material(renderer, 0.0f, 0.0f, 0.0f);
+	SilverEngine::Material_Handle material = load_toon_material(renderer, 0.0f, 0.0f, 0.0f);
 	std::vector<uint8_t> neutral = render_frame(renderer, mesh, camera, light, material);
 	int difference = max_channel_diff(plain, neutral);
 	RecordProperty("toon_object_tint_neutral_max_diff", difference);

@@ -13,7 +13,7 @@ CPU 与 GPU 整备结果为同一份计数，并输出两路径耗时（每路�
 */
 TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().cluster_supported())
 	{
@@ -40,7 +40,7 @@ TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏)
 	std::vector<uint8_t> texels(2u * 2u * 4u, 255u);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 	const uint32_t pixel_count = WINDOW_WIDTH * WINDOW_HEIGHT * 4u;
 	std::vector<uint8_t> pixels(pixel_count, 0u);
@@ -50,7 +50,7 @@ TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏)
 		ASSERT_TRUE(renderer.frame_render(pixels.data(), pixel_count, nullptr, nullptr));
 	}
 	//簇条目与上传量非零
-	const engine::Frame_Stats stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_GT(stats.cluster_entries, 0u);
 	EXPECT_GT(stats.cluster_gpu_bytes, 0u);
 
@@ -94,7 +94,7 @@ TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏)
 */
 TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏聚光灯)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().cluster_supported())
 	{
@@ -122,7 +122,7 @@ TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏聚光灯)
 	std::vector<uint8_t> texels(2u * 2u * 4u, 255u);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 	const uint32_t pixel_count = WINDOW_WIDTH * WINDOW_HEIGHT * 4u;
 	std::vector<uint8_t> pixels(pixel_count, 0u);
@@ -131,7 +131,7 @@ TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏聚光灯)
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render(pixels.data(), pixel_count, nullptr, nullptr));
 	}
-	const engine::Frame_Stats stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	EXPECT_GT(stats.cluster_entries, 0u);
 	EXPECT_GT(stats.cluster_gpu_bytes, 0u);
 
@@ -156,7 +156,7 @@ TEST(Renderer_Cluster_Test, 大光源场景_五百一十二盏聚光灯)
 */
 TEST(Renderer_Cluster_Test, 簇开关反复切换)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().cluster_supported())
 	{
@@ -166,7 +166,7 @@ TEST(Renderer_Cluster_Test, 簇开关反复切换)
 	std::vector<uint8_t> texels(2u * 2u * 4u, 255u);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 	const uint32_t pixel_count = WINDOW_WIDTH * WINDOW_HEIGHT * 4u;
 	std::vector<uint8_t> pixels(pixel_count, 0u);
@@ -177,7 +177,7 @@ TEST(Renderer_Cluster_Test, 簇开关反复切换)
 		ASSERT_TRUE(renderer.compute().cluster_enable_set(states[cycle]));
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render(pixels.data(), pixel_count, nullptr, nullptr));
-		const engine::Frame_Stats stats = renderer.frame_stats_get();
+		const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		if (states[cycle])
 		{
 			EXPECT_GT(stats.cluster_entries, 0u);
@@ -202,7 +202,7 @@ TEST(Renderer_Cluster_Test, 簇开关反复切换)
 */
 TEST(Renderer_Cluster_Test, 簇网格切换与缓冲重建)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().cluster_supported())
 	{
@@ -217,7 +217,7 @@ TEST(Renderer_Cluster_Test, 簇网格切换与缓冲重建)
 	std::vector<uint8_t> texels(2u * 2u * 4u, 255u);
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 	//三档网格：默认 3456 → 缩小 512 → 超出总簇上限被收缩到 4032（32 × 18 × 7）
 	const uint32_t grid_sets[3][3] = {
@@ -234,7 +234,7 @@ TEST(Renderer_Cluster_Test, 簇网格切换与缓冲重建)
 		EXPECT_EQ(renderer.compute().cluster_grid_cluster_count(), expected_total[stage]);
 		ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 		ASSERT_TRUE(renderer.frame_render(pixels.data(), pixel_count, nullptr, nullptr));
-		const engine::Frame_Stats stats = renderer.frame_stats_get();
+		const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		//每档：条目 > 0 且上传量 = 簇数 × 8 ＋ 条目 × 4
 		EXPECT_GT(stats.cluster_entries, 0u);
 		EXPECT_EQ(stats.cluster_gpu_bytes, expected_total[stage] * 8u + stats.cluster_entries * 4u);
@@ -258,14 +258,14 @@ TEST(Renderer_Cluster_Test, 大光源整帧耗时对照)
 	constexpr uint32_t PERF_FRAMES = 5;
 	constexpr uint32_t LIGHT_COUNT = 512;
 	//三态共用配置（1920 × 1080、隐藏窗口、MSAA 关闭）
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = PERF_WIDTH;
 	config.height = PERF_HEIGHT;
 	config.hidden = true;
 	config.msaa_samples = 1;
-	engine::Renderer off;
-	engine::Renderer on_eight;
-	engine::Renderer on_many;
+	SilverEngine::Renderer off;
+	SilverEngine::Renderer on_eight;
+	SilverEngine::Renderer on_many;
 	ASSERT_TRUE(off.init(config));
 	ASSERT_TRUE(on_eight.init(config));
 	ASSERT_TRUE(on_many.init(config));
@@ -277,9 +277,9 @@ TEST(Renderer_Cluster_Test, 大光源整帧耗时对照)
 	ASSERT_TRUE(on_eight.compute().cluster_enable_set(true));
 	ASSERT_TRUE(on_many.compute().cluster_enable_set(true));
 	//全屏四边形（缩放 8×，法线朝 +Z）
-	engine::Mesh_Handle off_mesh = 0;
-	engine::Mesh_Handle on_eight_mesh = 0;
-	engine::Mesh_Handle on_many_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle on_eight_mesh = 0;
+	SilverEngine::Mesh_Handle on_many_mesh = 0;
 	ASSERT_TRUE(off.resource().mesh_load(off_mesh, quad_data_lit()));
 	ASSERT_TRUE(on_eight.resource().mesh_load(on_eight_mesh, quad_data_lit()));
 	ASSERT_TRUE(on_many.resource().mesh_load(on_many_mesh, quad_data_lit()));
@@ -367,9 +367,9 @@ TEST(Renderer_Cluster_Test, 片元簇采样_线性衰减提前退出)
 	std::vector<std::vector<uint8_t>> results;
 	for (uint32_t cluster_index = 0; cluster_index < 2; ++cluster_index)
 	{
-		engine::Renderer_Config config = hidden_config();
+		SilverEngine::Renderer_Config config = hidden_config();
 		config.msaa_samples = 1;
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config));
 		if (cluster_index != 0)
 		{
@@ -381,7 +381,7 @@ TEST(Renderer_Cluster_Test, 片元簇采样_线性衰减提前退出)
 		const float no_direction[3] = { 0.0f, 0.0f, -1.0f };
 		const float no_color[3] = { 1.0f, 1.0f, 1.0f };
 		renderer.scene().light_set(no_direction, no_color, 0.0f, 0.0f);
-		engine::Mesh_Handle mesh = 0;
+		SilverEngine::Mesh_Handle mesh = 0;
 		ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_lit()));
 		//八盏小半径点光（线性衰减；多数片元只在其中少数光源半径内）
 		const float color[3] = { 0.9f, 0.85f, 0.75f };

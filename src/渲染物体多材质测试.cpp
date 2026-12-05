@@ -37,15 +37,15 @@ namespace
 	}
 
 	//登记一个带反照率色调的材质（tint_override 为真）
-	engine::Material_Handle load_tinted_material(engine::Renderer& renderer, float r, float g, float b)
+	SilverEngine::Material_Handle load_tinted_material(SilverEngine::Renderer& renderer, float r, float g, float b)
 	{
-		engine::Material_Data data{};
+		SilverEngine::Material_Data data{};
 		data.tint_override = true;
 		data.tint[0] = r;
 		data.tint[1] = g;
 		data.tint[2] = b;
 		data.tint[3] = 1.0f;
-		engine::Material_Handle material = 0;
+		SilverEngine::Material_Handle material = 0;
 		EXPECT_TRUE(renderer.resource().material_load(material, data));
 		return material;
 	}
@@ -54,7 +54,7 @@ namespace
 //索引区间只画该区间：只画前 3 个索引（一个三角形）与整段绘制的画面应有明显差异
 TEST_F(Renderer_Scene_Test, 索引区间只画该区间)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -62,15 +62,15 @@ TEST_F(Renderer_Scene_Test, 索引区间只画该区间)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//离屏目标（保证每帧附加清屏，避免跨帧残留干扰覆盖统计）
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
 	renderer.device().render_target_present_set(scene_target);
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//空场景基线（清屏色；清屏色可能较亮，故覆盖率一律相对基线判定）
@@ -129,7 +129,7 @@ TEST_F(Renderer_Scene_Test, 索引区间只画该区间)
 //索引区间越界被拒绝：返回假，且不登记任何绘制项（画面与空场景一致）
 TEST_F(Renderer_Scene_Test, 索引区间越界被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -137,15 +137,15 @@ TEST_F(Renderer_Scene_Test, 索引区间越界被拒绝)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//离屏目标（保证每帧附加清屏，避免跨帧残留干扰覆盖统计）
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
 	renderer.device().render_target_present_set(scene_target);
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//空场景基线
@@ -180,7 +180,7 @@ TEST_F(Renderer_Scene_Test, 索引区间越界被拒绝)
 */
 TEST_F(Renderer_Scene_Test, 多材质分段使用两个材质)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -188,24 +188,24 @@ TEST_F(Renderer_Scene_Test, 多材质分段使用两个材质)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	//离屏目标（保证每帧附加清屏，避免跨帧残留干扰覆盖统计）
 	uint64_t scene_target = 0;
 	ASSERT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
 	renderer.device().render_target_present_set(scene_target);
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
-	engine::Material_Handle red = load_tinted_material(renderer, 1.0f, 0.1f, 0.1f);
-	engine::Material_Handle blue = load_tinted_material(renderer, 0.1f, 0.1f, 1.0f);
+	SilverEngine::Material_Handle red = load_tinted_material(renderer, 1.0f, 0.1f, 0.1f);
+	SilverEngine::Material_Handle blue = load_tinted_material(renderer, 0.1f, 0.1f, 1.0f);
 	//空场景基线（清屏色）
 	std::vector<uint8_t> empty(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(empty.data(), static_cast<uint32_t>(empty.size())));
 	//分段绘制（两段各一个三角形，材质红 / 蓝）
-	engine::Material_Handle materials[2] = { red, blue };
+	SilverEngine::Material_Handle materials[2] = { red, blue };
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(mesh, nullptr, materials, 2));
 	std::vector<uint8_t> pixels(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<uint32_t>(pixels.size())));
@@ -261,28 +261,28 @@ TEST_F(Renderer_Scene_Test, 多材质分段使用两个材质)
 */
 TEST_F(Renderer_Scene_Test, 多材质分段绘制项数与实例字节)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
-	engine::Material_Handle red = load_tinted_material(renderer, 1.0f, 0.1f, 0.1f);
-	engine::Material_Handle blue = load_tinted_material(renderer, 0.1f, 0.1f, 1.0f);
-	engine::Material_Handle materials[2] = { red, blue };
+	SilverEngine::Material_Handle red = load_tinted_material(renderer, 1.0f, 0.1f, 0.1f);
+	SilverEngine::Material_Handle blue = load_tinted_material(renderer, 0.1f, 0.1f, 1.0f);
+	SilverEngine::Material_Handle materials[2] = { red, blue };
 	//首个帧槽的实例上传增量（本帧两段各一个实例）
 	uint64_t before = renderer.instance_upload_bytes();
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(mesh, nullptr, materials, 2));
 	ASSERT_TRUE(renderer.frame_render());
 	uint64_t after = renderer.instance_upload_bytes();
-	engine::Frame_Stats stats = renderer.frame_stats_get();
+	SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 	RecordProperty("sections_draw_items", static_cast<int>(stats.last_draw_items));
 	RecordProperty("sections_instance_bytes", static_cast<int>(after - before));
 	EXPECT_EQ(stats.last_draw_items, 2u) << "两段应登记两个绘制项";
@@ -302,7 +302,7 @@ TEST_F(Renderer_Scene_Test, 多材质分段绘制项数与实例字节)
 */
 TEST_F(Renderer_Scene_Test, 网格分段按描述绘制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -310,25 +310,25 @@ TEST_F(Renderer_Scene_Test, 网格分段按描述绘制)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
-	engine::Material_Handle red = load_tinted_material(renderer, 1.0f, 0.1f, 0.1f);
-	engine::Material_Handle blue = load_tinted_material(renderer, 0.1f, 0.1f, 1.0f);
-	engine::Material_Handle materials[2] = { red, blue };
+	SilverEngine::Material_Handle red = load_tinted_material(renderer, 1.0f, 0.1f, 0.1f);
+	SilverEngine::Material_Handle blue = load_tinted_material(renderer, 0.1f, 0.1f, 1.0f);
+	SilverEngine::Material_Handle materials[2] = { red, blue };
 
 	//均分帧（网格无分段）
-	engine::Mesh_Handle plain_mesh = 0;
+	SilverEngine::Mesh_Handle plain_mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(plain_mesh, quad_data()));
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(plain_mesh, nullptr, materials, 2));
 	std::vector<uint8_t> even(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(even.data(), static_cast<uint32_t>(even.size())));
 
 	//分段帧（段 0 → 材质 1 蓝、段 1 → 材质 0 红）
-	engine::Mesh_Data sectioned = quad_data();
-	const engine::Mesh_Section 段描述[2] = { { 0u, 3u, 1u }, { 3u, 3u, 0u } };
-	engine::Mesh_Handle section_mesh = 0;
+	SilverEngine::Mesh_Data sectioned = quad_data();
+	const SilverEngine::Mesh_Section 段描述[2] = { { 0u, 3u, 1u }, { 3u, 3u, 0u } };
+	SilverEngine::Mesh_Handle section_mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load_sections(section_mesh, sectioned, 段描述, 2));
 	ASSERT_TRUE(renderer.resource().mesh_draw_sections(section_mesh, nullptr, materials, 2));
 	std::vector<uint8_t> swapped(pixel_bytes());
@@ -348,11 +348,11 @@ TEST_F(Renderer_Scene_Test, 网格分段按描述绘制)
 //分段区间越界（first 4 / count 3 超过 6 个索引）应在网格创建时被拒绝
 TEST_F(Renderer_Scene_Test, 网格分段越界被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Data bad = quad_data();
-	const engine::Mesh_Section 段描述[1] = { { 4u, 3u, 0u } };
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Data bad = quad_data();
+	const SilverEngine::Mesh_Section 段描述[1] = { { 4u, 3u, 0u } };
+	SilverEngine::Mesh_Handle mesh = 0;
 	EXPECT_FALSE(renderer.resource().mesh_load_sections(mesh, bad, 段描述, 1)) << "越界分段未被拒绝";
 	EXPECT_EQ(mesh, 0u);
 }
@@ -360,11 +360,11 @@ TEST_F(Renderer_Scene_Test, 网格分段越界被拒绝)
 //分段索引数非 3 的倍数（2）应在网格创建时被拒绝
 TEST_F(Renderer_Scene_Test, 网格分段非三角形被拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Data bad = quad_data();
-	const engine::Mesh_Section 段描述[1] = { { 0u, 2u, 0u } };
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Data bad = quad_data();
+	const SilverEngine::Mesh_Section 段描述[1] = { { 0u, 2u, 0u } };
+	SilverEngine::Mesh_Handle mesh = 0;
 	EXPECT_FALSE(renderer.resource().mesh_load_sections(mesh, bad, 段描述, 1)) << "非三角形分段未被拒绝";
 	EXPECT_EQ(mesh, 0u);
 }
@@ -376,13 +376,13 @@ TEST_F(Renderer_Scene_Test, 网格分段非三角形被拒绝)
 */
 TEST_F(Renderer_Scene_Test, 实例化上传字节按步长计算)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 
 	//200 个沿 X 轴递增平移的实例

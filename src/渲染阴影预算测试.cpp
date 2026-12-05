@@ -21,9 +21,9 @@ namespace
 	}
 
 	//构造「方向光沿 +Z、环境光 0」的光照组
-	engine::Light_Data positive_z_light(void)
+	SilverEngine::Light_Data positive_z_light(void)
 	{
-		engine::Light_Data light{};
+		SilverEngine::Light_Data light{};
 		light.direction[2] = 1.0f;
 		light.intensity = 1.0f;
 		light.ambient = 0.0f;
@@ -32,10 +32,10 @@ namespace
 	}
 
 	//应用光照并推进一帧（返回帧统计）
-	engine::Frame_Stats render_frame(engine::Renderer& renderer, engine::Mesh_Handle mesh,
-		const engine::Camera_Data& camera, const engine::Light_Data& light)
+	SilverEngine::Frame_Stats render_frame(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mesh,
+		const SilverEngine::Camera_Data& camera, const SilverEngine::Light_Data& light)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		renderer.scene().scene_apply(camera, light, fog);
 		renderer.scene().shadow_enable_set(true);
 		EXPECT_TRUE(renderer.resource().mesh_draw(mesh, translate_model(0.0f, 0.0f, 0.0f).data()));
@@ -50,17 +50,17 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 阴影预算关闭不干预)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Camera_Data camera{};
-	engine::Light_Data light = positive_z_light();
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light = positive_z_light();
 	light.shadow_budget_bytes = 0;
 	EXPECT_EQ(render_frame(renderer, mesh, camera, light).shadow_resolution, 1024u);
 
@@ -76,18 +76,18 @@ TEST_F(Renderer_Scene_Test, 阴影预算关闭不干预)
 */
 TEST_F(Renderer_Scene_Test, 阴影预算折算边长)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 
 	//单级 512² × 4
-	engine::Light_Data light = positive_z_light();
+	SilverEngine::Light_Data light = positive_z_light();
 	light.shadow_budget_bytes = 512u * 512u * 4u;
 	const uint32_t single = render_frame(renderer, mesh, camera, light).shadow_resolution;
 	RecordProperty("budget_single", single);
@@ -118,19 +118,19 @@ TEST_F(Renderer_Scene_Test, 阴影预算折算边长)
 */
 TEST_F(Renderer_Scene_Test, 阴影预算扁平入口透传)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, -1.0f)));
 	renderer.resource().texture_bind_set(texture);
 
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.shadow_enabled = 1;
 	scene.shadow_budget_bytes = 512u * 512u * 4u;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(scene);
 	renderer.scene().shadow_enable_set(true);
 	EXPECT_TRUE(renderer.resource().mesh_draw(mesh, translate_model(0.0f, 0.0f, 0.0f).data()));

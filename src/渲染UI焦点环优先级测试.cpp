@@ -9,7 +9,7 @@
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -56,7 +56,7 @@ class Renderer_Ui_Focus_Ring_Test : public ::testing::Test
 //系统焦点优先：同时持有时不叠加第二圈环
 TEST_F(Renderer_Ui_Focus_Ring_Test, 系统焦点优先)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
@@ -90,7 +90,7 @@ TEST_F(Renderer_Ui_Focus_Ring_Test, 系统焦点优先)
 //无焦点不绘制焦点环
 TEST_F(Renderer_Ui_Focus_Ring_Test, 无焦点无环)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);

@@ -10,18 +10,18 @@ TEST_F(Renderer_GPU_Driven_Test, 单位矩阵包围体)
 	const float local_min[3] = { -1.0f, -0.5f, -2.0f };
 	const float local_max[3] = { 1.0f, 0.5f, 2.0f };
 	std::array<float, 16> identity = identity_matrix();
-	engine::World_Bounds bounds;
-	ASSERT_TRUE(engine::world_bounds_build(bounds, local_min, local_max, identity.data()));
+	SilverEngine::World_Bounds bounds;
+	ASSERT_TRUE(SilverEngine::world_bounds_build(bounds, local_min, local_max, identity.data()));
 	//中心在原点
 	EXPECT_FLOAT_EQ(bounds.center[0], 0.0f);
 	EXPECT_FLOAT_EQ(bounds.center[1], 0.0f);
 	EXPECT_FLOAT_EQ(bounds.center[2], 0.0f);
 	//半径 = 扩张后 AABB 角点最远距离 × 倍率 ＋ 附加量（球须覆盖盒）
 	const float corner_distance = std::sqrt(1.002f * 1.002f + 0.502f * 0.502f + 2.002f * 2.002f);
-	EXPECT_NEAR(bounds.radius, corner_distance * engine::WORLD_BOUNDS_SPHERE_SCALE + engine::WORLD_BOUNDS_SPHERE_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.radius, corner_distance * SilverEngine::WORLD_BOUNDS_SPHERE_SCALE + SilverEngine::WORLD_BOUNDS_SPHERE_EXPAND, 1e-5f);
 	//盒 = 局部盒 ± 外扩
-	EXPECT_NEAR(bounds.aabb_min[0], -1.0f - engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
-	EXPECT_NEAR(bounds.aabb_max[2], 2.0f + engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_min[0], -1.0f - SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_max[2], 2.0f + SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
 }
 
 //绕 Y 轴 90 度：世界盒的 X 轴取局部 Z 轴范围，Z 轴取局部 X 轴范围
@@ -30,17 +30,17 @@ TEST_F(Renderer_GPU_Driven_Test, 旋转后包围盒按角点重求)
 	const float local_min[3] = { -1.0f, -2.0f, -3.0f };
 	const float local_max[3] = { 1.0f, 2.0f, 3.0f };
 	std::array<float, 16> rotation = rotate_y_90_matrix();
-	engine::World_Bounds bounds;
-	ASSERT_TRUE(engine::world_bounds_build(bounds, local_min, local_max, rotation.data()));
+	SilverEngine::World_Bounds bounds;
+	ASSERT_TRUE(SilverEngine::world_bounds_build(bounds, local_min, local_max, rotation.data()));
 	//X 轴 = 局部 Z 轴范围
-	EXPECT_NEAR(bounds.aabb_min[0], -3.0f - engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
-	EXPECT_NEAR(bounds.aabb_max[0], 3.0f + engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_min[0], -3.0f - SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_max[0], 3.0f + SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
 	//Y 轴不变
-	EXPECT_NEAR(bounds.aabb_min[1], -2.0f - engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
-	EXPECT_NEAR(bounds.aabb_max[1], 2.0f + engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_min[1], -2.0f - SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_max[1], 2.0f + SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
 	//Z 轴 = 局部 X 轴范围
-	EXPECT_NEAR(bounds.aabb_min[2], -1.0f - engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
-	EXPECT_NEAR(bounds.aabb_max[2], 1.0f + engine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_min[2], -1.0f - SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
+	EXPECT_NEAR(bounds.aabb_max[2], 1.0f + SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-5f);
 }
 
 //随机变换：球必须包含全部角点，盒必须包含全部角点（保守性核心断言）
@@ -113,8 +113,8 @@ TEST_F(Renderer_GPU_Driven_Test, 包围球与包围盒包含角点)
 		rotated[12] = offset(generator);
 		rotated[13] = offset(generator);
 		rotated[14] = offset(generator);
-		engine::World_Bounds bounds;
-		ASSERT_TRUE(engine::world_bounds_build(bounds, local_min, local_max, rotated.data()));
+		SilverEngine::World_Bounds bounds;
+		ASSERT_TRUE(SilverEngine::world_bounds_build(bounds, local_min, local_max, rotated.data()));
 		//逐角点校验包含关系
 		for (uint32_t corner = 0; corner < 8; ++corner)
 		{
@@ -141,14 +141,14 @@ TEST_F(Renderer_GPU_Driven_Test, 包围球与包围盒包含角点)
 TEST_F(Renderer_GPU_Driven_Test, 包围体非法参数)
 {
 	std::array<float, 16> identity = identity_matrix();
-	engine::World_Bounds bounds;
+	SilverEngine::World_Bounds bounds;
 	const float good_min[3] = { -1.0f, -1.0f, -1.0f };
 	const float bad_max[3] = { -2.0f, -1.0f, -1.0f };
-	EXPECT_FALSE(engine::world_bounds_build(bounds, nullptr, bad_max, identity.data()));
-	EXPECT_FALSE(engine::world_bounds_build(bounds, good_min, bad_max, identity.data()));
+	EXPECT_FALSE(SilverEngine::world_bounds_build(bounds, nullptr, bad_max, identity.data()));
+	EXPECT_FALSE(SilverEngine::world_bounds_build(bounds, good_min, bad_max, identity.data()));
 	std::array<float, 16> broken = identity;
 	broken[0] = std::numeric_limits<float>::quiet_NaN();
-	EXPECT_FALSE(engine::world_bounds_build(bounds, good_min, bad_max, broken.data()));
+	EXPECT_FALSE(SilverEngine::world_bounds_build(bounds, good_min, bad_max, broken.data()));
 }
 
 /*
@@ -159,16 +159,16 @@ TEST_F(Renderer_GPU_Driven_Test, 包围体非法参数)
 */
 TEST_F(Renderer_GPU_Driven_Test, 性能基线采集)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = BASELINE_WIDTH;
 	config.height = BASELINE_HEIGHT;
 	config.hidden = true;
 	config.msaa_samples = 4;
 	config.instance_capacity = BASELINE_INSTANCES;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
 	//准备网格与实例矩阵
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	std::vector<std::array<float, 16>> matrices = baseline_matrices(BASELINE_INSTANCES);
 	//逐帧渲染并收集
@@ -182,7 +182,7 @@ TEST_F(Renderer_GPU_Driven_Test, 性能基线采集)
 	{
 		ASSERT_TRUE(renderer.resource().mesh_draw_instanced(mesh, matrices[0].data(), BASELINE_INSTANCES));
 		ASSERT_TRUE(renderer.frame_render());
-		const engine::Frame_Stats stats = renderer.frame_stats_get();
+		const SilverEngine::Frame_Stats stats = renderer.frame_stats_get();
 		host_record_sum += stats.host_record_ms;
 		gpu_frame_sum += stats.gpu_frame_ms;
 		//GPU 时间戳支持时才有样本
@@ -211,7 +211,7 @@ TEST_F(Renderer_GPU_Driven_Test, 性能基线采集)
 */
 TEST_F(Renderer_GPU_Driven_Test, 多批次合批基线采集)
 {
-	engine::Renderer_Config base_config;
+	SilverEngine::Renderer_Config base_config;
 	base_config.width = BASELINE_WIDTH;
 	base_config.height = BASELINE_HEIGHT;
 	base_config.hidden = true;
@@ -221,14 +221,14 @@ TEST_F(Renderer_GPU_Driven_Test, 多批次合批基线采集)
 	constexpr uint32_t PER_BATCH = BASELINE_INSTANCES / BATCHES;
 	std::vector<std::array<float, 16>> matrices = baseline_matrices(BASELINE_INSTANCES);
 	//两态渲染器（除间接开关外配置一致）
-	engine::Renderer off;
-	engine::Renderer on;
+	SilverEngine::Renderer off;
+	SilverEngine::Renderer on;
 	ASSERT_TRUE(off.init(base_config));
-	engine::Renderer_Config on_config = base_config;
+	SilverEngine::Renderer_Config on_config = base_config;
 	on_config.gpu_indirect_enable = true;
 	ASSERT_TRUE(on.init(on_config));
-	engine::Mesh_Handle off_mesh = 0;
-	engine::Mesh_Handle on_mesh = 0;
+	SilverEngine::Mesh_Handle off_mesh = 0;
+	SilverEngine::Mesh_Handle on_mesh = 0;
 	ASSERT_TRUE(off.resource().mesh_load(off_mesh, quad_data()));
 	ASSERT_TRUE(on.resource().mesh_load(on_mesh, quad_data()));
 	double off_record_sum = 0.0;
@@ -247,8 +247,8 @@ TEST_F(Renderer_GPU_Driven_Test, 多批次合批基线采集)
 		}
 		ASSERT_TRUE(off.frame_render());
 		ASSERT_TRUE(on.frame_render());
-		const engine::Frame_Stats off_stats = off.frame_stats_get();
-		const engine::Frame_Stats on_stats = on.frame_stats_get();
+		const SilverEngine::Frame_Stats off_stats = off.frame_stats_get();
+		const SilverEngine::Frame_Stats on_stats = on.frame_stats_get();
 		off_record_sum += off_stats.host_record_ms;
 		off_gpu_sum += off_stats.gpu_frame_ms;
 		on_record_sum += on_stats.host_record_ms;

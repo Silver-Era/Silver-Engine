@@ -9,9 +9,9 @@
 namespace
 {
 	//构造空雾
-	engine::Fog_Data empty_fog(void)
+	SilverEngine::Fog_Data empty_fog(void)
 	{
-		engine::Fog_Data fog{};
+		SilverEngine::Fog_Data fog{};
 		fog.density = 0.0f;
 		return fog;
 	}
@@ -23,10 +23,10 @@ namespace
 */
 TEST_F(Renderer_Scene_Test, 级联淡化数据侧生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
 	//默认 0
 	EXPECT_FLOAT_EQ(renderer.scene().shadow_cascade_blend(), 0.0f);
 	renderer.scene().scene_apply(camera, light, empty_fog());
@@ -54,9 +54,9 @@ TEST_F(Renderer_Scene_Test, 级联淡化数据侧生效)
 */
 TEST_F(Renderer_Scene_Test, 级联淡化扁平入口透传)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.shadow_cascade_blend = 0.2f;
 	renderer.scene().scene_apply(scene);
 	EXPECT_FLOAT_EQ(renderer.scene().shadow_cascade_blend(), 0.2f) << "扁平入口未透传淡化比例";

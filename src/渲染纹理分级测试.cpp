@@ -13,7 +13,7 @@
 namespace
 {
 	//构造隐藏窗口配置
-	engine::Renderer_Config hidden_config(void)
+	SilverEngine::Renderer_Config hidden_config(void)
 	{
 		return byjy_render_test::hidden_config(64, 36);
 	}
@@ -32,7 +32,7 @@ class Renderer_Texture_Level_Test : public ::testing::Test
 */
 TEST_F(Renderer_Texture_Level_Test, 纹理分级区域更新)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//4×4 全白（RGBA8 紧排）
 	std::vector<uint8_t> white(4 * 4 * 4, 255);
@@ -91,7 +91,7 @@ TEST_F(Renderer_Texture_Level_Test, 纹理分级区域更新)
 TEST_F(Renderer_Texture_Level_Test, 分级读回参数校验)
 {
 	//未初始化
-	engine::Renderer cold;
+	SilverEngine::Renderer cold;
 	uint8_t buffer[16] = {};
 	uint32_t width = 7;
 	uint32_t height = 7;
@@ -99,7 +99,7 @@ TEST_F(Renderer_Texture_Level_Test, 分级读回参数校验)
 	EXPECT_EQ(width, 0u);
 	EXPECT_EQ(height, 0u);
 
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	std::vector<uint8_t> white(4 * 4 * 4, 255);
 	uint64_t texture = 0;
@@ -133,7 +133,7 @@ TEST_F(Renderer_Texture_Level_Test, 分级读回参数校验)
 */
 TEST_F(Renderer_Texture_Level_Test, 分级尺寸查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	std::vector<uint8_t> white(4 * 4 * 4, 255);
 	uint64_t texture = 0;
@@ -162,7 +162,7 @@ TEST_F(Renderer_Texture_Level_Test, 分级尺寸查询)
 	EXPECT_EQ(height, 0u);
 
 	//未初始化 / 无效句柄
-	engine::Renderer cold;
+	SilverEngine::Renderer cold;
 	width = 9;
 	height = 9;
 	EXPECT_FALSE(cold.resource().texture_size_level(texture, 0, &width, &height));
@@ -181,7 +181,7 @@ mip 级数查询（第一百六十二轮）
 */
 TEST_F(Renderer_Texture_Level_Test, mip级数查询)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//4×4：级数 3
 	std::vector<uint8_t> square(4 * 4 * 4, 200);
@@ -204,7 +204,7 @@ TEST_F(Renderer_Texture_Level_Test, mip级数查询)
 	EXPECT_FALSE(renderer.resource().texture_mip_levels(9999u, &levels));
 	EXPECT_EQ(levels, 0u);
 	//未初始化
-	engine::Renderer cold;
+	SilverEngine::Renderer cold;
 	levels = 7;
 	EXPECT_FALSE(cold.resource().texture_mip_levels(square_texture, &levels));
 	EXPECT_EQ(levels, 0u);
@@ -224,7 +224,7 @@ TEST_F(Renderer_Texture_Level_Test, mip级数查询)
 */
 TEST_F(Renderer_Texture_Level_Test, 分级区域读回)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	std::vector<uint8_t> white(4 * 4 * 4, 255);
 	uint64_t texture = 0;
@@ -260,7 +260,7 @@ TEST_F(Renderer_Texture_Level_Test, 分级区域读回)
 	//空指针
 	EXPECT_FALSE(renderer.resource().texture_readback_region_level(texture, 1, 0, 0, 1, 1, nullptr, 4, nullptr, nullptr));
 	//未初始化
-	engine::Renderer cold;
+	SilverEngine::Renderer cold;
 	EXPECT_FALSE(cold.resource().texture_readback_region_level(texture, 1, 0, 0, 1, 1, single, 4, nullptr, nullptr));
 
 	renderer.resource().texture_unload(texture);

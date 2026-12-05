@@ -39,7 +39,7 @@ namespace
 	}
 
 	//登记「镜面 ＋ 目标」两侧几何（每帧重新登记，避免被上一帧消费）
-	void scene_mirror(engine::Renderer& renderer, engine::Mesh_Handle mirror, engine::Mesh_Handle target)
+	void scene_mirror(SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle mirror, SilverEngine::Mesh_Handle target)
 	{
 		const std::array<float, 16> mirror_position = mirror_matrix();
 		const std::array<float, 16> target_position = target_matrix();
@@ -76,7 +76,7 @@ namespace
 	std::vector<uint8_t> render_with(const char* shader, const std::array<float, 4>& params,
 		float edge = -1.0f)
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		EXPECT_TRUE(renderer.init(hidden_config()));
 		uint64_t scene_target = 0;
 		EXPECT_TRUE(renderer.resource().render_target_create(scene_target, renderer.device().extent_width(), renderer.device().extent_height()));
@@ -89,9 +89,9 @@ namespace
 		if (edge >= 0.0f)
 			renderer.device().post_stage_color4_set(0, edge, 0.0f, 0.0f, 0.0f);
 		renderer.device().render_target_present_set(scene_target);
-		engine::Mesh_Handle mirror = 0;
+		SilverEngine::Mesh_Handle mirror = 0;
 		EXPECT_TRUE(renderer.resource().mesh_load(mirror, quad_data()));
-		engine::Mesh_Handle target = 0;
+		SilverEngine::Mesh_Handle target = 0;
 		EXPECT_TRUE(renderer.resource().mesh_cube_load(target, 0.4f));
 		scene_mirror(renderer, mirror, target);
 		std::vector<uint8_t> pixels(pixel_bytes());
@@ -107,7 +107,7 @@ namespace
 //强度 0 时反射阶段原样输出：与直通画面逐通道差不超过 2
 TEST_F(Renderer_Post_Chain_Test, 反射强度为零原样输出)
 {
-	engine::Renderer probe;
+	SilverEngine::Renderer probe;
 	ASSERT_TRUE(probe.init(hidden_config()));
 	if (!probe.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -137,7 +137,7 @@ TEST_F(Renderer_Post_Chain_Test, 反射在镜面上产生差异)
 //未初始化设置无副作用
 TEST_F(Renderer_Post_Chain_Test, 反射未初始化设置无副作用)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	renderer.device().post_stage_param4_set(0, 1.0f, 0.5f, 8.0f, 1.0f);
 	renderer.device().post_chain_set(nullptr, 0);
 	SUCCEED();

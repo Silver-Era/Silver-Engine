@@ -12,36 +12,36 @@
 */
 TEST(Renderer_Particle_Test, 超大容量与重建)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	//未创建资源时为 0
 	EXPECT_EQ(renderer.particle().particle_gpu_bytes(), 0u);
-	ASSERT_TRUE(粒子.capacity_set(engine::PARTICLE_CAPACITY_MAX));
-	EXPECT_EQ(renderer.particle().particle_capacity_get(), engine::PARTICLE_CAPACITY_MAX);
+	ASSERT_TRUE(粒子.capacity_set(SilverEngine::PARTICLE_CAPACITY_MAX));
+	EXPECT_EQ(renderer.particle().particle_capacity_get(), SilverEngine::PARTICLE_CAPACITY_MAX);
 	ASSERT_TRUE(renderer.particle().particle_gpu_available());
-	const uint64_t expected_maximum = static_cast<uint64_t>(engine::PARTICLE_CAPACITY_MAX)
-		* engine::PARTICLE_STRIDE * 2u + static_cast<uint64_t>(engine::PARTICLE_FORCE_MAX) * engine::PARTICLE_FORCE_STRIDE
-		+ (8u + (static_cast<uint64_t>(engine::PARTICLE_CAPACITY_MAX) + 31u) / 32u * 4u)
-		+ static_cast<uint64_t>(engine::PARTICLE_CAPACITY_MAX) * 4u + 4u
+	const uint64_t expected_maximum = static_cast<uint64_t>(SilverEngine::PARTICLE_CAPACITY_MAX)
+		* SilverEngine::PARTICLE_STRIDE * 2u + static_cast<uint64_t>(SilverEngine::PARTICLE_FORCE_MAX) * SilverEngine::PARTICLE_FORCE_STRIDE
+		+ (8u + (static_cast<uint64_t>(SilverEngine::PARTICLE_CAPACITY_MAX) + 31u) / 32u * 4u)
+		+ static_cast<uint64_t>(SilverEngine::PARTICLE_CAPACITY_MAX) * 4u + 4u
 		//间接命令缓冲：在途帧数 2 × 20 B（第三百五十二轮）
 		+ 2u * 20u;
 	EXPECT_EQ(renderer.particle().particle_gpu_bytes(), expected_maximum);
 	EXPECT_TRUE(renderer.particle().particle_gpu_probe());
 	//同值重复设置：不重建、字节不变
-	ASSERT_TRUE(粒子.capacity_set(engine::PARTICLE_CAPACITY_MAX));
-	EXPECT_EQ(renderer.particle().particle_capacity_get(), engine::PARTICLE_CAPACITY_MAX);
+	ASSERT_TRUE(粒子.capacity_set(SilverEngine::PARTICLE_CAPACITY_MAX));
+	EXPECT_EQ(renderer.particle().particle_capacity_get(), SilverEngine::PARTICLE_CAPACITY_MAX);
 	EXPECT_EQ(renderer.particle().particle_gpu_bytes(), expected_maximum);
 	//超上限钳到上限
-	ASSERT_TRUE(粒子.capacity_set(engine::PARTICLE_CAPACITY_MAX + 1u));
-	EXPECT_EQ(renderer.particle().particle_capacity_get(), engine::PARTICLE_CAPACITY_MAX);
+	ASSERT_TRUE(粒子.capacity_set(SilverEngine::PARTICLE_CAPACITY_MAX + 1u));
+	EXPECT_EQ(renderer.particle().particle_capacity_get(), SilverEngine::PARTICLE_CAPACITY_MAX);
 	//收缩重建
 	ASSERT_TRUE(粒子.capacity_set(64));
 	EXPECT_EQ(renderer.particle().particle_capacity_get(), 64u);
 	ASSERT_TRUE(renderer.particle().particle_gpu_available());
-	const uint64_t expected_small = static_cast<uint64_t>(64) * engine::PARTICLE_STRIDE * 2u
-		+ static_cast<uint64_t>(engine::PARTICLE_FORCE_MAX) * engine::PARTICLE_FORCE_STRIDE
+	const uint64_t expected_small = static_cast<uint64_t>(64) * SilverEngine::PARTICLE_STRIDE * 2u
+		+ static_cast<uint64_t>(SilverEngine::PARTICLE_FORCE_MAX) * SilverEngine::PARTICLE_FORCE_STRIDE
 		+ (8u + (64u + 31u) / 32u * 4u) + static_cast<uint64_t>(64) * 4u + 4u
 		//间接命令缓冲：在途帧数 2 × 20 B（第三百五十二轮）
 		+ 2u * 20u;
@@ -56,21 +56,21 @@ GPU 路径：十步后统计自洽；设备支持时间戳时 particle_gpu_ms �
 */
 TEST(Renderer_Particle_Test, 粒子模拟统计)
 {
-	engine::Particle_Emitter emitter = point_emitter();
+	SilverEngine::Particle_Emitter emitter = point_emitter();
 	emitter.lifetime_min = 0.5f;
 	emitter.lifetime_max = 0.6f;
 	emitter.count = 16;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	//CPU 参考路径
-	engine::Renderer cpu;
+	SilverEngine::Renderer cpu;
 	ASSERT_TRUE(cpu.init(hidden_config()));
-	engine::Particle_Host cpu粒子(cpu);
+	SilverEngine::Particle_Host cpu粒子(cpu);
 	ASSERT_TRUE(cpu.particle().particle_enable_set(true));
 	ASSERT_TRUE(cpu粒子.capacity_set(64));
 	ASSERT_TRUE(cpu.particle().particle_emitter_set(emitter));
 	ASSERT_TRUE(cpu.particle().particle_params_set(params));
-	engine::Frame_Stats stats = cpu.frame_stats_get();
+	SilverEngine::Frame_Stats stats = cpu.frame_stats_get();
 	EXPECT_EQ(stats.particle_active, 0u);
 	EXPECT_EQ(stats.particle_born_total, 0u);
 	EXPECT_EQ(stats.particle_died_total, 0u);
@@ -88,9 +88,9 @@ TEST(Renderer_Particle_Test, 粒子模拟统计)
 	EXPECT_EQ(stats.particle_born_total - stats.particle_died_total, stats.particle_active);
 	EXPECT_GE(stats.particle_sim_ms, 0.0);
 	//GPU 路径
-	engine::Renderer gpu;
+	SilverEngine::Renderer gpu;
 	ASSERT_TRUE(gpu.init(hidden_config()));
-	engine::Particle_Host gpu粒子(gpu);
+	SilverEngine::Particle_Host gpu粒子(gpu);
 	ASSERT_TRUE(gpu.particle().particle_enable_set(true));
 	ASSERT_TRUE(gpu粒子.capacity_set(64));
 	ASSERT_TRUE(gpu.particle().particle_emitter_set(emitter));
@@ -121,7 +121,7 @@ TEST(Renderer_Particle_Test, 粒子模拟统计)
 TEST(Renderer_Particle_Test, 粒子降级矩阵)
 {
 	//离屏渲染到 64×64 目标并读回（BGRA）
-	auto render_once = [](engine::Renderer& renderer, engine::Mesh_Handle plane, uint64_t target,
+	auto render_once = [](SilverEngine::Renderer& renderer, SilverEngine::Mesh_Handle plane, uint64_t target,
 		bool with_particle, std::vector<uint8_t>& out)
 	{
 		renderer.device().render_target_set(target);
@@ -141,24 +141,24 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 	//初始化配置（可切换计算路径）
 	auto make_config = [](bool compute_enable)
 	{
-		engine::Renderer_Config config;
+		SilverEngine::Renderer_Config config;
 		config.width = 64;
 		config.height = 64;
 		config.hidden = true;
 		config.compute_enable = compute_enable;
 		return config;
 	};
-	engine::Renderer_Config config_off = make_config(false);
-	engine::Renderer_Config config_on = make_config(true);
+	SilverEngine::Renderer_Config config_off = make_config(false);
+	SilverEngine::Renderer_Config config_on = make_config(true);
 	std::vector<uint8_t> plain_off;
 	std::vector<uint8_t> plain_off_particles_enabled;
 	std::vector<uint8_t> plain_on;
 	//(1) 计算关闭 ＋ 粒子关闭
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config_off));
-		engine::Particle_Host 粒子(renderer);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Particle_Host 粒子(renderer);
+		SilverEngine::Mesh_Handle plane = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
@@ -168,11 +168,11 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 	}
 	//(2) 计算关闭 ＋ 粒子开启（不绘制）
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config_off));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
@@ -183,10 +183,10 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 	EXPECT_EQ(plain_off, plain_off_particles_enabled);
 	//(3) 计算开启 ＋ 粒子关闭
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config_on));
-		engine::Particle_Host 粒子(renderer);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Particle_Host 粒子(renderer);
+		SilverEngine::Mesh_Handle plane = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 1.0f, 1.0f));
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
@@ -196,23 +196,23 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 	}
 	EXPECT_EQ(plain_off, plain_on);
 	//参数：单粒子（原点、速度 0、寿命 1）
-	engine::Particle_Emitter emitter{};
+	SilverEngine::Particle_Emitter emitter{};
 	emitter.direction[2] = -1.0f;
 	emitter.speed_min = 0.0f;
 	emitter.speed_max = 0.0f;
 	emitter.lifetime_min = 1.0f;
 	emitter.lifetime_max = 1.0f;
-	emitter.shape = static_cast<uint32_t>(engine::Emit_Shape::Point);
+	emitter.shape = static_cast<uint32_t>(SilverEngine::Emit_Shape::Point);
 	emitter.count = 1;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.damping = 1.0f;
 	std::vector<uint8_t> particle_off;
 	std::vector<uint8_t> particle_on;
 	//(4) 计算关闭 ＋ 粒子开启 ＋ 绘制
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config_off));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 		ASSERT_TRUE(粒子.capacity_set(8));
 		ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
@@ -224,7 +224,7 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 		EXPECT_FALSE(renderer.particle().particle_supported());
 		renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 4.0f, 4.0f));
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
@@ -234,9 +234,9 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 	}
 	//(5) 计算开启 ＋ 粒子开启 ＋ 绘制（同一 CPU 状态）
 	{
-		engine::Renderer renderer;
+		SilverEngine::Renderer renderer;
 		ASSERT_TRUE(renderer.init(config_on));
-		engine::Particle_Host 粒子(renderer);
+		SilverEngine::Particle_Host 粒子(renderer);
 		ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 		ASSERT_TRUE(粒子.capacity_set(8));
 		ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
@@ -245,7 +245,7 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 		EXPECT_TRUE(renderer.particle().particle_supported());
 		renderer.scene().camera_position_set(0.0f, 0.0f, 3.0f);
 		renderer.scene().camera_target_set(0.0f, 0.0f, 0.0f);
-		engine::Mesh_Handle plane = 0;
+		SilverEngine::Mesh_Handle plane = 0;
 		ASSERT_TRUE(renderer.resource().mesh_plane_load(plane, 4.0f, 4.0f));
 		uint64_t target = 0;
 		ASSERT_TRUE(renderer.resource().render_target_create(target, 64, 64));
@@ -271,25 +271,25 @@ TEST(Renderer_Particle_Test, 粒子降级矩阵)
 */
 TEST(Renderer_Particle_Test, 粒子性能基线)
 {
-	engine::Renderer_Config config;
+	SilverEngine::Renderer_Config config;
 	config.width = 1920;
 	config.height = 1080;
 	config.hidden = true;
 	config.msaa_samples = 4;
 	//1 万粒子一次实例化提交：实例容量需覆盖
 	config.instance_capacity = 16384;
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(config));
-	engine::Particle_Host 粒子(renderer);
+	SilverEngine::Particle_Host 粒子(renderer);
 	ASSERT_TRUE(renderer.particle().particle_enable_set(true));
 	ASSERT_TRUE(粒子.capacity_set(65536));
-	engine::Particle_Emitter emitter = point_emitter();
+	SilverEngine::Particle_Emitter emitter = point_emitter();
 	emitter.count = 10000;
 	emitter.speed_min = 0.6f;
 	emitter.speed_max = 1.4f;
 	emitter.lifetime_min = 4.0f;
 	emitter.lifetime_max = 6.0f;
-	engine::Particle_Params params{};
+	SilverEngine::Particle_Params params{};
 	params.gravity[1] = -0.8f;
 	params.damping = 0.99f;
 	ASSERT_TRUE(renderer.particle().particle_emitter_set(emitter));
@@ -311,18 +311,18 @@ TEST(Renderer_Particle_Test, 粒子性能基线)
 	//整帧绘制（1 万 billboard）
 	ASSERT_TRUE(renderer.particle().particle_draw(0.06f));
 	ASSERT_TRUE(renderer.frame_render());
-	const engine::Frame_Stats draw_stats = renderer.frame_stats_get();
+	const SilverEngine::Frame_Stats draw_stats = renderer.frame_stats_get();
 	//1M 容量资源分配与零步自检
 	const auto alloc_begin = std::chrono::high_resolution_clock::now();
-	ASSERT_TRUE(粒子.capacity_set(engine::PARTICLE_CAPACITY_MAX));
+	ASSERT_TRUE(粒子.capacity_set(SilverEngine::PARTICLE_CAPACITY_MAX));
 	ASSERT_TRUE(renderer.particle().particle_gpu_available());
 	const auto alloc_end = std::chrono::high_resolution_clock::now();
 	double alloc_ms = std::chrono::duration<double, std::milli>(alloc_end - alloc_begin).count();
 	EXPECT_EQ(renderer.particle().particle_gpu_bytes(),
-		static_cast<uint64_t>(engine::PARTICLE_CAPACITY_MAX) * engine::PARTICLE_STRIDE * 2u
-			+ static_cast<uint64_t>(engine::PARTICLE_FORCE_MAX) * engine::PARTICLE_FORCE_STRIDE
-			+ (8u + (static_cast<uint64_t>(engine::PARTICLE_CAPACITY_MAX) + 31u) / 32u * 4u)
-			+ static_cast<uint64_t>(engine::PARTICLE_CAPACITY_MAX) * 4u + 4u
+		static_cast<uint64_t>(SilverEngine::PARTICLE_CAPACITY_MAX) * SilverEngine::PARTICLE_STRIDE * 2u
+			+ static_cast<uint64_t>(SilverEngine::PARTICLE_FORCE_MAX) * SilverEngine::PARTICLE_FORCE_STRIDE
+			+ (8u + (static_cast<uint64_t>(SilverEngine::PARTICLE_CAPACITY_MAX) + 31u) / 32u * 4u)
+			+ static_cast<uint64_t>(SilverEngine::PARTICLE_CAPACITY_MAX) * 4u + 4u
 			//间接命令缓冲：在途帧数 2 × 20 B（第三百五十二轮）
 			+ 2u * 20u);
 	const auto probe_begin = std::chrono::high_resolution_clock::now();

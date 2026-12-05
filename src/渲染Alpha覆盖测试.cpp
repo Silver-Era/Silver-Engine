@@ -34,28 +34,28 @@ uint32_t center_luma(const std::vector<uint8_t>& pixels)
 */
 TEST_F(Renderer_Scene_Test, 覆盖率写入单采样下画面不变)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	ASSERT_EQ(renderer.device().msaa_samples(), 1u) << "本用例要求 1×（未开 MSAA）";
 
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = half_alpha_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 
 	//材质 A：Alpha 混合（不启用覆盖率）
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = texture;
-	plain.blend = engine::Blend_Mode::Alpha;
-	engine::Material_Handle material_plain = 0;
+	plain.blend = SilverEngine::Blend_Mode::Alpha;
+	SilverEngine::Material_Handle material_plain = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_plain, plain));
 	//材质 B：Alpha 混合 ＋ 覆盖率写入
-	engine::Material_Data coverage = plain;
+	SilverEngine::Material_Data coverage = plain;
 	coverage.alpha_to_coverage = true;
-	engine::Material_Handle material_coverage = 0;
+	SilverEngine::Material_Handle material_coverage = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_coverage, coverage));
 
 	//渲染一帧并返回整帧像素
@@ -93,8 +93,8 @@ MSAA 下覆盖率写入降低透明覆盖（第一百二十六轮）
 */
 TEST_F(Renderer_Scene_Test, 多重采样下覆盖率降低透明覆盖)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.msaa_samples = 4;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
@@ -103,22 +103,22 @@ TEST_F(Renderer_Scene_Test, 多重采样下覆盖率降低透明覆盖)
 	if (renderer.device().msaa_samples() < 2)
 		GTEST_SKIP() << "本机不支持多重采样";
 
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = half_alpha_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 
 	//材质 A：Alpha 混合
-	engine::Material_Data plain{};
+	SilverEngine::Material_Data plain{};
 	plain.texture = texture;
-	plain.blend = engine::Blend_Mode::Alpha;
-	engine::Material_Handle material_plain = 0;
+	plain.blend = SilverEngine::Blend_Mode::Alpha;
+	SilverEngine::Material_Handle material_plain = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_plain, plain));
 	//材质 B：Alpha 混合 ＋ 覆盖率写入
-	engine::Material_Data coverage = plain;
+	SilverEngine::Material_Data coverage = plain;
 	coverage.alpha_to_coverage = true;
-	engine::Material_Handle material_coverage = 0;
+	SilverEngine::Material_Handle material_coverage = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_coverage, coverage));
 
 	auto render_frame = [&]()
@@ -163,8 +163,8 @@ Opaque 档（不混合）＋ alpha 0.5 纹理：开启覆盖率只写入约一�
 */
 TEST_F(Renderer_Scene_Test, 覆盖率写入不透明档产生覆盖)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.msaa_samples = 4;
 	ASSERT_TRUE(renderer.init(config));
 	if (!renderer.compute().readback_supported())
@@ -172,22 +172,22 @@ TEST_F(Renderer_Scene_Test, 覆盖率写入不透明档产生覆盖)
 	if (renderer.device().msaa_samples() < 2)
 		GTEST_SKIP() << "本机不支持多重采样";
 
-	engine::Mesh_Handle quad = 0;
+	SilverEngine::Mesh_Handle quad = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(quad, quad_data()));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = half_alpha_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 
 	//材质 A：Opaque（alpha 被忽略 → 纯白）
-	engine::Material_Data opaque{};
+	SilverEngine::Material_Data opaque{};
 	opaque.texture = texture;
-	opaque.blend = engine::Blend_Mode::Opaque;
-	engine::Material_Handle material_opaque = 0;
+	opaque.blend = SilverEngine::Blend_Mode::Opaque;
+	SilverEngine::Material_Handle material_opaque = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_opaque, opaque));
 	//材质 B：Opaque ＋ 覆盖率写入
-	engine::Material_Data coverage = opaque;
+	SilverEngine::Material_Data coverage = opaque;
 	coverage.alpha_to_coverage = true;
-	engine::Material_Handle material_coverage = 0;
+	SilverEngine::Material_Handle material_coverage = 0;
 	ASSERT_TRUE(renderer.resource().material_load(material_coverage, coverage));
 
 	auto render_frame = [&]()

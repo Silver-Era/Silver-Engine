@@ -16,10 +16,10 @@ class Renderer_Animation_Skin_Test : public ::testing::Test
 };
 
 //构造两根骨骼与对应逆绑定：根绑定 T(1,2,3) / 逆 T(-1,-2,-3)，子绑定 T(0,1,0) / 逆 T(0,-1,0)
-static std::shared_ptr<engine::Animation_Skeleton> make_skeleton(void)
+static std::shared_ptr<SilverEngine::Animation_Skeleton> make_skeleton(void)
 {
-	std::vector<engine::Animation_Bone> bones;
-	engine::Animation_Bone root;
+	std::vector<SilverEngine::Animation_Bone> bones;
+	SilverEngine::Animation_Bone root;
 	root.name = "root";
 	root.parent = -1;
 	root.bind_translation[0] = 1.0f;
@@ -28,15 +28,15 @@ static std::shared_ptr<engine::Animation_Skeleton> make_skeleton(void)
 	root.inverse_bind[12] = -1.0f;
 	root.inverse_bind[13] = -2.0f;
 	root.inverse_bind[14] = -3.0f;
-	engine::Animation_Bone child;
+	SilverEngine::Animation_Bone child;
 	child.name = "child";
 	child.parent = 0;
 	child.bind_translation[1] = 1.0f;
 	child.inverse_bind[13] = -1.0f;
 	bones.push_back(root);
 	bones.push_back(child);
-	auto skeleton = std::make_shared<engine::Animation_Skeleton>();
-	engine::Animation_Skeleton::build(bones, *skeleton);
+	auto skeleton = std::make_shared<SilverEngine::Animation_Skeleton>();
+	SilverEngine::Animation_Skeleton::build(bones, *skeleton);
 	return skeleton;
 }
 
@@ -44,10 +44,10 @@ static std::shared_ptr<engine::Animation_Skeleton> make_skeleton(void)
 TEST_F(Renderer_Animation_Skin_Test, 绑定姿态蒙皮矩阵)
 {
 	auto skeleton = make_skeleton();
-	engine::Animation_Pose pose;
+	SilverEngine::Animation_Pose pose;
 	ASSERT_TRUE(pose.build(skeleton));
-	ASSERT_TRUE(engine::skeleton_pose_world_update(pose));
-	ASSERT_TRUE(engine::skeleton_pose_skin_build(pose));
+	ASSERT_TRUE(SilverEngine::skeleton_pose_world_update(pose));
+	ASSERT_TRUE(SilverEngine::skeleton_pose_skin_build(pose));
 	const float* palette = pose.skin_matrix.data();
 	//根：world × 逆绑定 = 单位阵
 	EXPECT_FLOAT_EQ(palette[0], 1.0f);
@@ -67,21 +67,21 @@ TEST_F(Renderer_Animation_Skin_Test, 绑定姿态蒙皮矩阵)
 TEST_F(Renderer_Animation_Skin_Test, 蒙皮矩阵参数拒绝)
 {
 	auto skeleton = make_skeleton();
-	engine::Animation_Pose pose;
+	SilverEngine::Animation_Pose pose;
 	ASSERT_TRUE(pose.build(skeleton));
 	//未绑定资产的姿态无法求值
-	engine::Animation_Pose unbound;
-	EXPECT_FALSE(engine::skeleton_pose_world_update(unbound));
-	EXPECT_FALSE(engine::skeleton_pose_skin_build(unbound));
+	SilverEngine::Animation_Pose unbound;
+	EXPECT_FALSE(SilverEngine::skeleton_pose_world_update(unbound));
+	EXPECT_FALSE(SilverEngine::skeleton_pose_skin_build(unbound));
 	//蒙皮矩阵尺寸不足
 	pose.skin_matrix.pop_back();
-	EXPECT_FALSE(engine::skeleton_pose_skin_build(pose));
+	EXPECT_FALSE(SilverEngine::skeleton_pose_skin_build(pose));
 }
 
 //渲染器调色板初始全为单位矩阵（首条与末条抽查）
 TEST_F(Renderer_Animation_Skin_Test, 初始调色板为单位矩阵)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const uint32_t capacity = renderer.resource().animation_palette_capacity();
 	ASSERT_GT(capacity, 1u);
@@ -100,7 +100,7 @@ TEST_F(Renderer_Animation_Skin_Test, 初始调色板为单位矩阵)
 //写入与读回一致，且不改动相邻条目
 TEST_F(Renderer_Animation_Skin_Test, 调色板上传读回一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//平移矩阵（列主序）
 	float uploaded[16] = {
@@ -126,7 +126,7 @@ TEST_F(Renderer_Animation_Skin_Test, 调色板上传读回一致)
 //越界与空指针整体拒绝；零条视为成功空操作
 TEST_F(Renderer_Animation_Skin_Test, 调色板边界拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	const uint32_t capacity = renderer.resource().animation_palette_capacity();
 	float matrix[16] = {};

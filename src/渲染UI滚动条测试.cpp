@@ -12,7 +12,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -77,7 +77,7 @@ TEST_F(Renderer_Ui_Scroll_Bar_Test, 绑定校验与解绑)
 //纵向拖拽：滑块取值映射为容器纵向滚动偏移
 TEST_F(Renderer_Ui_Scroll_Bar_Test, 纵向拖拽驱动滚动)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();
@@ -132,7 +132,7 @@ TEST_F(Renderer_Ui_Scroll_Bar_Test, 纵向拖拽驱动滚动)
 //横向拖拽：滑块按横坐标取值，驱动容器横向滚动
 TEST_F(Renderer_Ui_Scroll_Bar_Test, 横向拖拽驱动横向滚动)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();
@@ -172,7 +172,7 @@ TEST_F(Renderer_Ui_Scroll_Bar_Test, 横向拖拽驱动横向滚动)
 //内容不超过视口时最大偏移为零
 TEST_F(Renderer_Ui_Scroll_Bar_Test, 内容适配不滚动)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
 	Input_Aggregator* input = renderer.ui().input_aggregator();

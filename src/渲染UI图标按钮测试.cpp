@@ -12,7 +12,7 @@
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 namespace
 {
@@ -64,7 +64,7 @@ TEST_F(Renderer_Ui_Icon_Button_Test, 图标纹理存取)
 //绘制：设置图标后纹理记录 +1，清除后恢复
 TEST_F(Renderer_Ui_Icon_Button_Test, 图标绘制记录)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	if (!font_available())
 		GTEST_SKIP() << "系统字体不存在";

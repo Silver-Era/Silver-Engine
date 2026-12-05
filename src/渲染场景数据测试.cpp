@@ -9,8 +9,8 @@
 
 TEST_F(Renderer_Scene_Test, 未初始化应用场景无副作用)
 {
-	engine::Renderer renderer;
-	engine::Scene_Data scene{};
+	SilverEngine::Renderer renderer;
+	SilverEngine::Scene_Data scene{};
 	renderer.scene().scene_apply(scene);
 	const float color[4] = { 1.0f, 0.0f, 0.0f, 1.0f };
 	renderer.scene().clear_color_set(color);
@@ -21,7 +21,7 @@ TEST_F(Renderer_Scene_Test, 未初始化应用场景无副作用)
 //scene_apply 的相机与清屏色同时生效：相机背对四边形后中心应显示清屏色
 TEST_F(Renderer_Scene_Test, 应用场景描述相机与清屏色同时生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -30,7 +30,7 @@ TEST_F(Renderer_Scene_Test, 应用场景描述相机与清屏色同时生效)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_red();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 	//第一帧：默认相机（机位 +Z 3、注视原点）→ 四边形可见，中心为纹理红（绿通道低）
@@ -42,7 +42,7 @@ TEST_F(Renderer_Scene_Test, 应用场景描述相机与清屏色同时生效)
 	EXPECT_GE(outer_max(center_before), 200) << "默认相机下中心外通道未饱和：" << pixel_text(center_before);
 
 	//第二帧：scene_apply 令相机背对四边形（注视点在机位前方 +Z）并把清屏色设为纯绿
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.position[0] = 0.0f;
 	scene.position[1] = 0.0f;
 	scene.position[2] = 3.0f;
@@ -70,7 +70,7 @@ TEST_F(Renderer_Scene_Test, 应用场景描述相机与清屏色同时生效)
 //clear_color_set 切换清屏色生效：由绿改为红后中心变为饱和外色且非绿
 TEST_F(Renderer_Scene_Test, 切换清屏色生效)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -97,13 +97,13 @@ TEST_F(Renderer_Scene_Test, 切换清屏色生效)
 //非法场景描述整次拒绝：不改变既有相机与清屏色
 TEST_F(Renderer_Scene_Test, 非法场景描述整次拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	//第一帧：应用合法场景（清屏色绿、相机背对四边形）→ 中心为纯绿
-	engine::Scene_Data valid{};
+	SilverEngine::Scene_Data valid{};
 	valid.clear_color[0] = 0.0f;
 	valid.clear_color[1] = 1.0f;
 	valid.clear_color[2] = 0.0f;
@@ -115,7 +115,7 @@ TEST_F(Renderer_Scene_Test, 非法场景描述整次拒绝)
 	EXPECT_GE(green_center[1], 200) << "合法场景未生效：" << pixel_text(green_center);
 
 	//第二帧：应用非法场景（视场角为零、清屏色红）→ 应被整次拒绝
-	engine::Scene_Data invalid{};
+	SilverEngine::Scene_Data invalid{};
 	invalid.fov = 0.0f;
 	invalid.clear_color[0] = 1.0f;
 	invalid.clear_color[1] = 0.0f;
@@ -135,7 +135,7 @@ TEST_F(Renderer_Scene_Test, 非法场景描述整次拒绝)
 //清屏色分量越界被钳制到 [0,1]
 TEST_F(Renderer_Scene_Test, 清屏色越界分量被钳制)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -154,7 +154,7 @@ TEST_F(Renderer_Scene_Test, 清屏色越界分量被钳制)
 //应用默认场景描述与原默认状态画面完全一致（默认值单一来源）
 TEST_F(Renderer_Scene_Test, 默认场景描述与原默认画面一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	//若本机不支持像素回读则跳过
 	if (!renderer.compute().readback_supported())
@@ -163,7 +163,7 @@ TEST_F(Renderer_Scene_Test, 默认场景描述与原默认画面一致)
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_red();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 	//第一帧：不调用 scene_apply（使用本层既有默认）
@@ -171,7 +171,7 @@ TEST_F(Renderer_Scene_Test, 默认场景描述与原默认画面一致)
 	std::vector<uint8_t> baseline(pixel_bytes());
 	ASSERT_TRUE(renderer.frame_render(baseline.data(), static_cast<std::uint32_t>(baseline.size())));
 	//第二帧：应用默认构造的 Scene_Data（其默认值应与本层既有默认一致）
-	engine::Scene_Data defaults{};
+	SilverEngine::Scene_Data defaults{};
 	renderer.scene().scene_apply(defaults);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, full_screen_matrix().data()));
 	std::vector<uint8_t> applied(pixel_bytes());
@@ -190,14 +190,14 @@ TEST_F(Renderer_Scene_Test, 默认场景描述与原默认画面一致)
 
 TEST_F(Renderer_Scene_Test, 正交投影下远近尺寸一致)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_red();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 
@@ -214,7 +214,7 @@ TEST_F(Renderer_Scene_Test, 正交投影下远近尺寸一致)
 	//按给定相机位置 / 正文模式渲染一帧并计数
 	auto render_count = [&](float camera_z, bool ortho)
 	{
-		engine::Scene_Data scene{};
+		SilverEngine::Scene_Data scene{};
 		scene.position[2] = camera_z;
 		scene.ortho = ortho;
 		scene.ortho_height = 2.0f;
@@ -256,14 +256,14 @@ TEST_F(Renderer_Scene_Test, 正交投影下远近尺寸一致)
 
 TEST_F(Renderer_Scene_Test, 三组入参与扁平场景等价)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.5f)));
 	renderer.resource().texture_bind_set(texture);
 
@@ -277,7 +277,7 @@ TEST_F(Renderer_Scene_Test, 三组入参与扁平场景等价)
 	};
 
 	//同一份场景的扁平描述
-	engine::Scene_Data scene{};
+	SilverEngine::Scene_Data scene{};
 	scene.clear_color[0] = 0.1f;
 	scene.clear_color[1] = 0.2f;
 	scene.clear_color[2] = 0.3f;
@@ -319,10 +319,10 @@ TEST_F(Renderer_Scene_Test, 三组入参与扁平场景等价)
 	std::vector<uint8_t> flat_pixels = render_frame();
 
 	//等价的三组描述
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	for (std::size_t index = 0; index < 4; ++index)
 		camera.clear_color[index] = scene.clear_color[index];
-	engine::Light_Data light{};
+	SilverEngine::Light_Data light{};
 	light.intensity = scene.light_intensity;
 	light.ambient = scene.light_ambient;
 	light.point_count = scene.light_count;
@@ -343,7 +343,7 @@ TEST_F(Renderer_Scene_Test, 三组入参与扁平场景等价)
 	light.specular_intensity = scene.specular_intensity;
 	light.specular_shininess = scene.specular_shininess;
 	light.attenuation_mode = scene.attenuation_mode;
-	engine::Fog_Data fog{};
+	SilverEngine::Fog_Data fog{};
 	for (std::size_t index = 0; index < 3; ++index)
 		fog.color[index] = scene.fog_color[index];
 	fog.density = scene.fog_density;
@@ -369,14 +369,14 @@ TEST_F(Renderer_Scene_Test, 三组入参与扁平场景等价)
 */
 TEST_F(Renderer_Scene_Test, 三组入参相机非法整次拒绝)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 
@@ -390,19 +390,19 @@ TEST_F(Renderer_Scene_Test, 三组入参相机非法整次拒绝)
 	};
 
 	//合法三组：相机背对四边形 ＋ 绿色清屏色
-	engine::Camera_Data camera{};
+	SilverEngine::Camera_Data camera{};
 	camera.target[2] = 10.0f;
 	camera.clear_color[0] = 0.0f;
 	camera.clear_color[1] = 1.0f;
 	camera.clear_color[2] = 0.0f;
 	camera.clear_color[3] = 1.0f;
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	std::vector<uint8_t> baseline = render_frame();
 
 	//非法三组：视场角为 0 ＋ 红色清屏色
-	engine::Camera_Data invalid = camera;
+	SilverEngine::Camera_Data invalid = camera;
 	invalid.fov = 0.0f;
 	invalid.clear_color[0] = 1.0f;
 	invalid.clear_color[1] = 0.0f;
@@ -431,8 +431,8 @@ TEST_F(Renderer_Scene_Test, 三组入参相机非法整次拒绝)
 */
 TEST_F(Renderer_Scene_Test, 场景UBO按需写入)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.frame_overlap = 2;
 	ASSERT_TRUE(renderer.init(config));
 
@@ -487,14 +487,14 @@ TEST_F(Renderer_Scene_Test, 场景UBO按需写入)
 */
 TEST_F(Renderer_Scene_Test, 实例缓冲按需写入)
 {
-	engine::Renderer renderer;
-	engine::Renderer_Config config = hidden_config();
+	SilverEngine::Renderer renderer;
+	SilverEngine::Renderer_Config config = hidden_config();
 	config.frame_overlap = 2;
 	ASSERT_TRUE(renderer.init(config));
 	uint64_t texture = 0;
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data()));
 	renderer.resource().texture_bind_set(texture);
 
@@ -547,7 +547,7 @@ TEST_F(Renderer_Scene_Test, 实例缓冲按需写入)
 */
 TEST_F(Renderer_Scene_Test, 相机上方向改变画面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -555,15 +555,15 @@ TEST_F(Renderer_Scene_Test, 相机上方向改变画面)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.6f)));
 	//绕 Y 轴偏转的立方体（避免正面正视时的旋转对称性使滚转不可见）
 	const std::array<float, 16> tilted = rotation_y_matrix(0.6f);
 
 	//基准：默认上方向
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, tilted.data()));
 	std::vector<uint8_t> base(pixel_bytes());
@@ -625,7 +625,7 @@ TEST_F(Renderer_Scene_Test, 相机上方向改变画面)
 */
 TEST_F(Renderer_Scene_Test, 相机宽高比覆盖)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	if (!renderer.compute().readback_supported())
 		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
@@ -633,12 +633,12 @@ TEST_F(Renderer_Scene_Test, 相机宽高比覆盖)
 	std::vector<uint8_t> texels = solid_white();
 	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
 	renderer.resource().texture_bind_set(texture);
-	engine::Mesh_Handle mesh = 0;
+	SilverEngine::Mesh_Handle mesh = 0;
 	ASSERT_TRUE(renderer.resource().mesh_load(mesh, cube_data(0.6f)));
 
-	engine::Camera_Data camera{};
-	engine::Light_Data light{};
-	engine::Fog_Data fog{};
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
 	renderer.scene().scene_apply(camera, light, fog);
 	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
 	std::vector<uint8_t> base(pixel_bytes());
@@ -699,7 +699,7 @@ TEST_F(Renderer_Scene_Test, 相机宽高比覆盖)
 */
 TEST_F(Renderer_Scene_Test, 聚光灯阴影参数门面)
 {
-	engine::Renderer renderer;
+	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 
 	//默认值

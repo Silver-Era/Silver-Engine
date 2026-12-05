@@ -30,24 +30,24 @@ namespace
 //默认网格为 16 × 9 × 24 = 3456 簇；任一轴为 0 时簇数为 0
 TEST_F(Renderer_Pure_Data_Test, 簇网格簇数)
 {
-	EXPECT_EQ(engine::cluster_grid_clusters(engine::Cluster_Grid{}), 3456u);
-	engine::Cluster_Grid zero_z;
+	EXPECT_EQ(SilverEngine::cluster_grid_clusters(SilverEngine::Cluster_Grid{}), 3456u);
+	SilverEngine::Cluster_Grid zero_z;
 	zero_z.z = 0;
-	EXPECT_EQ(engine::cluster_grid_clusters(zero_z), 0u);
+	EXPECT_EQ(SilverEngine::cluster_grid_clusters(zero_z), 0u);
 }
 
 //逐轴钳到 1..64；总簇数超 4096 时收缩 z 轴
 TEST_F(Renderer_Pure_Data_Test, 簇网格钳制)
 {
-	engine::Cluster_Grid input{ 0, 100, 0 };
-	engine::Cluster_Grid clamped = engine::cluster_grid_clamp(input);
+	SilverEngine::Cluster_Grid input{ 0, 100, 0 };
+	SilverEngine::Cluster_Grid clamped = SilverEngine::cluster_grid_clamp(input);
 	EXPECT_EQ(clamped.x, 1u);
 	EXPECT_EQ(clamped.y, 64u);
 	EXPECT_EQ(clamped.z, 1u);
 	//64 × 64 × 64 超限 → z 收缩到 1，总簇数恰为 4096
-	engine::Cluster_Grid large{ 64, 64, 64 };
-	engine::Cluster_Grid large_clamped = engine::cluster_grid_clamp(large);
-	EXPECT_LE(engine::cluster_grid_clusters(large_clamped), 4096u);
+	SilverEngine::Cluster_Grid large{ 64, 64, 64 };
+	SilverEngine::Cluster_Grid large_clamped = SilverEngine::cluster_grid_clamp(large);
+	EXPECT_LE(SilverEngine::cluster_grid_clusters(large_clamped), 4096u);
 	EXPECT_EQ(large_clamped.z, 1u);
 }
 
@@ -56,7 +56,7 @@ TEST_F(Renderer_Pure_Data_Test, 前缀和与排他偏移)
 {
 	const uint32_t counts[5] = { 1, 0, 3, 2, 4 };
 	uint32_t prefix[5] = {};
-	ASSERT_EQ(engine::cluster_prefix_scan(prefix, counts, 5), 5u);
+	ASSERT_EQ(SilverEngine::cluster_prefix_scan(prefix, counts, 5), 5u);
 	EXPECT_EQ(prefix[0], 1u);
 	EXPECT_EQ(prefix[1], 1u);
 	EXPECT_EQ(prefix[2], 4u);
@@ -64,7 +64,7 @@ TEST_F(Renderer_Pure_Data_Test, 前缀和与排他偏移)
 	EXPECT_EQ(prefix[4], 10u);
 	//排他偏移：每簇写入起点，返回总条目数
 	uint32_t offsets[5] = {};
-	ASSERT_EQ(engine::cluster_list_offsets(counts, 5, offsets), 10u);
+	ASSERT_EQ(SilverEngine::cluster_list_offsets(counts, 5, offsets), 10u);
 	EXPECT_EQ(offsets[0], 0u);
 	EXPECT_EQ(offsets[1], 1u);
 	EXPECT_EQ(offsets[2], 1u);
@@ -79,7 +79,7 @@ TEST_F(Renderer_Pure_Data_Test, 块内前缀和)
 	std::vector<uint32_t> counts(300, 1u);
 	std::vector<uint32_t> prefix(300, 0u);
 	std::vector<uint32_t> totals(2, 0u);
-	ASSERT_EQ(engine::cluster_prefix_block_scan(prefix.data(), totals.data(), 2, counts.data(), 300), 2u);
+	ASSERT_EQ(SilverEngine::cluster_prefix_block_scan(prefix.data(), totals.data(), 2, counts.data(), 300), 2u);
 	EXPECT_EQ(prefix[0], 1u);
 	EXPECT_EQ(prefix[255], 256u);
 	EXPECT_EQ(prefix[256], 1u);
@@ -91,26 +91,26 @@ TEST_F(Renderer_Pure_Data_Test, 块内前缀和)
 //有效光源数：Cluster 关闭截断到 32；开启按记录容量 1024 截断
 TEST_F(Renderer_Pure_Data_Test, 有效光源数)
 {
-	EXPECT_EQ(engine::light_effective_count(40, false), 32u);
-	EXPECT_EQ(engine::light_effective_count(40, true), 40u);
-	EXPECT_EQ(engine::light_effective_count(2000, true), 1024u);
+	EXPECT_EQ(SilverEngine::light_effective_count(40, false), 32u);
+	EXPECT_EQ(SilverEngine::light_effective_count(40, true), 40u);
+	EXPECT_EQ(SilverEngine::light_effective_count(2000, true), 1024u);
 }
 
 //方向光覆盖全部簇（CPU 参考）
 TEST_F(Renderer_Pure_Data_Test, 方向光覆盖全部簇)
 {
-	engine::Cluster_Grid grid{ 2, 2, 2 };
-	std::vector<uint32_t> counts(engine::cluster_grid_clusters(grid), 0u);
-	engine::Light_Record light{};
-	light.type = static_cast<uint32_t>(engine::Light_Type::Directional);
+	SilverEngine::Cluster_Grid grid{ 2, 2, 2 };
+	std::vector<uint32_t> counts(SilverEngine::cluster_grid_clusters(grid), 0u);
+	SilverEngine::Light_Record light{};
+	light.type = static_cast<uint32_t>(SilverEngine::Light_Type::Directional);
 	light.flags = 1u;
-	engine::Cluster_Input input{};
+	SilverEngine::Cluster_Input input{};
 	//单位 view_proj 足以让方向光路径走通
 	input.view_proj[0] = 1.0f;
 	input.view_proj[5] = 1.0f;
 	input.view_proj[10] = 1.0f;
 	input.view_proj[15] = 1.0f;
-	uint32_t written = engine::cluster_counts_reference(counts.data(), static_cast<uint32_t>(counts.size()),
+	uint32_t written = SilverEngine::cluster_counts_reference(counts.data(), static_cast<uint32_t>(counts.size()),
 		grid, &light, 1, input);
 	ASSERT_EQ(written, 8u);
 	for (uint32_t value : counts)
@@ -128,15 +128,15 @@ TEST_F(Renderer_Pure_Data_Test, 世界包围体单位变换)
 		0.0f, 0.0f, 1.0f, 0.0f,
 		0.0f, 0.0f, 0.0f, 1.0f,
 	};
-	engine::World_Bounds bounds{};
-	ASSERT_TRUE(engine::world_bounds_build(bounds, local_min, local_max, identity));
+	SilverEngine::World_Bounds bounds{};
+	ASSERT_TRUE(SilverEngine::world_bounds_build(bounds, local_min, local_max, identity));
 	//中心在原点
 	EXPECT_NEAR(bounds.center[0], 0.0f, 1e-6f);
 	EXPECT_NEAR(bounds.center[1], 0.0f, 1e-6f);
 	EXPECT_NEAR(bounds.center[2], 0.0f, 1e-6f);
 	//AABB 为 ±(1 + 外扩量)
-	EXPECT_NEAR(bounds.aabb_max[0], 1.0f + engine::WORLD_BOUNDS_AABB_EXPAND, 1e-6f);
-	EXPECT_NEAR(bounds.aabb_min[2], -1.0f - engine::WORLD_BOUNDS_AABB_EXPAND, 1e-6f);
+	EXPECT_NEAR(bounds.aabb_max[0], 1.0f + SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-6f);
+	EXPECT_NEAR(bounds.aabb_min[2], -1.0f - SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-6f);
 	//球半径不小于局部半对角长
 	EXPECT_GT(bounds.radius, 1.7320508f);
 	EXPECT_LT(bounds.radius, 1.8f);
@@ -156,11 +156,11 @@ TEST_F(Renderer_Pure_Data_Test, 世界包围体旋转保守扩张)
 		0.0f, 0.0f, 1.0f, 0.0f,
 		0.0f, 0.0f, 0.0f, 1.0f,
 	};
-	engine::World_Bounds bounds{};
-	ASSERT_TRUE(engine::world_bounds_build(bounds, local_min, local_max, model));
+	SilverEngine::World_Bounds bounds{};
+	ASSERT_TRUE(SilverEngine::world_bounds_build(bounds, local_min, local_max, model));
 	//旋转后 x 向半宽为 √2（而非 1）
-	EXPECT_NEAR(bounds.aabb_max[0], 1.41421356f + engine::WORLD_BOUNDS_AABB_EXPAND, 1e-4f);
-	EXPECT_NEAR(bounds.aabb_min[0], -1.41421356f - engine::WORLD_BOUNDS_AABB_EXPAND, 1e-4f);
+	EXPECT_NEAR(bounds.aabb_max[0], 1.41421356f + SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-4f);
+	EXPECT_NEAR(bounds.aabb_min[0], -1.41421356f - SilverEngine::WORLD_BOUNDS_AABB_EXPAND, 1e-4f);
 	//球半径覆盖扩展后的盒角
 	EXPECT_GT(bounds.radius, 1.41421356f);
 }
@@ -168,7 +168,7 @@ TEST_F(Renderer_Pure_Data_Test, 世界包围体旋转保守扩张)
 //非法入参：空指针、下界大于上界、矩阵非有限值
 TEST_F(Renderer_Pure_Data_Test, 世界包围体非法入参)
 {
-	engine::World_Bounds bounds{};
+	SilverEngine::World_Bounds bounds{};
 	const float identity[16] = {
 		1.0f, 0.0f, 0.0f, 0.0f,
 		0.0f, 1.0f, 0.0f, 0.0f,
@@ -177,17 +177,17 @@ TEST_F(Renderer_Pure_Data_Test, 世界包围体非法入参)
 	};
 	const float local_min[3] = { 1.0f, 0.0f, 0.0f };
 	const float local_max[3] = { -1.0f, 0.0f, 0.0f };
-	EXPECT_FALSE(engine::world_bounds_build(bounds, local_min, local_max, identity));
-	EXPECT_FALSE(engine::world_bounds_build(bounds, nullptr, local_max, identity));
+	EXPECT_FALSE(SilverEngine::world_bounds_build(bounds, local_min, local_max, identity));
+	EXPECT_FALSE(SilverEngine::world_bounds_build(bounds, nullptr, local_max, identity));
 	float invalid[16] = {};
 	invalid[0] = std::nanf("");
-	EXPECT_FALSE(engine::world_bounds_build(bounds, local_min, local_max, invalid));
+	EXPECT_FALSE(SilverEngine::world_bounds_build(bounds, local_min, local_max, invalid));
 }
 
 //相机投影 → 反投影往返：中心点应回到世界原点
 TEST_F(Renderer_Pure_Data_Test, 相机投影反投影往返)
 {
-	engine::Camera camera;
+	SilverEngine::Camera camera;
 	camera.position_set(0.0f, 0.0f, 3.0f);
 	camera.target_set(0.0f, 0.0f, 0.0f);
 	camera.aspect_set(1.0f);
@@ -212,7 +212,7 @@ TEST_F(Renderer_Pure_Data_Test, 相机投影反投影往返)
 //相机 AABB 可见性：机位前方可见、背后不可见
 TEST_F(Renderer_Pure_Data_Test, 相机AABB可见性)
 {
-	engine::Camera camera;
+	SilverEngine::Camera camera;
 	camera.position_set(0.0f, 0.0f, 3.0f);
 	camera.target_set(0.0f, 0.0f, 0.0f);
 	camera.aspect_set(1.0f);
