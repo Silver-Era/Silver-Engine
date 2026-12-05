@@ -5,6 +5,7 @@
 */
 
 #include "渲染聚光阴影测试辅助.h"
+#include <algorithm>
 
 /*
 Cluster 路径八盏聚光阴影（第五百二十五轮）
@@ -177,14 +178,19 @@ TEST(Renderer_Level_Test, 八盏聚光软度开销)
 		//预热 2 帧
 		for (uint32_t frame = 0; frame < 2; ++frame)
 			ASSERT_TRUE(renderer.frame_render());
-		//取样 5 帧取均值
-		double 合计 = 0.0;
-		for (uint32_t frame = 0; frame < 5; ++frame)
+		/*
+		取样 9 帧取中位数
+		单帧 GPU 时间偶发被前序负载抬高（整轮全量运行时出现过硬阴影态 0.85 ms 的离群帧），
+		均值会被单个离群帧拉偏，故改用中位数，排除偶发尖刺。
+		*/
+		double 采样[9] = {};
+		for (uint32_t frame = 0; frame < 9; ++frame)
 		{
 			ASSERT_TRUE(renderer.frame_render());
-			合计 += renderer.frame_stats_get().gpu_frame_ms;
+			采样[frame] = renderer.frame_stats_get().gpu_frame_ms;
 		}
-		帧耗时[index] = 合计 / 5.0;
+		std::sort(采样, 采样 + 9);
+		帧耗时[index] = 采样[4];
 		RecordProperty(记录键[index], 帧耗时[index]);
 		std::cout << "[关卡] 软度开销 " << 记录键[index] << " " << 帧耗时[index] << " ms" << std::endl;
 	}
