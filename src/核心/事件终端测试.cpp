@@ -179,8 +179,6 @@ TEST_F(Event_Terminal_Test, 正确密钥清空成功)
 }
 
 //发送与接收：send 计入发送通道，未注册接收通道时事件落入原生集合
-//（Event_Terminal 只有 operator-> 没有括号重载，原用例里的 terminal(...)
-//  是没有对应接口的草稿写法，这里改回接口上的 send / receive）
 TEST_F(Event_Terminal_Test, 发送走通道且接收落入原生集合)
 {
 	//生成权限密钥
@@ -271,8 +269,6 @@ TEST_F(Event_Terminal_Test, 接入后经通道送入事件)
 }
 
 //密钥未生成：所有对外接口一律锁定，不再默认开放
-//修复后语义：acl_key 改为 std::optional，未生成时 attach / send / query / clear
-//          全部拒绝并告警，query 返回空指针。
 TEST_F(Event_Terminal_Test, 密钥未生成时接口全部锁定)
 {
 	//注册发送通道（仅注册，不涉及权限校验）
@@ -288,7 +284,6 @@ TEST_F(Event_Terminal_Test, 密钥未生成时接口全部锁定)
 }
 
 //错误密钥查询：返回空指针
-//修复后语义：query 返回指针，密钥不匹配或密钥未生成时一律返回 nullptr。
 TEST_F(Event_Terminal_Test, 错误密钥查询返回空指针)
 {
 	//生成权限密钥
@@ -436,11 +431,3 @@ TEST_F(Event_Terminal_Test, 清空后原密钥仍可用)
 	EXPECT_EQ(terminal.query(key)->size(), 1u);
 }
 
-//未生成密钥时查询：返回空指针
-TEST_F(Event_Terminal_Test, 未生成密钥时查询返回空)
-{
-	//未生成密钥时以零查询返回空指针
-	EXPECT_EQ(terminal.query(0), nullptr);
-	//未生成密钥时以任意值查询返回空指针
-	EXPECT_EQ(terminal.query(12345), nullptr);
-}

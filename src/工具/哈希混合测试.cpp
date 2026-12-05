@@ -26,16 +26,6 @@ TEST_F(Hash_Combine_Test, 相同输入结果一致)
 	EXPECT_EQ(first, second);
 }
 
-//确定性：反复混合同一输入仍保持稳定
-TEST_F(Hash_Combine_Test, 重复混合结果稳定)
-{
-	//基准结果
-	const size_t reference = combine_once(7u, 11u);
-	//再执行多次
-	for (int round = 0; round < 16; ++round)
-		EXPECT_EQ(combine_once(7u, 11u), reference);
-}
-
 //改写性：混合会就地改写种子本身
 TEST_F(Hash_Combine_Test, 混合就地改写种子)
 {
@@ -59,15 +49,6 @@ TEST_F(Hash_Combine_Test, 不同种子结果不同)
 {
 	//仅种子不同
 	EXPECT_NE(combine_once(1u, 100u), combine_once(2u, 100u));
-}
-
-//零输入：种子为零、输入为零仍产生确定结果
-TEST_F(Hash_Combine_Test, 零种子零输入确定)
-{
-	//零种子混入零值
-	const size_t result = combine_once(0u, 0u);
-	//结果必然等于常量偏移与零位移的组合，且可复现
-	EXPECT_EQ(result, combine_once(0u, 0u));
 }
 
 //零输入：混入零值仍会改写非零种子

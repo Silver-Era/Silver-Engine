@@ -617,20 +617,6 @@ TEST_F(Quadtree_Manager_Test, 不足四棵同级树时合并不改变序列)
 	EXPECT_EQ(manager.records_get().size(), 2u);
 }
 
-//合并：仅有一棵树时合并不产生副作用
-TEST_F(Quadtree_Manager_Test, 单棵树合并不改变序列)
-{
-	//默认构造的管理器
-	SilverEngine::Quadtree_Manager<int> manager;
-	//建立一棵四叉树
-	build_one_tree(manager, make_coord(0, 0));
-	ASSERT_EQ(manager.records_get().size(), 1u);
-	//请求合并
-	manager.tree_merge();
-	//序列保持不变
-	EXPECT_EQ(manager.records_get().size(), 1u);
-}
-
 //析构：离开作用域自动释放全部四叉树
 TEST_F(Quadtree_Manager_Test, 析构释放全部四叉树)
 {

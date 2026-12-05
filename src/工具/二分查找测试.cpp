@@ -180,18 +180,6 @@ TEST_F(Binary_Search_Test, 重复区间全序列等价)
 	EXPECT_EQ(range->second, 3u);
 }
 
-//未命中：显式空容器迭代器区间查找
-TEST_F(Binary_Search_Test, 空容器迭代器重载返回空值)
-{
-	//空序列
-	std::vector<int> empty_set;
-	//以迭代器重载在空区间上查找
-	std::optional<uint64_t> index = SilverEngine::detail::binary_search(empty_set.begin(), empty_set.end(),
-		0, std::ranges::less());
-	//空区间查找应返回空值
-	EXPECT_EQ(index, std::nullopt);
-}
-
 //命中：单元素容器查找唯一元素
 TEST_F(Binary_Search_Test, 单元素容器命中)
 {

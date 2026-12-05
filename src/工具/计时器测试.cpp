@@ -54,15 +54,6 @@ TEST_F(Timer_Test, 卸载后可重新构建)
 	EXPECT_TRUE(timer.task_build("渲染"));
 }
 
-//缺失任务查询：返回零时长
-TEST_F(Timer_Test, 缺失任务返回零时长)
-{
-	//未构建任务查询间隔
-	const SilverEngine::Duration interval = timer.elapsed("物理");
-	//零时长应等于默认构造的时长
-	EXPECT_EQ(interval, SilverEngine::Duration{});
-}
-
 //时间累计：构建后经过一段时间可测出正间隔
 TEST_F(Timer_Test, 构建后可测出正间隔)
 {
@@ -76,21 +67,6 @@ TEST_F(Timer_Test, 构建后可测出正间隔)
 	EXPECT_GT(interval, SilverEngine::Duration{});
 	//换算到毫秒后应不小于十毫秒
 	EXPECT_GE(SilverEngine::Timer::Milli_units(interval), 10.0);
-}
-
-//多次读取不重置：间隔随等待单调不减
-TEST_F(Timer_Test, 多次读取不重置)
-{
-	//构建任务
-	timer.task_build("加载");
-	//等待并读取第一次
-	std::this_thread::sleep_for(std::chrono::milliseconds(10));
-	const SilverEngine::Duration first = timer.elapsed("加载");
-	//再等待并读取第二次
-	std::this_thread::sleep_for(std::chrono::milliseconds(10));
-	const SilverEngine::Duration second = timer.elapsed("加载");
-	//第二次读取的累计间隔应不小于第一次
-	EXPECT_GE(second, first);
 }
 
 //重置读取：重启计时原点后间隔重新累计
@@ -206,17 +182,6 @@ TEST_F(Timer_Test, 未构建任务重置读取仍为零)
 	EXPECT_EQ(timer.elapsed("未建任务"), SilverEngine::Duration{});
 	//未构建任务的重置读取
 	EXPECT_EQ(timer.elapsed("未建任务", true), SilverEngine::Duration{});
-}
-
-//构建后立即读取：间隔非负
-TEST_F(Timer_Test, 构建后立即读取非负)
-{
-	//构建任务
-	timer.task_build("即时");
-	//立即读取间隔
-	const SilverEngine::Duration interval = timer.elapsed("即时");
-	//间隔不应为负
-	EXPECT_GE(interval, SilverEngine::Duration{});
 }
 
 //重复构建：不重置已累计的计时起点

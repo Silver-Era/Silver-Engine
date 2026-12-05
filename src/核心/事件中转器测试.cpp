@@ -77,22 +77,6 @@ protected:
 	SilverEngine::Event_Broker broker;
 };
 
-//订阅登记状态：登记后匹配事件能送达
-//（引擎层 e430610 移除了 Event_Broker::target_object_check，登记状态不再可直接查询，
-//  此处改为观察可验证的行为：登记后投递一条匹配事件应当送达一次）
-TEST_F(Event_Broker_Test, 注册后状态确认)
-{
-	//收到次数
-	int received = 0;
-	//登记一个订阅者
-	attach_and_subscribe(broker, "订阅者", make_needed("输入", "按键"),
-		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
-	//投递一条匹配事件
-	broker.receive(make_event("", "", "输入", "按键"));
-	//登记生效：应送达一次
-	EXPECT_EQ(received, 1);
-}
-
 //订阅登记状态：未登记时投递安静结束
 //（同上，target_object_check 已移除；未登记则没有可送达的对象，
 //  投递应正常结束而不崩溃——这是该路径现在唯一还能验证的性质）

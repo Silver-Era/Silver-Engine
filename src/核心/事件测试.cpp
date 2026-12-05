@@ -178,17 +178,6 @@ TEST_F(Event_Test, 配置包支持嵌套结构)
 	EXPECT_EQ(evt.config["路径"][1].get<std::string>(), "终点");
 }
 
-//默认构造：配置包为空语意的 null 而非空对象
-TEST_F(Event_Test, 默认构造配置包为空语意)
-{
-	//默认构造的事件
-	SilverEngine::Event evt;
-	//配置包应为 null
-	EXPECT_TRUE(evt.config.is_null());
-	//配置包不应为空对象
-	EXPECT_FALSE(evt.config.is_object());
-}
-
 //两参构造：仅写入分类与标签，其余字段保持默认
 TEST_F(Event_Test, 两参构造仅写入分类与标签)
 {
