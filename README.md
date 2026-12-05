@@ -17,15 +17,15 @@ EngineSystem 是「白银纪元」分层工程中的**运行时系统层**，位
 
 | 项目 | 取值 |
 | --- | --- |
-| 仓库地址（现行） | `https://github.com/Sliver-Era/Sliver-Era.git` |
+| 仓库地址（现行） | `https://github.com/Silver-Era/Silver-Engine.git` |
 | 旧地址 | `https://github.com/yuxingyuzhong/SilverEra.git`（GitHub 重定向到现行地址） |
-| 远端名 | `sliverera` |
+| 远端名 | `origin` |
 | 本地分支名 | `main` |
 | 远端目标分支 | `EngineSystem` |
-| 上游跟踪 | `sliverera/EngineSystem` |
-| 推送命令 | `git push sliverera main:EngineSystem` |
+| 上游跟踪 | `origin/EngineSystem` |
+| 推送命令 | `git push origin main:EngineSystem` |
 
-同一远端还承载 `EngineFoundation`、`EngineRenderer`、`Test`、`Game`、`Doc`、`main` 与 `Engine` 等分支。本层只维护 `EngineSystem` 分支。
+同一远端承载 `EngineFoundation`（基础层）、`EngineRender`（早期 OpenGL 快照）、三层测试分支、`Doc` 与 `main`。渲染层活跃源码位于独立仓库 `SilverEra-Renderer`。本层只维护 `EngineSystem` 分支。
 
 ---
 
@@ -264,3 +264,51 @@ cmake --build --preset build-Release
 ## 十、许可
 
 本层不单独维护许可证文件，许可见工程根 `LICENSE`。
+
+
+---
+
+## 十一、骨骼系统（2026-11 新增，现行口径）
+
+骨骼挂载采用「共享资产 + 每演员姿态 + 骨骼碰撞映射」三层拆分，不把整套骨骼作为单一组件。
+
+### 11.1 四层职责
+
+| 层 | 职责 |
+| --- | --- |
+| 骨骼资产 | 共享骨架定义，多演员复用 |
+| 骨骼姿态 | 每个演员独立的局部姿态 |
+| 骨骼链接 Skeleton_Link | 骨骼 → 碰撞部件的映射 |
+| 骨骼求值 | 姿态求值并产出根部位移与部件运动 |
+
+### 11.2 帧执行顺序（必须固定）
+
+```text
+骨架姿态求值 → 按骨骼映射提交部件运动 → 碰撞步进
+```
+
+顺序颠倒会让碰撞使用上一帧的骨骼位置。
+
+### 11.3 碰撞桥接
+
+- `attach()` 后每帧发布 `Collision/ColliderMotion`（根部 `motion` ＋ 部件 `parts`）。
+- 运动量语义：平移取「本帧原点 − 上一帧原点」，旋转取「上一帧逆 × 本帧」，避免旋转与平移耦合。
+- 只为关键部位建立粗粒度碰撞部件，不为每根骨骼创建独立子部件。
+
+### 11.4 事件命令
+
+`Skeleton/AssetLoad`、`AssetAdd`、`AssetRemove`、`Attach`、`Detach`、`BoneLocalSet`、`BoneRotationSet`、`PoseReset`、`EventOutput`、`FrameUpdate`，以及面向动画的 `PoseApply` / `BoneSeek` / `BoneBindGet`；与直接 API 并存。
+
+---
+
+## 十二、当前分支与测试布局（2026-12 更新）
+
+| 项目 | 取值 |
+| --- | --- |
+| 现行仓库 | `Silver-Era/Silver-Engine`（`EngineSystem` 分支） |
+| 工作区路径 | `Engine/EngineSystem`（独立子仓库） |
+| 测试工程 | `tests/`，googletest |
+| 测试产物 | `tests/EngineSystemTests.exe` |
+| 用例规模 | 23 份源文件，覆盖 ECS / 场景 / 碰撞 / 输入 / 骨骼 |
+| 测试分支 | `EngineSystemTest` |
+| 版本锁 | 共享 `Engine/版本锁.cmake` |
