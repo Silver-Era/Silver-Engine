@@ -12,15 +12,15 @@ EngineFoundation 是「白银纪元」分层工程中**拓扑最底层的通用�
 
 | 项目 | 取值 |
 | --- | --- |
-| 仓库地址（现行） | `https://github.com/Sliver-Era/Sliver-Era.git` |
+| 仓库地址（现行） | `https://github.com/Silver-Era/Silver-Engine.git` |
 | 旧地址 | `https://github.com/yuxingyuzhong/SilverEra.git`（GitHub 重定向到现行地址） |
-| 远端名 | `sliverera` |
+| 远端名 | `origin` |
 | 本地分支名 | `main` |
 | 远端目标分支 | `EngineFoundation` |
-| 上游跟踪 | `sliverera/EngineFoundation` |
-| 推送命令 | `git push sliverera main:EngineFoundation` |
+| 上游跟踪 | `origin/EngineFoundation` |
+| 推送命令 | `git push origin main:EngineFoundation` |
 
-同一远端还承载各层分支：`EngineSystem`（引擎系统层）、`EngineRenderer`（渲染层快照，活跃仓库为 `SilverEra-Renderer`）、`Test`（测试层）、`Game`（游戏层）、`Doc`（工作站文档）、`main`（顶层总览与聚合快照），以及 `Engine`（聚合快照）。本层只维护 `EngineFoundation` 分支。
+同一远端承载 `EngineSystem`（系统层）、`EngineRender`（早期 OpenGL 快照）、`EngineFoundationTest` / `EngineSystemTest` / `EngineRendererTest`（三层用例）、`Doc`（工作站文档）与 `main`（总览）。渲染层活跃源码位于独立仓库 `SilverEra-Renderer`。本层只维护 `EngineFoundation` 分支。
 
 ---
 
@@ -308,3 +308,35 @@ cmake --build out/build/x64-Debug
 ## 十、许可
 
 见本层 [LICENSE.txt](LICENSE.txt)。
+
+
+---
+
+## 十一、当前分支与测试布局（2026-12 更新）
+
+| 项目 | 取值 |
+| --- | --- |
+| 现行仓库 | `Silver-Era/Silver-Engine`（`EngineFoundation` 分支） |
+| 工作区路径 | `Engine/EngineFoundation`（独立子仓库） |
+| 测试工程 | `tests/`，独立 CMake 工程，基于 googletest |
+| 测试产物 | `tests/EngineFoundationTests.exe` |
+| 用例规模 | 26 份源文件，覆盖 detail / event / object / loader / spatial / log |
+| 测试分支 | `EngineFoundationTest` |
+| 上层分支 | `EngineSystem`、`EngineRender`、`EngineRendererTest` |
+| 版本锁 | `Engine/版本锁.cmake` 六条，由工作站 `升级测试锁.ps1` 成套写入 |
+
+测试构建顺序：先构建本层静态库，再构建 `tests/` 工程；测试直接链接本层构建树静态库，不走版本锁。
+
+### 11.1 事件系统与对象池的现行口径
+
+- `Object` 基类已移除；`Object_Pool` 的 `T` 不要求基类属性。
+- `Object_Pool` 不自行分配 ID；`build` 必须提供初始定位键，池内维护「键 → 索引」映射。
+- 比较器定义域统一为投影键类型，`find` 二分查找与排序共用同一比较口径。
+- `Number_Pool` 由消费方各自持有，池内不再内置 ID 分配器。
+
+### 11.2 资产加载器边界
+
+- `Mesh_Loader` 产出 `Mesh_Data`（顶点步长 32 字节），是引擎唯一的网格数据定义。
+- `Mtl_Loader` 只解析材质字段，贴图路径原样保留。
+- `Gltf_Loader` 仅支持静态子集（节点 / primitive / PBR 材质），不解析动画、蒙皮、形态目标。
+- 三个加载器均 Vulkan-free，彼此平级、互不依赖。
