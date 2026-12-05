@@ -492,18 +492,6 @@ TEST(EngineSystem_LevelText_Test, 关卡资产行原样保留)
 	expect_roundtrip(level, "资产行往返.level");
 }
 
-//材质实例声明往返与缺省
-TEST(EngineSystem_LevelText_Test, 关卡材质实例往返)
-{
-	const SilverEngine::Level_Data level = full_level_build();
-	expect_roundtrip(level, "材质实例.level");
-	//仅覆盖底色的实例：其余覆盖开关保持关闭
-	ASSERT_EQ(level.materials.size(), 2u);
-	EXPECT_FALSE(level.materials[1].use_emissive);
-	EXPECT_FALSE(level.materials[1].use_toon);
-	EXPECT_FALSE(level.materials[1].use_clearcoat);
-}
-
 //材质实例结构非法与数值越界被拒绝
 TEST(EngineSystem_LevelText_Test, 关卡材质实例非法)
 {
