@@ -9,8 +9,8 @@
 TEST(Skeleton_Asset_Test, 合法资产解析出层级与部件绑定)
 {
 	//构建资产
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 
 	//基础字段
 	EXPECT_TRUE(asset.valid());
@@ -38,19 +38,19 @@ TEST(Skeleton_Asset_Test, 合法资产解析出层级与部件绑定)
 TEST(Skeleton_Asset_Test, 缺省逆绑定矩阵由绑定姿态推导)
 {
 	//构建资产
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 
 	//子骨骼绑定世界矩阵（父根为零变换，子骨骼沿 Y 偏移一个单位）
-	const engine::Skeleton_Bone* child = asset.bone_get(1);
+	const SilverEngine::Skeleton_Bone* child = asset.bone_get(1);
 	float bind_world[16] = {};
-	engine::detail::bone_matrix_from_transform(child->bind_translation,
+	SilverEngine::detail::bone_matrix_from_transform(child->bind_translation,
 		child->bind_rotation, child->bind_scale, bind_world);
 
 	//绑定世界矩阵 × 逆绑定矩阵应为单位矩阵
 	float product[16] = {};
-	engine::detail::bone_matrix_multiply(bind_world, child->inverse_bind, product);
-	EXPECT_TRUE(engine::detail::bone_matrix_identity_check(product, 1e-5f));
+	SilverEngine::detail::bone_matrix_multiply(bind_world, child->inverse_bind, product);
+	EXPECT_TRUE(SilverEngine::detail::bone_matrix_identity_check(product, 1e-5f));
 }
 
 //显式逆绑定矩阵优先
@@ -66,12 +66,12 @@ TEST(Skeleton_Asset_Test, 显式逆绑定矩阵不被绑定姿态覆盖)
 		0.0, 0.0, 0.0, 1.0 });
 
 	//构建资产
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(config, asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(config, asset));
 
 	//单位逆绑定应原样保留
 	float identity[16] = {};
-	engine::detail::bone_matrix_identity(identity);
+	SilverEngine::detail::bone_matrix_identity(identity);
 	EXPECT_TRUE(skeleton_matrix_near(asset.bone_get(0)->inverse_bind, identity));
 }
 
@@ -82,9 +82,9 @@ TEST(Skeleton_Asset_Test, 非法结构被拒绝且输出清空)
 	auto expect_reject = [](const nlohmann::json& config, const char* label)
 		{
 			//待构建资产
-			engine::Skeleton_Asset asset;
+			SilverEngine::Skeleton_Asset asset;
 			//构建必须失败
-			EXPECT_FALSE(engine::Skeleton_Asset::build(config, asset)) << label;
+			EXPECT_FALSE(SilverEngine::Skeleton_Asset::build(config, asset)) << label;
 			//输出必须清空
 			EXPECT_FALSE(asset.valid()) << label;
 			EXPECT_EQ(asset.bone_count(), 0u) << label;
@@ -161,15 +161,15 @@ TEST(Skeleton_Asset_Test, 文件加载成功且缺失路径失败)
 	std::string path = skeleton_asset_write(skeleton_asset_file_name, skeleton_two_bone_json());
 
 	//加载成功
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::load_file(path, asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::load_file(path, asset));
 	EXPECT_TRUE(asset.valid());
 	EXPECT_EQ(asset.bone_count(), 2u);
 
 	//缺失路径失败并清空
-	engine::Skeleton_Asset missing;
-	EXPECT_FALSE(engine::Skeleton_Asset::load_file(
-		engine::detail::path_to_string(engine::detail::exe_dir_get()
-			/ engine::detail::string_to_path("out/骨骼测试/不存在.json")), missing));
+	SilverEngine::Skeleton_Asset missing;
+	EXPECT_FALSE(SilverEngine::Skeleton_Asset::load_file(
+		SilverEngine::detail::path_to_string(SilverEngine::detail::exe_dir_get()
+			/ SilverEngine::detail::string_to_path("out/骨骼测试/不存在.json")), missing));
 	EXPECT_FALSE(missing.valid());
 }

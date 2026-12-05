@@ -5,11 +5,11 @@
 TEST(ECS_Command_Test, 延迟增删与销毁)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Position>(entity, 1.0f, 2.0f), nullptr);
 	//记录命令
-	engine::Command_Buffer buffer;
+	SilverEngine::Command_Buffer buffer;
 	buffer.component_remove<ecs_test::Position>(entity);
 	buffer.component_add<ecs_test::Health>(entity, ecs_test::Health(30));
 	buffer.entity_destroy(entity);
@@ -26,15 +26,15 @@ TEST(ECS_Command_Test, 延迟增删与销毁)
 TEST(ECS_Command_Test, 遍历中延迟销毁)
 {
 	//世界与两个实体
-	engine::ECS_Store store;
-	engine::Entity first = store.entity_create();
-	engine::Entity second = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity first = store.entity_create();
+	SilverEngine::Entity second = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Position>(first, 1.0f, 1.0f), nullptr);
 	ASSERT_NE(store.component_add<ecs_test::Position>(second, 2.0f, 2.0f), nullptr);
 	//遍历中仅记录销毁命令
-	engine::Command_Buffer buffer;
+	SilverEngine::Command_Buffer buffer;
 	int visited = 0;
-	store.component_each<ecs_test::Position>([&](engine::Entity entity, ecs_test::Position&)
+	store.component_each<ecs_test::Position>([&](SilverEngine::Entity entity, ecs_test::Position&)
 	{
 		visited++;
 		buffer.entity_destroy(entity);
@@ -50,10 +50,10 @@ TEST(ECS_Command_Test, 遍历中延迟销毁)
 TEST(ECS_Command_Test, 清空命令队列)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	//记录命令后清空
-	engine::Command_Buffer buffer;
+	SilverEngine::Command_Buffer buffer;
 	buffer.entity_destroy(entity);
 	buffer.clear();
 	EXPECT_EQ(buffer.size(), 0u);

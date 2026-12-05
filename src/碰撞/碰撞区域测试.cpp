@@ -116,7 +116,7 @@ TEST_F(Collision_Region_Test, 几何体集合相对变换参与碰撞检测)
 	ASSERT_TRUE(region.collider_set(box_config(collider_B, 5.5)));
 
 	//检测应报告A与B的一对碰撞（证明部件相对变换生效）
-	std::optional<std::vector<engine::Collision_Result>> results = region.detect();
+	std::optional<std::vector<SilverEngine::Collision_Result>> results = region.detect();
 	ASSERT_TRUE(results.has_value());
 	ASSERT_EQ(results->size(), 1u);
 	EXPECT_EQ((*results)[0].collider_A, collider_A);
@@ -155,7 +155,7 @@ TEST_F(Collision_Region_Test, 同组豁免碰撞对被跳过)
 	//豁免标记相同且非零时不参与检测
 	ASSERT_TRUE(region.collider_set(collider_A, static_cast<uint64_t>(1)));
 	ASSERT_TRUE(region.collider_set(collider_B, static_cast<uint64_t>(1)));
-	std::optional<std::vector<engine::Collision_Result>> detected = region.detect();
+	std::optional<std::vector<SilverEngine::Collision_Result>> detected = region.detect();
 	ASSERT_TRUE(detected.has_value());
 	EXPECT_TRUE(detected->empty());
 
@@ -212,7 +212,7 @@ TEST_F(Collision_Region_Test, 空间边界构建与卸载)
 	//清理临时网格文件
 	std::error_code ec;
 	std::filesystem::remove(
-		engine::detail::exe_dir_get() / engine::detail::string_to_path(mesh_name), ec);
+		SilverEngine::detail::exe_dir_get() / SilverEngine::detail::string_to_path(mesh_name), ec);
 }
 
 //碰撞空间：跨越状态转移时收集通知，稳态不重复（接触判部分跨越，射线奇偶判内外）
@@ -240,7 +240,7 @@ TEST_F(Collision_Region_Test, 跨越状态转移与通知收集)
 	outside_config["position"] = nlohmann::json::array({ 5.0, 0.0, 0.0 });
 	ASSERT_TRUE(region.collider_set(outside_config));
 	ASSERT_TRUE(region.detect().has_value());
-	std::vector<engine::Cross_Notice> notices = region.cross_notices_take();
+	std::vector<SilverEngine::Cross_Notice> notices = region.cross_notices_take();
 	ASSERT_EQ(notices.size(), 1u);
 	EXPECT_EQ(notices[0].collider_ID, collider_ID);
 	EXPECT_EQ(notices[0].kind, "exit");
@@ -266,7 +266,7 @@ TEST_F(Collision_Region_Test, 跨越状态转移与通知收集)
 	EXPECT_EQ(notices[0].kind, "cross");
 
 	//跨越状态下检测结果应不含空间边界自身（边界不属于碰撞体）
-	std::optional<std::vector<engine::Collision_Result>> detected = region.detect();
+	std::optional<std::vector<SilverEngine::Collision_Result>> detected = region.detect();
 	ASSERT_TRUE(detected.has_value());
 	EXPECT_TRUE(detected->empty());
 
@@ -280,7 +280,7 @@ TEST_F(Collision_Region_Test, 跨越状态转移与通知收集)
 	//清理临时网格文件
 	std::error_code ec;
 	std::filesystem::remove(
-		engine::detail::exe_dir_get() / engine::detail::string_to_path(mesh_name), ec);
+		SilverEngine::detail::exe_dir_get() / SilverEngine::detail::string_to_path(mesh_name), ec);
 }
 
 //碰撞代理器测试夹具

@@ -9,16 +9,16 @@
 TEST_F(Skeleton_Test, 挂载后为绑定姿态且世界矩阵已求值)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//姿态组件
-	engine::Skeleton_Pose* pose = store.component_get<engine::Skeleton_Pose>(entity);
+	SilverEngine::Skeleton_Pose* pose = store.component_get<SilverEngine::Skeleton_Pose>(entity);
 	ASSERT_NE(pose, nullptr);
 	EXPECT_EQ(pose->bone_count(), 2u);
 	//归属槽位由对象池写入
@@ -41,12 +41,12 @@ TEST_F(Skeleton_Test, 挂载后为绑定姿态且世界矩阵已求值)
 TEST_F(Skeleton_Test, 局部写入后帧求值才更新世界矩阵)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//根骨骼平移到 X=2
@@ -70,12 +70,12 @@ TEST_F(Skeleton_Test, 局部写入后帧求值才更新世界矩阵)
 TEST_F(Skeleton_Test, 父骨骼旋转传播到子骨骼世界矩阵)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//根骨骼绕 Z 轴旋转 90 度（半角 45 度）
@@ -97,12 +97,12 @@ TEST_F(Skeleton_Test, 父骨骼旋转传播到子骨骼世界矩阵)
 TEST_F(Skeleton_Test, 姿态复位回到绑定姿态)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//修改子骨骼平移
@@ -113,7 +113,7 @@ TEST_F(Skeleton_Test, 姿态复位回到绑定姿态)
 
 	//复位后局部平移回到绑定值
 	ASSERT_TRUE(skeleton.pose_reset(store, entity));
-	engine::Skeleton_Pose* pose = store.component_get<engine::Skeleton_Pose>(entity);
+	SilverEngine::Skeleton_Pose* pose = store.component_get<SilverEngine::Skeleton_Pose>(entity);
 	ASSERT_NE(pose, nullptr);
 	EXPECT_TRUE(skeleton_float_near(pose->local_translation[4], 1.0f));
 }
@@ -122,12 +122,12 @@ TEST_F(Skeleton_Test, 姿态复位回到绑定姿态)
 TEST_F(Skeleton_Test, 非法局部写入被拒绝且不改动姿态)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//合法参数
@@ -145,7 +145,7 @@ TEST_F(Skeleton_Test, 非法局部写入被拒绝且不改动姿态)
 	EXPECT_FALSE(skeleton.bone_local_set(store, entity, 0, translation, rotation, zero_scale));
 
 	//姿态保持绑定值
-	engine::Skeleton_Pose* pose = store.component_get<engine::Skeleton_Pose>(entity);
+	SilverEngine::Skeleton_Pose* pose = store.component_get<SilverEngine::Skeleton_Pose>(entity);
 	ASSERT_NE(pose, nullptr);
 	EXPECT_TRUE(skeleton_float_near(pose->local_translation[0], 0.0f));
 	EXPECT_TRUE(skeleton_float_near(pose->local_translation[1], 0.0f));

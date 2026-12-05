@@ -8,17 +8,17 @@
 namespace
 {
 	//构建骨骼模块事件
-	std::shared_ptr<engine::Event> skeleton_support_event(const std::string& tag,
+	std::shared_ptr<SilverEngine::Event> skeleton_support_event(const std::string& tag,
 		const nlohmann::json& config)
 	{
-		return std::make_shared<engine::Event>("", "", "Skeleton", tag, config);
+		return std::make_shared<SilverEngine::Event>("", "", "Skeleton", tag, config);
 	}
 
 	//查找指定标签的骨骼结果事件
-	bool skeleton_support_result(const std::vector<std::shared_ptr<engine::Event>>& events,
-		const std::string& tag, std::shared_ptr<engine::Event>& receiver)
+	bool skeleton_support_result(const std::vector<std::shared_ptr<SilverEngine::Event>>& events,
+		const std::string& tag, std::shared_ptr<SilverEngine::Event>& receiver)
 	{
-		for (const std::shared_ptr<engine::Event>& evt : events)
+		for (const std::shared_ptr<SilverEngine::Event>& evt : events)
 		{
 			if (evt->category == "Skeleton" && evt->tag == tag)
 			{
@@ -34,16 +34,16 @@ namespace
 TEST_F(Skeleton_Test, 批量姿态写入后求值正确)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 	skeleton.frame_update(store);
 
 	//两条局部变换
-	engine::Skeleton_Local_Transform entries[2];
+	SilverEngine::Skeleton_Local_Transform entries[2];
 	entries[0].bone = 0;
 	entries[0].translation[0] = 2.0f;
 	entries[1].bone = 1;
@@ -71,11 +71,11 @@ TEST_F(Skeleton_Test, 批量姿态写入后求值正确)
 TEST_F(Skeleton_Test, 骨骼名解析与绑定姿态读取)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//骨骼名解析
@@ -97,15 +97,15 @@ TEST_F(Skeleton_Test, 骨骼名解析与绑定姿态读取)
 TEST_F(Skeleton_Test, 批量写入非法条目被跳过)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//一条合法、一条骨骼下标越界
-	engine::Skeleton_Local_Transform entries[2];
+	SilverEngine::Skeleton_Local_Transform entries[2];
 	entries[0].bone = 0;
 	entries[0].translation[0] = 1.0f;
 	entries[1].bone = 99;
@@ -123,11 +123,11 @@ TEST_F(Skeleton_Test, 批量写入非法条目被跳过)
 TEST_F(Skeleton_Test, 事件批量姿态写入与骨骼查询)
 {
 	//捕获发送事件与接入入口
-	std::vector<std::shared_ptr<engine::Event>> sent;
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
-	skeleton.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	skeleton.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
+	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	skeleton.store_bind(store);
 	skeleton.attach();
@@ -135,11 +135,11 @@ TEST_F(Skeleton_Test, 事件批量姿态写入与骨骼查询)
 	sent.clear();
 
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//事件批量写入
@@ -159,7 +159,7 @@ TEST_F(Skeleton_Test, 事件批量姿态写入与骨骼查询)
 	entry(skeleton_support_event("PoseApply", apply_config));
 
 	//结果含成功条数
-	std::shared_ptr<engine::Event> apply_result;
+	std::shared_ptr<SilverEngine::Event> apply_result;
 	ASSERT_TRUE(skeleton_support_result(sent, "ActionResult", apply_result));
 	EXPECT_TRUE(apply_result->config["success"].get<bool>());
 	EXPECT_EQ(apply_result->config["applied"].get<uint32_t>(), 2u);
@@ -178,7 +178,7 @@ TEST_F(Skeleton_Test, 事件批量姿态写入与骨骼查询)
 	seek_config["request_ID"] = 21;
 	sent.clear();
 	entry(skeleton_support_event("BoneSeek", seek_config));
-	std::shared_ptr<engine::Event> seek_result;
+	std::shared_ptr<SilverEngine::Event> seek_result;
 	ASSERT_TRUE(skeleton_support_result(sent, "BoneSeekResult", seek_result));
 	EXPECT_EQ(seek_result->config["bone"].get<int32_t>(), 1);
 	EXPECT_EQ(seek_result->config["request_ID"].get<uint64_t>(), 21u);
@@ -190,7 +190,7 @@ TEST_F(Skeleton_Test, 事件批量姿态写入与骨骼查询)
 	bind_config["request_ID"] = 22;
 	sent.clear();
 	entry(skeleton_support_event("BoneBindGet", bind_config));
-	std::shared_ptr<engine::Event> bind_result;
+	std::shared_ptr<SilverEngine::Event> bind_result;
 	ASSERT_TRUE(skeleton_support_result(sent, "BoneBindResult", bind_result));
 	EXPECT_TRUE(bind_result->config["success"].get<bool>());
 	EXPECT_TRUE(skeleton_float_near(

@@ -57,19 +57,19 @@ static std::string skeleton_asset_write(const std::string& file_name,
 	const nlohmann::json& config)
 {
 	//临时目录
-	std::filesystem::path directory = engine::detail::exe_dir_get()
-		/ engine::detail::string_to_path("out") / engine::detail::string_to_path("骨骼测试");
+	std::filesystem::path directory = SilverEngine::detail::exe_dir_get()
+		/ SilverEngine::detail::string_to_path("out") / SilverEngine::detail::string_to_path("骨骼测试");
 	//确保目录存在
 	std::error_code error_info;
 	std::filesystem::create_directories(directory, error_info);
 	//目标文件
-	std::filesystem::path path = directory / engine::detail::string_to_path(file_name);
+	std::filesystem::path path = directory / SilverEngine::detail::string_to_path(file_name);
 	//写入 JSON
 	std::ofstream file(path, std::ios::binary);
 	file << config.dump(2);
 	file.close();
 	//返回读取用路径
-	return engine::detail::path_to_string(path);
+	return SilverEngine::detail::path_to_string(path);
 }
 
 //浮点近似比较
@@ -95,7 +95,7 @@ class Skeleton_Test : public ::testing::Test
 {
 protected:
 	//ECS 存储
-	engine::ECS_Store store;
+	SilverEngine::ECS_Store store;
 	//骨骼系统
-	engine::Skeleton_System skeleton;
+	SilverEngine::Skeleton_System skeleton;
 };

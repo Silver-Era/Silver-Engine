@@ -14,7 +14,7 @@
 #include "Engine/EngineSystem/src/input/focus/Focus_Manager/焦点系统.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 //输入焦点测试夹具
 class Input_Focus_Test : public ::testing::Test

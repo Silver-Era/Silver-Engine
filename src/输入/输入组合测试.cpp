@@ -19,7 +19,7 @@
 #include "Engine/EngineSystem/src/input/focus/Focus_Manager/焦点系统.h"
 
 //游戏引擎命名空间
-using namespace engine;
+using namespace SilverEngine;
 
 //输入组合测试夹具
 class Input_Chord_Test : public ::testing::Test

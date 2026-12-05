@@ -9,12 +9,12 @@
 TEST_F(Skeleton_Test, 绑定姿态下蒙皮矩阵为单位矩阵)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 	skeleton.frame_update(store);
 
@@ -27,10 +27,10 @@ TEST_F(Skeleton_Test, 绑定姿态下蒙皮矩阵为单位矩阵)
 
 	//每根骨骼的蒙皮矩阵均为单位矩阵
 	float identity[16] = {};
-	engine::detail::bone_matrix_identity(identity);
+	SilverEngine::detail::bone_matrix_identity(identity);
 	for (uint32_t index = 0; index < count; index++)
 	{
-		EXPECT_TRUE(engine::detail::bone_matrix_identity_check(&palette[index * 16], 1e-5f))
+		EXPECT_TRUE(SilverEngine::detail::bone_matrix_identity_check(&palette[index * 16], 1e-5f))
 			<< "第 " << index << " 根骨骼蒙皮矩阵非单位";
 	}
 }
@@ -39,12 +39,12 @@ TEST_F(Skeleton_Test, 绑定姿态下蒙皮矩阵为单位矩阵)
 TEST_F(Skeleton_Test, 根骨骼平移反映到调色板平移)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//根骨骼平移到 X=1
@@ -69,12 +69,12 @@ TEST_F(Skeleton_Test, 根骨骼平移反映到调色板平移)
 TEST_F(Skeleton_Test, 子骨骼旋转反映到调色板旋转分量)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//子骨骼绕 Z 轴旋转 90 度
@@ -105,7 +105,7 @@ TEST_F(Skeleton_Test, 子骨骼旋转反映到调色板旋转分量)
 TEST_F(Skeleton_Test, 未挂载实体查询调色板失败)
 {
 	//未挂载实体
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	const float* palette = nullptr;
 	uint32_t count = 0;
 	EXPECT_FALSE(skeleton.skin_palette_get(store, entity, palette, count));

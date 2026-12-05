@@ -5,8 +5,8 @@
 TEST(ECS_Lifecycle_Test, 销毁实体级联清理组件)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Position>(entity, 1.0f, 1.0f), nullptr);
 	ASSERT_NE(store.component_add<ecs_test::Health>(entity, 10), nullptr);
 	EXPECT_EQ(store.component_size<ecs_test::Position>(), 1u);
@@ -22,8 +22,8 @@ TEST(ECS_Lifecycle_Test, 销毁实体级联清理组件)
 TEST(ECS_Lifecycle_Test, 清空世界)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity first = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity first = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Velocity>(first, 1.0f, 2.0f), nullptr);
 	//清空世界
 	store.clear();
@@ -32,7 +32,7 @@ TEST(ECS_Lifecycle_Test, 清空世界)
 	//清空后句柄失效
 	EXPECT_FALSE(store.entity_alive(first));
 	//清空后仍可创建
-	engine::Entity second = store.entity_create();
+	SilverEngine::Entity second = store.entity_create();
 	EXPECT_TRUE(store.entity_alive(second));
 	EXPECT_NE(second.value, first.value);
 }

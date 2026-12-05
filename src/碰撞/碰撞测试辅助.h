@@ -42,10 +42,10 @@ static nlohmann::json collider_payload(const std::string& region, const uint64_t
 }
 
 //构造碰撞模块事件
-static std::shared_ptr<engine::Event> make_event(const std::string& tag,
+static std::shared_ptr<SilverEngine::Event> make_event(const std::string& tag,
 	const nlohmann::json& config)
 {
-	return std::make_shared<engine::Event>("", "", "Collision", tag, config);
+	return std::make_shared<SilverEngine::Event>("", "", "Collision", tag, config);
 }
 
 //临时网格文件（相对可执行文件目录）
@@ -56,7 +56,7 @@ static std::string temp_mesh_write(void)
 {
 	//写入路径
 	std::filesystem::path mesh_path =
-		engine::detail::exe_dir_get() / engine::detail::string_to_path(temp_mesh_name);
+		SilverEngine::detail::exe_dir_get() / SilverEngine::detail::string_to_path(temp_mesh_name);
 
 	//打开临时网格文件
 	std::ofstream file(mesh_path);
@@ -90,7 +90,7 @@ static std::string temp_boundary_write(const std::string& region, const std::str
 {
 	//写入路径
 	std::filesystem::path config_path =
-		engine::detail::exe_dir_get() / engine::detail::string_to_path(temp_boundary_name);
+		SilverEngine::detail::exe_dir_get() / SilverEngine::detail::string_to_path(temp_boundary_name);
 
 	//打开临时边界配置文件
 	std::ofstream file(config_path);
@@ -112,7 +112,7 @@ class Collision_Region_Test : public ::testing::Test
 {
 protected:
 	//被测碰撞空间
-	engine::Collision_Region region{ "测试空间" };
+	SilverEngine::Collision_Region region{ "测试空间" };
 };
 
 //碰撞空间：后端可用、默认非激活、状态可设置
@@ -120,7 +120,7 @@ class Collision_Proxy_Test : public ::testing::Test
 {
 protected:
 	//被测碰撞代理器
-	engine::Collision_Proxy proxy;
+	SilverEngine::Collision_Proxy proxy;
 };
 
 //碰撞代理器：空间构建、重复构建与卸载

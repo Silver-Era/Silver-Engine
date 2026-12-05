@@ -5,23 +5,23 @@
 TEST(ECS_Entity_Test, 句柄打包解析)
 {
 	//构造指定槽位与代际的句柄
-	engine::Entity entity = engine::entity_make(7, 3);
+	SilverEngine::Entity entity = SilverEngine::entity_make(7, 3);
 	//槽位与代际应可还原
 	EXPECT_EQ(entity.index(), 7u);
 	EXPECT_EQ(entity.generation(), 3u);
 	EXPECT_FALSE(entity.empty());
 	//默认句柄为空
-	EXPECT_TRUE(engine::Entity{}.empty());
+	EXPECT_TRUE(SilverEngine::Entity{}.empty());
 }
 
 //实体创建：返回互不相同的有效句柄
 TEST(ECS_Entity_Test, 创建返回唯一句柄)
 {
 	//世界
-	engine::ECS_Store store;
+	SilverEngine::ECS_Store store;
 	//创建两个实体
-	engine::Entity first = store.entity_create();
-	engine::Entity second = store.entity_create();
+	SilverEngine::Entity first = store.entity_create();
+	SilverEngine::Entity second = store.entity_create();
 	EXPECT_FALSE(first.empty());
 	EXPECT_NE(first.value, second.value);
 	EXPECT_TRUE(store.entity_alive(first));
@@ -33,9 +33,9 @@ TEST(ECS_Entity_Test, 创建返回唯一句柄)
 TEST(ECS_Entity_Test, 销毁后句柄失效)
 {
 	//世界
-	engine::ECS_Store store;
+	SilverEngine::ECS_Store store;
 	//创建一个实体
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	EXPECT_TRUE(store.entity_destroy(entity));
 	EXPECT_FALSE(store.entity_alive(entity));
 	EXPECT_FALSE(store.entity_destroy(entity));
@@ -46,12 +46,12 @@ TEST(ECS_Entity_Test, 销毁后句柄失效)
 TEST(ECS_Entity_Test, 槽位复用后代际变化)
 {
 	//世界
-	engine::ECS_Store store;
+	SilverEngine::ECS_Store store;
 	//创建并销毁首个实体
-	engine::Entity first = store.entity_create();
+	SilverEngine::Entity first = store.entity_create();
 	EXPECT_TRUE(store.entity_destroy(first));
 	//再次创建应复用槽位
-	engine::Entity second = store.entity_create();
+	SilverEngine::Entity second = store.entity_create();
 	EXPECT_EQ(second.index(), first.index());
 	EXPECT_NE(second.generation(), first.generation());
 	EXPECT_FALSE(store.entity_alive(first));

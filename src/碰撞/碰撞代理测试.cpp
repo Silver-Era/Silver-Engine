@@ -45,7 +45,7 @@ TEST_F(Collision_Proxy_Test, 碰撞体设置按编号分发)
 	ASSERT_TRUE(collider_ID.has_value());
 
 	//按编号设置检测方式（代理器自行反查归属空间）
-	engine::Detection_Mode detection_mode;
+	SilverEngine::Detection_Mode detection_mode;
 	detection_mode.is_swept_volume = true;
 	detection_mode.step_length = 4;
 	EXPECT_TRUE(proxy.collider_set(*collider_ID, detection_mode));
@@ -86,14 +86,14 @@ TEST_F(Collision_Proxy_Test, 碰撞体镜像与转移)
 TEST_F(Collision_Proxy_Test, 转移携带检测方式与豁免标记)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -112,7 +112,7 @@ TEST_F(Collision_Proxy_Test, 转移携带检测方式与豁免标记)
 	entry(make_event("ColliderSet", set_source));
 
 	//源碰撞体启用扫掠并设置豁免组
-	engine::Detection_Mode swept_mode;
+	SilverEngine::Detection_Mode swept_mode;
 	swept_mode.is_swept_volume = true;
 	swept_mode.step_length = 1;
 	ASSERT_TRUE(proxy.collider_set(*source_ID, swept_mode));
@@ -150,7 +150,7 @@ TEST_F(Collision_Proxy_Test, 转移携带检测方式与豁免标记)
 	ASSERT_TRUE(proxy.region_state_set("转移目标", true));
 
 	//检测：扫掠只命中静态碰撞体，同豁免组碰撞被跳过
-	std::optional<std::vector<engine::Collision_Detail>> detected =
+	std::optional<std::vector<SilverEngine::Collision_Detail>> detected =
 		proxy.region_detect("转移目标");
 	ASSERT_TRUE(detected.has_value());
 	ASSERT_EQ(detected->size(), 1u);
@@ -167,14 +167,14 @@ TEST_F(Collision_Proxy_Test, 转移携带检测方式与豁免标记)
 TEST_F(Collision_Proxy_Test, 镜像携带检测方式与豁免标记并返回新编号)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -190,7 +190,7 @@ TEST_F(Collision_Proxy_Test, 镜像携带检测方式与豁免标记并返回新
 	set_source["geometry"] = box_config(*source_ID, 0.0);
 	set_source["geometry"].erase("collider_ID");
 	entry(make_event("ColliderSet", set_source));
-	engine::Detection_Mode swept_mode;
+	SilverEngine::Detection_Mode swept_mode;
 	swept_mode.is_swept_volume = true;
 	swept_mode.step_length = 1;
 	ASSERT_TRUE(proxy.collider_set(*source_ID, swept_mode));
@@ -245,7 +245,7 @@ TEST_F(Collision_Proxy_Test, 镜像携带检测方式与豁免标记并返回新
 
 	//激活并检测
 	ASSERT_TRUE(proxy.region_state_set("镜像空间", true));
-	std::optional<std::vector<engine::Collision_Detail>> detected =
+	std::optional<std::vector<SilverEngine::Collision_Detail>> detected =
 		proxy.region_detect("镜像空间");
 	ASSERT_TRUE(detected.has_value());
 
@@ -254,7 +254,7 @@ TEST_F(Collision_Proxy_Test, 镜像携带检测方式与豁免标记并返回新
 	//逐条检查碰撞对
 	bool source_pair = false;
 	bool mirror_pair = false;
-	for (const engine::Collision_Detail& detail : *detected)
+	for (const SilverEngine::Collision_Detail& detail : *detected)
 	{
 		//源与扫掠目标的碰撞对
 		if (detail.collider_A == *source_ID && detail.collider_B == *sweep_target)
@@ -285,7 +285,7 @@ TEST_F(Collision_Proxy_Test, 事件接入登记权限密钥)
 	uint64_t attached_key = 0;
 
 	//注册中转站接入入口（新签名：模块名 + 权限密钥 + 接收器）
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&](auto&& module_name, auto&& acl_key, auto&& event_entry)
 		{
 			//留存模块名
@@ -307,14 +307,14 @@ TEST_F(Collision_Proxy_Test, 事件接入登记权限密钥)
 TEST_F(Collision_Proxy_Test, 事件驱动碰撞体构建)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -345,14 +345,14 @@ TEST_F(Collision_Proxy_Test, 事件驱动碰撞体构建)
 TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -408,7 +408,7 @@ TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 	entry(make_event("ColliderMotion", move_B));
 
 	//公共 API 同步返回碰撞详情（含接触点）
-	std::optional<std::vector<engine::Collision_Detail>> detected =
+	std::optional<std::vector<SilverEngine::Collision_Detail>> detected =
 		proxy.region_detect("事件空间");
 	ASSERT_TRUE(detected.has_value());
 	ASSERT_EQ(detected->size(), 1u);
@@ -418,7 +418,7 @@ TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 
 	//检测结果应报告一对碰撞
 	ASSERT_FALSE(sent.empty());
-	const std::shared_ptr<engine::Event> result = sent.back();
+	const std::shared_ptr<SilverEngine::Event> result = sent.back();
 	EXPECT_EQ(result->tag, "DetectResult");
 	ASSERT_EQ(result->config["results"].size(), 1u);
 	EXPECT_EQ(result->config["results"][0]["collider_A"].get<uint64_t>(), collider_A);
@@ -429,14 +429,14 @@ TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 TEST_F(Collision_Proxy_Test, 运动事件持续生效)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -485,14 +485,14 @@ TEST_F(Collision_Proxy_Test, 运动事件持续生效)
 TEST_F(Collision_Proxy_Test, 几何体集合经事件设置生效)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -545,7 +545,7 @@ TEST_F(Collision_Proxy_Test, 几何体集合经事件设置生效)
 	sent.clear();
 	ASSERT_TRUE(proxy.region_detect(region_payload["region"].get<std::string>()).has_value());
 	ASSERT_FALSE(sent.empty());
-	const std::shared_ptr<engine::Event> result = sent.back();
+	const std::shared_ptr<SilverEngine::Event> result = sent.back();
 	ASSERT_EQ(result->tag, "DetectResult");
 	ASSERT_EQ(result->config["results"].size(), 1u);
 	EXPECT_EQ(result->config["results"][0]["collider_A"].get<uint64_t>(), collider_A);
@@ -556,14 +556,14 @@ TEST_F(Collision_Proxy_Test, 几何体集合经事件设置生效)
 TEST_F(Collision_Proxy_Test, 简略结果事件开关)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -605,14 +605,14 @@ TEST_F(Collision_Proxy_Test, 简略结果事件开关)
 TEST_F(Collision_Proxy_Test, 旋转运动缺步数被拒绝)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -677,7 +677,7 @@ TEST_F(Collision_Proxy_Test, 旋转运动缺步数被拒绝)
 	EXPECT_EQ(sent.back()->config["results"][0]["collider_B"].get<uint64_t>(), collider_B);
 
 	//删除响应协议后不再出现裁决事件
-	for (const std::shared_ptr<engine::Event>& evt : sent)
+	for (const std::shared_ptr<SilverEngine::Event>& evt : sent)
 		EXPECT_NE(evt->tag, "ColliderCollision");
 }
 
@@ -685,14 +685,14 @@ TEST_F(Collision_Proxy_Test, 旋转运动缺步数被拒绝)
 TEST_F(Collision_Proxy_Test, 部件运动与几何重建清空)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -803,14 +803,14 @@ TEST_F(Collision_Proxy_Test, 部件运动与几何重建清空)
 TEST_F(Collision_Proxy_Test, 离散步长归零清除旋转登记)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -889,14 +889,14 @@ TEST_F(Collision_Proxy_Test, 离散步长归零清除旋转登记)
 TEST_F(Collision_Proxy_Test, 跨越状态查询事件返回快照)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -938,7 +938,7 @@ TEST_F(Collision_Proxy_Test, 跨越状态查询事件返回快照)
 
 	//查询结果事件应携带快照
 	ASSERT_FALSE(sent.empty());
-	const std::shared_ptr<engine::Event> result = sent.back();
+	const std::shared_ptr<SilverEngine::Event> result = sent.back();
 	ASSERT_EQ(result->tag, "RegionCrossStateResult");
 	EXPECT_TRUE(result->config["found"].get<bool>());
 	EXPECT_EQ(result->config["request_ID"].get<uint64_t>(), 77u);
@@ -949,21 +949,21 @@ TEST_F(Collision_Proxy_Test, 跨越状态查询事件返回快照)
 	//清理临时网格文件
 	std::error_code ec;
 	std::filesystem::remove(
-		engine::detail::exe_dir_get() / engine::detail::string_to_path(mesh_name), ec);
+		SilverEngine::detail::exe_dir_get() / SilverEngine::detail::string_to_path(mesh_name), ec);
 }
 
 //碰撞代理器：新载荷事件覆盖旧运动登记，旧值不再生效
 TEST_F(Collision_Proxy_Test, 新载荷事件覆盖旧运动登记)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
@@ -1026,14 +1026,14 @@ TEST_F(Collision_Proxy_Test, 新载荷事件覆盖旧运动登记)
 TEST_F(Collision_Proxy_Test, 卸载后编号复用不继承旧运动)
 {
 	//已发送事件集合
-	std::vector<std::shared_ptr<engine::Event>> sent;
+	std::vector<std::shared_ptr<SilverEngine::Event>> sent;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> entry;
 
 	//注册发送通道与接入入口
-	proxy.event_terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event> evt) { sent.push_back(evt); });
-	proxy.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
+	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));

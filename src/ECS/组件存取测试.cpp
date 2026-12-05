@@ -5,8 +5,8 @@
 TEST(ECS_Component_Test, 添加查询与存在性)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	//添加位置组件
 	ecs_test::Position* position = store.component_add<ecs_test::Position>(entity, 1.0f, 2.0f);
 	ASSERT_NE(position, nullptr);
@@ -23,8 +23,8 @@ TEST(ECS_Component_Test, 添加查询与存在性)
 TEST(ECS_Component_Test, 重复添加不覆盖)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Position>(entity, 3.0f, 4.0f), nullptr);
 	//重复添加应失败
 	EXPECT_EQ(store.component_add<ecs_test::Position>(entity, 9.0f, 9.0f), nullptr);
@@ -37,8 +37,8 @@ TEST(ECS_Component_Test, 重复添加不覆盖)
 TEST(ECS_Component_Test, 删除组件)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Health>(entity, 50), nullptr);
 	EXPECT_TRUE(store.component_remove<ecs_test::Health>(entity));
 	EXPECT_FALSE(store.component_has<ecs_test::Health>(entity));
@@ -50,8 +50,8 @@ TEST(ECS_Component_Test, 删除组件)
 TEST(ECS_Component_Test, 失效句柄不可取组件)
 {
 	//世界与实体
-	engine::ECS_Store store;
-	engine::Entity entity = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Position>(entity, 1.0f, 2.0f), nullptr);
 	ASSERT_TRUE(store.entity_destroy(entity));
 	EXPECT_EQ(store.component_get<ecs_test::Position>(entity), nullptr);
@@ -63,13 +63,13 @@ TEST(ECS_Component_Test, 失效句柄不可取组件)
 TEST(ECS_Component_Test, 单组件遍历只访问持有者)
 {
 	//世界与两个实体
-	engine::ECS_Store store;
-	engine::Entity holder = store.entity_create();
-	engine::Entity other = store.entity_create();
+	SilverEngine::ECS_Store store;
+	SilverEngine::Entity holder = store.entity_create();
+	SilverEngine::Entity other = store.entity_create();
 	ASSERT_NE(store.component_add<ecs_test::Position>(holder, 5.0f, 6.0f), nullptr);
 	//遍历计数
 	int visited = 0;
-	store.component_each<ecs_test::Position>([&](engine::Entity entity, ecs_test::Position& position)
+	store.component_each<ecs_test::Position>([&](SilverEngine::Entity entity, ecs_test::Position& position)
 	{
 		EXPECT_EQ(entity.value, holder.value);
 		EXPECT_EQ(position.owner, holder.index());

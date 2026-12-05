@@ -9,8 +9,8 @@
 TEST_F(Skeleton_Test, 资产登记卸载与计数)
 {
 	//登记合法资产
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_EQ(asset_ID, 1u);
 	EXPECT_EQ(skeleton.asset_count(), 1u);
@@ -25,7 +25,7 @@ TEST_F(Skeleton_Test, 资产登记卸载与计数)
 	EXPECT_FALSE(skeleton.asset_remove(asset_ID));
 
 	//无效资产不登记
-	EXPECT_EQ(skeleton.asset_add(engine::Skeleton_Asset()), 0u);
+	EXPECT_EQ(skeleton.asset_add(SilverEngine::Skeleton_Asset()), 0u);
 }
 
 //资产文件加载
@@ -42,32 +42,32 @@ TEST_F(Skeleton_Test, 资产文件加载并登记)
 
 	//缺失路径不登记
 	EXPECT_EQ(skeleton.asset_load_file(
-		engine::detail::path_to_string(engine::detail::exe_dir_get()
-			/ engine::detail::string_to_path("out/骨骼测试/不存在资产.json"))), 0u);
+		SilverEngine::detail::path_to_string(SilverEngine::detail::exe_dir_get()
+			/ SilverEngine::detail::string_to_path("out/骨骼测试/不存在资产.json"))), 0u);
 }
 
 //演员挂载与卸载
 TEST_F(Skeleton_Test, 演员挂载卸载与重复挂载拒绝)
 {
 	//登记资产
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
 	//挂载
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 200));
-	EXPECT_NE(store.component_get<engine::Skeleton_Pose>(entity), nullptr);
-	EXPECT_NE(store.component_get<engine::Skeleton_Link>(entity), nullptr);
+	EXPECT_NE(store.component_get<SilverEngine::Skeleton_Pose>(entity), nullptr);
+	EXPECT_NE(store.component_get<SilverEngine::Skeleton_Link>(entity), nullptr);
 
 	//重复挂载拒绝
 	EXPECT_FALSE(skeleton.actor_attach(store, entity, asset_ID, 200));
 
 	//卸载
 	EXPECT_TRUE(skeleton.actor_detach(store, entity));
-	EXPECT_EQ(store.component_get<engine::Skeleton_Pose>(entity), nullptr);
-	EXPECT_EQ(store.component_get<engine::Skeleton_Link>(entity), nullptr);
+	EXPECT_EQ(store.component_get<SilverEngine::Skeleton_Pose>(entity), nullptr);
+	EXPECT_EQ(store.component_get<SilverEngine::Skeleton_Link>(entity), nullptr);
 	//重复卸载
 	EXPECT_FALSE(skeleton.actor_detach(store, entity));
 }
@@ -76,45 +76,45 @@ TEST_F(Skeleton_Test, 演员挂载卸载与重复挂载拒绝)
 TEST_F(Skeleton_Test, 无效实体与无效资产挂载失败)
 {
 	//空实体
-	engine::Entity empty;
+	SilverEngine::Entity empty;
 	EXPECT_FALSE(skeleton.actor_attach(store, empty, 1));
 
 	//无效资产
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	EXPECT_FALSE(skeleton.actor_attach(store, entity, 999));
-	EXPECT_EQ(store.component_get<engine::Skeleton_Pose>(entity), nullptr);
+	EXPECT_EQ(store.component_get<SilverEngine::Skeleton_Pose>(entity), nullptr);
 }
 
 //实体销毁级联
 TEST_F(Skeleton_Test, 实体销毁级联清理姿态与链接组件)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 201));
-	EXPECT_EQ(store.component_size<engine::Skeleton_Pose>(), 1u);
-	EXPECT_EQ(store.component_size<engine::Skeleton_Link>(), 1u);
+	EXPECT_EQ(store.component_size<SilverEngine::Skeleton_Pose>(), 1u);
+	EXPECT_EQ(store.component_size<SilverEngine::Skeleton_Link>(), 1u);
 
 	//销毁实体
 	ASSERT_TRUE(store.entity_destroy(entity));
-	EXPECT_EQ(store.component_size<engine::Skeleton_Pose>(), 0u);
-	EXPECT_EQ(store.component_size<engine::Skeleton_Link>(), 0u);
+	EXPECT_EQ(store.component_size<SilverEngine::Skeleton_Pose>(), 0u);
+	EXPECT_EQ(store.component_size<SilverEngine::Skeleton_Link>(), 0u);
 }
 
 //资产卸载后仍可求值
 TEST_F(Skeleton_Test, 资产卸载后已挂载演员继续求值)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 202));
 
 	//卸载资产
@@ -138,14 +138,14 @@ TEST_F(Skeleton_Test, 资产卸载后已挂载演员继续求值)
 TEST_F(Skeleton_Test, 多演员姿态互相独立)
 {
 	//登记资产
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
 	//两个演员
-	engine::Entity first = store.entity_create();
-	engine::Entity second = store.entity_create();
+	SilverEngine::Entity first = store.entity_create();
+	SilverEngine::Entity second = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, first, asset_ID));
 	ASSERT_TRUE(skeleton.actor_attach(store, second, asset_ID));
 

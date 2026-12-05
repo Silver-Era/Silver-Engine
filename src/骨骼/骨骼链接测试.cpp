@@ -9,23 +9,23 @@
 TEST_F(Skeleton_Test, 挂载首帧不产生部件运动)
 {
 	//登记资产并挂载（带碰撞体编号）
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 100));
 
 	//链接组件已创建
-	ASSERT_NE(store.component_get<engine::Skeleton_Link>(entity), nullptr);
+	ASSERT_NE(store.component_get<SilverEngine::Skeleton_Link>(entity), nullptr);
 
 	//首帧求值无运动量
 	skeleton.frame_update(store);
-	engine::Skeleton_Link* link = store.component_get<engine::Skeleton_Link>(entity);
+	SilverEngine::Skeleton_Link* link = store.component_get<SilverEngine::Skeleton_Link>(entity);
 	ASSERT_NE(link, nullptr);
 	EXPECT_FALSE(link->root_motion.active);
-	const engine::Skeleton_Part_Motion* motions = nullptr;
+	const SilverEngine::Skeleton_Part_Motion* motions = nullptr;
 	uint32_t count = 0;
 	ASSERT_TRUE(skeleton.part_motions_get(store, entity, motions, count));
 	EXPECT_EQ(count, 0u);
@@ -36,12 +36,12 @@ TEST_F(Skeleton_Test, 挂载首帧不产生部件运动)
 TEST_F(Skeleton_Test, 根骨骼平移只产生整体运动量)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 101));
 
 	//根骨骼平移到 X=1
@@ -52,7 +52,7 @@ TEST_F(Skeleton_Test, 根骨骼平移只产生整体运动量)
 	skeleton.frame_update(store);
 
 	//根平移由整体运动承担，部件相对根骨骼不变
-	engine::Skeleton_Link* link = store.component_get<engine::Skeleton_Link>(entity);
+	SilverEngine::Skeleton_Link* link = store.component_get<SilverEngine::Skeleton_Link>(entity);
 	ASSERT_NE(link, nullptr);
 	EXPECT_TRUE(link->root_motion.active);
 	EXPECT_TRUE(skeleton_float_near(link->root_motion.translation[0], 1.0f));
@@ -61,7 +61,7 @@ TEST_F(Skeleton_Test, 根骨骼平移只产生整体运动量)
 	EXPECT_TRUE(skeleton_float_near(std::abs(link->root_motion.rotation[3]), 1.0f, 1e-5f));
 
 	//部件运动量为空
-	const engine::Skeleton_Part_Motion* motions = nullptr;
+	const SilverEngine::Skeleton_Part_Motion* motions = nullptr;
 	uint32_t count = 0;
 	ASSERT_TRUE(skeleton.part_motions_get(store, entity, motions, count));
 	EXPECT_EQ(count, 0u);
@@ -71,12 +71,12 @@ TEST_F(Skeleton_Test, 根骨骼平移只产生整体运动量)
 TEST_F(Skeleton_Test, 姿态无变化时运动量为空)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 102));
 
 	//先产生一帧运动
@@ -88,7 +88,7 @@ TEST_F(Skeleton_Test, 姿态无变化时运动量为空)
 
 	//无变化的下一次求值
 	skeleton.frame_update(store);
-	const engine::Skeleton_Part_Motion* motions = nullptr;
+	const SilverEngine::Skeleton_Part_Motion* motions = nullptr;
 	uint32_t count = 0;
 	ASSERT_TRUE(skeleton.part_motions_get(store, entity, motions, count));
 	EXPECT_EQ(count, 0u);
@@ -98,12 +98,12 @@ TEST_F(Skeleton_Test, 姿态无变化时运动量为空)
 TEST_F(Skeleton_Test, 子骨骼旋转产生旋转增量)
 {
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 103));
 	skeleton.frame_update(store);
 
@@ -115,7 +115,7 @@ TEST_F(Skeleton_Test, 子骨骼旋转产生旋转增量)
 	skeleton.frame_update(store);
 
 	//仅子部件产生运动
-	const engine::Skeleton_Part_Motion* motions = nullptr;
+	const SilverEngine::Skeleton_Part_Motion* motions = nullptr;
 	uint32_t count = 0;
 	ASSERT_TRUE(skeleton.part_motions_get(store, entity, motions, count));
 	ASSERT_EQ(count, 1u);
@@ -131,17 +131,17 @@ TEST_F(Skeleton_Test, 子骨骼旋转产生旋转增量)
 TEST_F(Skeleton_Test, 未指定碰撞体时不创建链接组件)
 {
 	//登记资产并挂载（碰撞体编号为零）
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(skeleton_two_bone_json(), asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID));
 
 	//无链接组件
-	EXPECT_EQ(store.component_get<engine::Skeleton_Link>(entity), nullptr);
-	const engine::Skeleton_Part_Motion* motions = nullptr;
+	EXPECT_EQ(store.component_get<SilverEngine::Skeleton_Link>(entity), nullptr);
+	const SilverEngine::Skeleton_Part_Motion* motions = nullptr;
 	uint32_t count = 0;
 	EXPECT_FALSE(skeleton.part_motions_get(store, entity, motions, count));
 }
@@ -155,15 +155,15 @@ TEST_F(Skeleton_Test, 资产无部件绑定时只创建姿态)
 	config["bones"][1].erase("part");
 
 	//登记资产并挂载
-	engine::Skeleton_Asset asset;
-	ASSERT_TRUE(engine::Skeleton_Asset::build(config, asset));
+	SilverEngine::Skeleton_Asset asset;
+	ASSERT_TRUE(SilverEngine::Skeleton_Asset::build(config, asset));
 	uint32_t asset_ID = skeleton.asset_add(std::move(asset));
 	ASSERT_NE(asset_ID, 0u);
 
-	engine::Entity entity = store.entity_create();
+	SilverEngine::Entity entity = store.entity_create();
 	ASSERT_TRUE(skeleton.actor_attach(store, entity, asset_ID, 104));
 
 	//姿态存在、链接不存在
-	EXPECT_NE(store.component_get<engine::Skeleton_Pose>(entity), nullptr);
-	EXPECT_EQ(store.component_get<engine::Skeleton_Link>(entity), nullptr);
+	EXPECT_NE(store.component_get<SilverEngine::Skeleton_Pose>(entity), nullptr);
+	EXPECT_EQ(store.component_get<SilverEngine::Skeleton_Link>(entity), nullptr);
 }

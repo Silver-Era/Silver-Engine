@@ -11,9 +11,9 @@
 TEST_F(Collider_Test, 默认未挂载)
 {
 	//碰撞空间后端
-	engine::Region_Backend region_backend;
+	SilverEngine::Region_Backend region_backend;
 	//被测碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//未挂载几何体时后端不认为其进入世界
 	EXPECT_FALSE(region_backend.object_contains(*collider.backend));
 }
@@ -22,12 +22,12 @@ TEST_F(Collider_Test, 默认未挂载)
 TEST_F(Collider_Test, 挂载与摘除)
 {
 	//碰撞空间后端
-	engine::Region_Backend region_backend;
+	SilverEngine::Region_Backend region_backend;
 	//被测碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//构建几何并挂载
 	ASSERT_TRUE(collider.backend->geometry_build(box_config(0u, 0.0),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	ASSERT_TRUE(collider.backend->geometry_mount());
 
 	//加入碰撞世界
@@ -43,21 +43,21 @@ TEST_F(Collider_Test, 挂载与摘除)
 TEST_F(Collider_Test, 搬移后标签保持)
 {
 	//碰撞空间后端
-	engine::Region_Backend region_backend;
+	SilverEngine::Region_Backend region_backend;
 	//源碰撞体
-	engine::Collider source;
+	SilverEngine::Collider source;
 	//写入编号与标签
 	source.ID = 7u;
 	source.backend->tag_set(7u, false);
 	//构建几何并挂载
 	ASSERT_TRUE(source.backend->geometry_build(box_config(0u, 0.0),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	ASSERT_TRUE(source.backend->geometry_mount());
 	//加入碰撞世界
 	region_backend.object_attach(*source.backend);
 
 	//搬移构造
-	engine::Collider target = std::move(source);
+	SilverEngine::Collider target = std::move(source);
 	//编号与标签随对象一并搬移
 	EXPECT_EQ(target.ID, 7u);
 	EXPECT_EQ(target.backend->tag_ID(), 7u);
@@ -73,14 +73,14 @@ TEST_F(Collider_Test, 搬移后标签保持)
 TEST_F(Collider_Test, 碰撞体先析构不崩溃)
 {
 	//碰撞空间后端
-	engine::Region_Backend region_backend;
+	SilverEngine::Region_Backend region_backend;
 	//碰撞体位于内层作用域，先于空间后端析构
 	{
 		//被测碰撞体
-		engine::Collider collider;
+		SilverEngine::Collider collider;
 		//构建几何并挂载
 		ASSERT_TRUE(collider.backend->geometry_build(box_config(0u, 0.0),
-			engine::Transform::getIdentity()));
+			SilverEngine::Transform::getIdentity()));
 		ASSERT_TRUE(collider.backend->geometry_mount());
 		//加入碰撞世界
 		region_backend.object_attach(*collider.backend);
@@ -95,12 +95,12 @@ TEST_F(Collider_Test, 碰撞体先析构不崩溃)
 TEST_F(Collider_Test, 碰撞空间先析构不崩溃)
 {
 	//碰撞空间后端（置于堆上以便先于碰撞体释放）
-	std::unique_ptr<engine::Region_Backend> region_backend(new engine::Region_Backend());
+	std::unique_ptr<SilverEngine::Region_Backend> region_backend(new SilverEngine::Region_Backend());
 	//被测碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//构建几何并挂载
 	ASSERT_TRUE(collider.backend->geometry_build(box_config(0u, 0.0),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	ASSERT_TRUE(collider.backend->geometry_mount());
 	//加入碰撞世界
 	region_backend->object_attach(*collider.backend);

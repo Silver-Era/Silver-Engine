@@ -3,7 +3,7 @@
 覆盖：关卡文本往返（全字段逐位一致）、缺省补齐、非法文本拒绝（未知段 / 未知键 / 字段数不符 /
 非有限值 / 开关越界 / 点光超 8 盏 / 资产行缺字段）、写出前校验、资产行原样保留、
 材质实例声明（往返 / 结构非法 / 重名 / CRUD）、变换矩阵（零旋转 / 绕 Z 旋转）、随机往返。
-口径：只测文本层（`engine::level_text_read` / `engine::level_text_write` 等），不建任何 GPU 资源。
+口径：只测文本层（`SilverEngine::level_text_read` / `SilverEngine::level_text_write` 等），不建任何 GPU 资源。
 临时文件写在 `out/关卡文本测试/`：写盘用宽字符路径，加载 / 写出入参用 UTF-8 窄字符串。
 */
 #include <gtest/gtest.h>
@@ -64,7 +64,7 @@ namespace
 	}
 
 	//相机组逐位比对
-	void expect_camera_equal(const engine::Camera_Data& left, const engine::Camera_Data& right)
+	void expect_camera_equal(const SilverEngine::Camera_Data& left, const SilverEngine::Camera_Data& right)
 	{
 		expect_floats_equal(left.position, right.position, 3, "相机位置");
 		expect_floats_equal(left.target, right.target, 3, "相机注视点");
@@ -80,7 +80,7 @@ namespace
 	}
 
 	//雾组逐位比对
-	void expect_fog_equal(const engine::Fog_Data& left, const engine::Fog_Data& right)
+	void expect_fog_equal(const SilverEngine::Fog_Data& left, const SilverEngine::Fog_Data& right)
 	{
 		expect_floats_equal(left.color, right.color, 3, "雾色");
 		expect_floats_equal(&left.density, &right.density, 1, "雾密度");
@@ -90,7 +90,7 @@ namespace
 	}
 
 	//光照组逐位比对（含全部有效光源槽位）
-	void expect_light_equal(const engine::Light_Data& left, const engine::Light_Data& right)
+	void expect_light_equal(const SilverEngine::Light_Data& left, const SilverEngine::Light_Data& right)
 	{
 		expect_floats_equal(left.direction, right.direction, 3, "光方向");
 		expect_floats_equal(left.color, right.color, 3, "光颜色");
@@ -157,7 +157,7 @@ namespace
 	}
 
 	//材质实例逐位比对
-	void expect_material_equal(const engine::Level_Material& left, const engine::Level_Material& right)
+	void expect_material_equal(const SilverEngine::Level_Material& left, const SilverEngine::Level_Material& right)
 	{
 		EXPECT_EQ(left.实例名, right.实例名);
 		EXPECT_EQ(left.模板, right.模板);
@@ -174,7 +174,7 @@ namespace
 	}
 
 	//关卡整体逐位比对（不含未写出的空闲光源槽位）
-	void expect_level_equal(const engine::Level_Data& left, const engine::Level_Data& right)
+	void expect_level_equal(const SilverEngine::Level_Data& left, const SilverEngine::Level_Data& right)
 	{
 		EXPECT_EQ(left.name, right.name);
 		EXPECT_EQ(left.version, right.version);
@@ -188,7 +188,7 @@ namespace
 	}
 
 	//判断是否为「失败清空后的空关卡」
-	void expect_empty_level(const engine::Level_Data& level)
+	void expect_empty_level(const SilverEngine::Level_Data& level)
 	{
 		EXPECT_TRUE(level.name.empty());
 		EXPECT_EQ(level.version, 1);
@@ -202,25 +202,25 @@ namespace
 	往返一致性
 	写 → 读 → 再写，比对两份文本逐字节相同；再比对内存结构逐位相同。
 	*/
-	void expect_roundtrip(const engine::Level_Data& level, const char* name)
+	void expect_roundtrip(const SilverEngine::Level_Data& level, const char* name)
 	{
-		ASSERT_TRUE(engine::level_text_write(level, level_utf8(name)))
+		ASSERT_TRUE(SilverEngine::level_text_write(level, level_utf8(name)))
 			<< "写出失败：" << name;
-		engine::Level_Data back;
-		ASSERT_TRUE(engine::level_text_read(level_utf8(name), back))
+		SilverEngine::Level_Data back;
+		ASSERT_TRUE(SilverEngine::level_text_read(level_utf8(name), back))
 			<< "读回失败：" << name;
 		expect_level_equal(level, back);
 		//二次写出必须与原文本逐字节一致（覆盖未参与比对的字段）
 		const std::string second = std::string("再写_") + name;
-		ASSERT_TRUE(engine::level_text_write(back, level_utf8(second.c_str())))
+		ASSERT_TRUE(SilverEngine::level_text_write(back, level_utf8(second.c_str())))
 			<< "二次写出失败：" << second;
 		EXPECT_EQ(read_bytes(level_wide(name)), read_bytes(level_wide(second.c_str())));
 	}
 
 	//填充一份「全字段非默认」的关卡
-	engine::Level_Data full_level_build(void)
+	SilverEngine::Level_Data full_level_build(void)
 	{
-		engine::Level_Data level;
+		SilverEngine::Level_Data level;
 		level.name = "全字段关卡";
 		level.version = 1;
 		//相机
@@ -342,7 +342,7 @@ namespace
 		level.fog.mode = 1;
 		level.fog.height_falloff = 0.15f;
 		//材质实例（覆盖项全开）
-		engine::Level_Material material;
+		SilverEngine::Level_Material material;
 		material.实例名 = "甲";
 		material.模板 = "基础";
 		material.use_tint = true;
@@ -364,7 +364,7 @@ namespace
 		material.clear_coat_roughness = 0.2f;
 		level.materials.push_back(material);
 		//第二个实例：仅覆盖底色（验证「未使用的覆盖项不写出」）
-		engine::Level_Material plain;
+		SilverEngine::Level_Material plain;
 		plain.实例名 = "乙";
 		plain.模板 = "基础";
 		plain.use_tint = true;
@@ -383,11 +383,11 @@ namespace
 //默认关卡写出后读回与原值逐位一致
 TEST(EngineSystem_LevelText_Test, 关卡文本缺省往返)
 {
-	engine::Level_Data level;
+	SilverEngine::Level_Data level;
 	level.name = "默认关卡";
-	ASSERT_TRUE(engine::level_text_write(level, level_utf8("缺省.level")));
-	engine::Level_Data back;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("缺省.level"), back));
+	ASSERT_TRUE(SilverEngine::level_text_write(level, level_utf8("缺省.level")));
+	SilverEngine::Level_Data back;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("缺省.level"), back));
 	expect_level_equal(level, back);
 	expect_roundtrip(level, "缺省再写.level");
 }
@@ -395,7 +395,7 @@ TEST(EngineSystem_LevelText_Test, 关卡文本缺省往返)
 //全字段关卡写出后读回逐位一致
 TEST(EngineSystem_LevelText_Test, 关卡文本全字段往返)
 {
-	const engine::Level_Data level = full_level_build();
+	const SilverEngine::Level_Data level = full_level_build();
 	expect_roundtrip(level, "全字段.level");
 }
 
@@ -407,8 +407,8 @@ TEST(EngineSystem_LevelText_Test, 关卡缺省补齐)
 		"level 稀疏关卡\n"
 		"camera position 1 2 3\n"
 		"\n");
-	engine::Level_Data level;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("缺省补齐.level"), level));
+	SilverEngine::Level_Data level;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("缺省补齐.level"), level));
 	//名称与显式字段
 	EXPECT_EQ(level.name, "稀疏关卡");
 	EXPECT_EQ(level.version, 1);
@@ -451,8 +451,8 @@ TEST(EngineSystem_LevelText_Test, 关卡非法被拒绝)
 	{
 		//逐个写入并读取
 		write_text(level_wide(names[index]), texts[index]);
-		engine::Level_Data level;
-		EXPECT_FALSE(engine::level_text_read(level_utf8(names[index]), level))
+		SilverEngine::Level_Data level;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8(names[index]), level))
 			<< "非法文本被接受：" << names[index];
 		//失败契约：输出清空
 		expect_empty_level(level);
@@ -469,8 +469,8 @@ TEST(EngineSystem_LevelText_Test, 关卡光源超限被拒绝)
 		"light point 0 0 0 1 1 1 5 1 0 1 0\nlight point 0 0 0 1 1 1 5 1 0 1 0\n"
 		"light point 0 0 0 1 1 1 5 1 0 1 0\nlight point 0 0 0 1 1 1 5 1 0 1 0\n";
 	write_text(level_dir() / L"光源超限.level", text);
-	engine::Level_Data level;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("光源超限.level"), level));
+	SilverEngine::Level_Data level;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("光源超限.level"), level));
 	expect_empty_level(level);
 }
 
@@ -482,8 +482,8 @@ TEST(EngineSystem_LevelText_Test, 关卡资产行原样保留)
 		"   mesh    箱子   box.obj   \n"
 		"mtl 基础 box.mtl\n"
 		"place 箱子 0 0 0 1 1 1 0 0 0 甲\n");
-	engine::Level_Data level;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("资产行.level"), level));
+	SilverEngine::Level_Data level;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("资产行.level"), level));
 	ASSERT_EQ(level.asset_lines.size(), 3u);
 	EXPECT_EQ(level.asset_lines[0], "mesh    箱子   box.obj");
 	EXPECT_EQ(level.asset_lines[1], "mtl 基础 box.mtl");
@@ -495,7 +495,7 @@ TEST(EngineSystem_LevelText_Test, 关卡资产行原样保留)
 //材质实例声明往返与缺省
 TEST(EngineSystem_LevelText_Test, 关卡材质实例往返)
 {
-	const engine::Level_Data level = full_level_build();
+	const SilverEngine::Level_Data level = full_level_build();
 	expect_roundtrip(level, "材质实例.level");
 	//仅覆盖底色的实例：其余覆盖开关保持关闭
 	ASSERT_EQ(level.materials.size(), 2u);
@@ -525,8 +525,8 @@ TEST(EngineSystem_LevelText_Test, 关卡材质实例非法)
 	for (std::size_t index = 0; index < texts.size(); ++index)
 	{
 		write_text(level_wide(names[index]), texts[index]);
-		engine::Level_Data level;
-		EXPECT_FALSE(engine::level_text_read(level_utf8(names[index]), level))
+		SilverEngine::Level_Data level;
+		EXPECT_FALSE(SilverEngine::level_text_read(level_utf8(names[index]), level))
 			<< "非法材质被接受：" << names[index];
 		expect_empty_level(level);
 	}
@@ -535,80 +535,80 @@ TEST(EngineSystem_LevelText_Test, 关卡材质实例非法)
 //写出前校验：空路径 / 关卡名换行 / 版本 0 / 非有限字段 / 材质越界
 TEST(EngineSystem_LevelText_Test, 关卡写出前校验)
 {
-	engine::Level_Data level;
+	SilverEngine::Level_Data level;
 	//空路径
-	EXPECT_FALSE(engine::level_text_write(level, ""));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, ""));
 	//关卡名含换行
 	level.name = "甲\n乙";
-	EXPECT_FALSE(engine::level_text_write(level, level_utf8("名称换行.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, level_utf8("名称换行.level")));
 	level.name = "甲";
 	//版本 0
 	level.version = 0;
-	EXPECT_FALSE(engine::level_text_write(level, level_utf8("版本零.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, level_utf8("版本零.level")));
 	level.version = 1;
 	//非有限字段
 	level.camera.fov = std::numeric_limits<float>::quiet_NaN();
-	EXPECT_FALSE(engine::level_text_write(level, level_utf8("非有限.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, level_utf8("非有限.level")));
 	level.camera.fov = 1.0f;
 	//材质越界（写出前统一校验）
-	engine::Level_Material material;
+	SilverEngine::Level_Material material;
 	material.实例名 = "甲";
 	material.模板 = "基础";
 	material.use_tint = true;
 	material.tint[0] = 1.5f;
 	level.materials.push_back(material);
-	EXPECT_FALSE(engine::level_text_write(level, level_utf8("材质越界.level")));
+	EXPECT_FALSE(SilverEngine::level_text_write(level, level_utf8("材质越界.level")));
 	//修正后写出成功
 	level.materials[0].tint[0] = 0.5f;
-	EXPECT_TRUE(engine::level_text_write(level, level_utf8("材质修正.level")));
+	EXPECT_TRUE(SilverEngine::level_text_write(level, level_utf8("材质修正.level")));
 }
 
 //材质实例 CRUD：查表 / 整体替换 / 追加 / 删除
 TEST(EngineSystem_LevelText_Test, 关卡材质实例增删改查)
 {
-	engine::Level_Data level = full_level_build();
+	SilverEngine::Level_Data level = full_level_build();
 	//查表：命中
-	engine::Level_Material found;
-	EXPECT_TRUE(engine::level_material_find(level, "甲", found));
+	SilverEngine::Level_Material found;
+	EXPECT_TRUE(SilverEngine::level_material_find(level, "甲", found));
 	EXPECT_EQ(found.模板, "基础");
 	EXPECT_TRUE(found.use_clearcoat);
 	//查表：空名 / 未命中
-	EXPECT_FALSE(engine::level_material_find(level, "", found));
-	EXPECT_FALSE(engine::level_material_find(level, "丙", found));
+	EXPECT_FALSE(SilverEngine::level_material_find(level, "", found));
+	EXPECT_FALSE(SilverEngine::level_material_find(level, "丙", found));
 
 	//整体替换（名称以关卡内为准）
-	engine::Level_Material update;
+	SilverEngine::Level_Material update;
 	update.实例名 = "错误名称";
 	update.模板 = "替换模板";
 	update.use_emissive = true;
 	update.emissive = 0.9f;
-	EXPECT_TRUE(engine::level_material_update(level, "甲", update));
+	EXPECT_TRUE(SilverEngine::level_material_update(level, "甲", update));
 	EXPECT_STREQ(level.materials[0].实例名.c_str(), "甲");
 	EXPECT_EQ(level.materials[0].模板, "替换模板");
 	EXPECT_TRUE(level.materials[0].use_emissive);
 	EXPECT_FALSE(level.materials[0].use_tint);
-	EXPECT_FALSE(engine::level_material_update(level, "丙", update));
+	EXPECT_FALSE(SilverEngine::level_material_update(level, "丙", update));
 
 	//追加：空名 / 重名 / 正常
-	engine::Level_Material empty;
-	EXPECT_FALSE(engine::level_material_add(level, empty));
-	engine::Level_Material duplicate;
+	SilverEngine::Level_Material empty;
+	EXPECT_FALSE(SilverEngine::level_material_add(level, empty));
+	SilverEngine::Level_Material duplicate;
 	duplicate.实例名 = "甲";
-	EXPECT_FALSE(engine::level_material_add(level, duplicate));
-	engine::Level_Material added;
+	EXPECT_FALSE(SilverEngine::level_material_add(level, duplicate));
+	SilverEngine::Level_Material added;
 	added.实例名 = "丙";
 	added.模板 = "基础";
 	added.use_pbr = true;
 	added.pbr_roughness = 0.5f;
 	added.pbr_metallic = 0.25f;
-	EXPECT_TRUE(engine::level_material_add(level, added));
+	EXPECT_TRUE(SilverEngine::level_material_add(level, added));
 	ASSERT_EQ(level.materials.size(), 3u);
 	EXPECT_EQ(level.materials[2].实例名, "丙");
 
 	//删除：空名 / 未命中 / 正常（其余顺序不变）
-	EXPECT_FALSE(engine::level_material_remove(level, ""));
-	EXPECT_FALSE(engine::level_material_remove(level, "丁"));
-	EXPECT_TRUE(engine::level_material_remove(level, "乙"));
+	EXPECT_FALSE(SilverEngine::level_material_remove(level, ""));
+	EXPECT_FALSE(SilverEngine::level_material_remove(level, "丁"));
+	EXPECT_TRUE(SilverEngine::level_material_remove(level, "乙"));
 	ASSERT_EQ(level.materials.size(), 2u);
 	EXPECT_EQ(level.materials[0].实例名, "甲");
 	EXPECT_EQ(level.materials[1].实例名, "丙");
@@ -621,7 +621,7 @@ TEST(EngineSystem_LevelText_Test, 关卡变换零旋转)
 	const float rotation[3] = { 0.0f, 0.0f, 0.0f };
 	const float scale[3] = { 2.0f, 0.5f, 3.0f };
 	float matrix[16] = {};
-	engine::level_transform_build(position, rotation, scale, matrix);
+	SilverEngine::level_transform_build(position, rotation, scale, matrix);
 	//对角缩放
 	EXPECT_TRUE(bit_equal(matrix[0], 2.0f));
 	EXPECT_TRUE(bit_equal(matrix[5], 0.5f));
@@ -644,7 +644,7 @@ TEST(EngineSystem_LevelText_Test, 关卡变换绕Z旋转)
 	const float rotation[3] = { 0.0f, 0.0f, 90.0f };
 	const float scale[3] = { 1.0f, 1.0f, 1.0f };
 	float matrix[16] = {};
-	engine::level_transform_build(position, rotation, scale, matrix);
+	SilverEngine::level_transform_build(position, rotation, scale, matrix);
 	//数值按 cos/sin(π/2) 的浮点结果比对
 	const float zero = 0.0f;
 	const float one = 1.0f;
@@ -667,7 +667,7 @@ TEST(EngineSystem_LevelText_Test, 关卡随机往返)
 	std::uniform_int_distribution<int> count(0, 3);
 	for (uint32_t round = 0; round < 16; ++round)
 	{
-		engine::Level_Data level;
+		SilverEngine::Level_Data level;
 		level.name = "随机" + std::to_string(round);
 		//相机
 		for (std::size_t index = 0; index < 3; ++index)
@@ -765,7 +765,7 @@ TEST(EngineSystem_LevelText_Test, 关卡随机往返)
 		//材质实例
 		for (int index = 0; index < count(generator); ++index)
 		{
-			engine::Level_Material material;
+			SilverEngine::Level_Material material;
 			material.实例名 = "实例" + std::to_string(index);
 			material.模板 = "模板" + std::to_string(round);
 			material.use_tint = true;
@@ -796,21 +796,21 @@ TEST(EngineSystem_LevelText_Test, 关卡随机往返)
 TEST(EngineSystem_LevelText_Test, 关卡演员声明往返与非法拒绝)
 {
 	//构造含两个演员的关卡
-	engine::Level_Data level;
+	SilverEngine::Level_Data level;
 	level.name = "演员关卡";
-	engine::Level_Actor first;
+	SilverEngine::Level_Actor first;
 	first.名称 = "hero";
 	first.骨架 = "assets/hero.skeleton";
 	first.动画 = "assets/hero_walk.anim";
-	engine::Level_Actor second;
+	SilverEngine::Level_Actor second;
 	second.名称 = "enemy";
 	second.动画 = "assets/enemy_idle.anim";
 	level.actors = { first, second };
-	ASSERT_TRUE(engine::level_text_write(level, level_utf8("演员.level")));
+	ASSERT_TRUE(SilverEngine::level_text_write(level, level_utf8("演员.level")));
 
 	//读回逐字段一致
-	engine::Level_Data loaded;
-	ASSERT_TRUE(engine::level_text_read(level_utf8("演员.level"), loaded));
+	SilverEngine::Level_Data loaded;
+	ASSERT_TRUE(SilverEngine::level_text_read(level_utf8("演员.level"), loaded));
 	ASSERT_EQ(loaded.actors.size(), 2u);
 	EXPECT_EQ(loaded.actors[0].名称, "hero");
 	EXPECT_EQ(loaded.actors[0].骨架, "assets/hero.skeleton");
@@ -822,10 +822,10 @@ TEST(EngineSystem_LevelText_Test, 关卡演员声明往返与非法拒绝)
 	//同一演员重复声明同一字段
 	write_text(level_wide("重复演员.level"),
 		"level 重复\nskeleton hero a.json\nskeleton hero b.json\n");
-	engine::Level_Data rejected;
-	EXPECT_FALSE(engine::level_text_read(level_utf8("重复演员.level"), rejected));
+	SilverEngine::Level_Data rejected;
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("重复演员.level"), rejected));
 
 	//缺路径
 	write_text(level_wide("缺路径演员.level"), "level 缺路径\nanim hero\n");
-	EXPECT_FALSE(engine::level_text_read(level_utf8("缺路径演员.level"), rejected));
+	EXPECT_FALSE(SilverEngine::level_text_read(level_utf8("缺路径演员.level"), rejected));
 }

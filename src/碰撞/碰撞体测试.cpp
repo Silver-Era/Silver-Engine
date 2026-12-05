@@ -33,7 +33,7 @@ class Collider_Move_Test : public ::testing::Test
 TEST_F(Collider_Move_Test, 默认编号为零)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//编号初值为零
 	EXPECT_EQ(collider.ID, 0u);
 }
@@ -42,7 +42,7 @@ TEST_F(Collider_Move_Test, 默认编号为零)
 TEST_F(Collider_Move_Test, 默认运动平移为零)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//三个分量均为零
 	EXPECT_FLOAT_EQ(collider.motion.translation.x(), 0.0f);
 	EXPECT_FLOAT_EQ(collider.motion.translation.y(), 0.0f);
@@ -53,7 +53,7 @@ TEST_F(Collider_Move_Test, 默认运动平移为零)
 TEST_F(Collider_Move_Test, 默认运动为空)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//默认无可施加运动
 	EXPECT_TRUE(collider.motion.empty());
 	//默认无部件运动
@@ -64,7 +64,7 @@ TEST_F(Collider_Move_Test, 默认运动为空)
 TEST_F(Collider_Move_Test, 默认检测方式)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//非扫掠检测
 	EXPECT_FALSE(collider.detection_mode.is_swept_volume);
 	//离散步长为零
@@ -75,7 +75,7 @@ TEST_F(Collider_Move_Test, 默认检测方式)
 TEST_F(Collider_Move_Test, 默认豁免标记为零)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//未设置任何豁免分组
 	EXPECT_EQ(collider.exemption_flag, 0u);
 }
@@ -84,7 +84,7 @@ TEST_F(Collider_Move_Test, 默认豁免标记为零)
 TEST_F(Collider_Move_Test, 默认几何配置为空)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//几何配置尚未写入
 	EXPECT_TRUE(collider.geometry.is_null() || collider.geometry.empty());
 }
@@ -93,7 +93,7 @@ TEST_F(Collider_Move_Test, 默认几何配置为空)
 TEST_F(Collider_Move_Test, 默认后端标签为零)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//后端应已分配
 	ASSERT_NE(collider.backend, nullptr);
 	//编号标签为零
@@ -106,7 +106,7 @@ TEST_F(Collider_Move_Test, 默认后端标签为零)
 TEST_F(Collider_Move_Test, 默认未挂载几何体)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//几何挂载状态为假
 	EXPECT_FALSE(collider.geometry_mounted());
 }
@@ -117,7 +117,7 @@ TEST_F(Collider_Move_Test, 默认未挂载几何体)
 TEST_F(Collider_Move_Test, 后端标签可写入)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//写入标签
 	collider.backend->tag_set(17u, true);
 	//标签与边界标记均可读回
@@ -129,10 +129,10 @@ TEST_F(Collider_Move_Test, 后端标签可写入)
 TEST_F(Collider_Move_Test, 盒体几何可挂载)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//构建盒体几何
 	ASSERT_TRUE(collider.backend->geometry_build(box_geometry(0.0),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	//尚未挂载时状态为假
 	EXPECT_FALSE(collider.geometry_mounted());
 	//挂载几何
@@ -141,7 +141,7 @@ TEST_F(Collider_Move_Test, 盒体几何可挂载)
 	EXPECT_TRUE(collider.geometry_mounted());
 
 	//世界包围盒
-	engine::Vector3 aabb_min, aabb_max;
+	SilverEngine::Vector3 aabb_min, aabb_max;
 	//读取包围盒
 	collider.backend->aabb_get(aabb_min, aabb_max);
 	//半长为一的盒体包围盒约为一（含碰撞边距）
@@ -153,16 +153,16 @@ TEST_F(Collider_Move_Test, 盒体几何可挂载)
 TEST_F(Collider_Move_Test, 多部件几何可挂载)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//几何体集合配置
 	nlohmann::json config = nlohmann::json::object();
 	config["geometries"] = nlohmann::json::array({ box_geometry(-5.0), box_geometry(5.0) });
 	//构建并挂载
-	ASSERT_TRUE(collider.backend->geometry_build(config, engine::Transform::getIdentity()));
+	ASSERT_TRUE(collider.backend->geometry_build(config, SilverEngine::Transform::getIdentity()));
 	ASSERT_TRUE(collider.backend->geometry_mount());
 
 	//世界包围盒
-	engine::Vector3 aabb_min, aabb_max;
+	SilverEngine::Vector3 aabb_min, aabb_max;
 	//读取包围盒
 	collider.backend->aabb_get(aabb_min, aabb_max);
 	//两个部件分别位于正负五个单位处
@@ -174,14 +174,14 @@ TEST_F(Collider_Move_Test, 多部件几何可挂载)
 TEST_F(Collider_Move_Test, 非法几何不改变已挂载几何)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//先挂载合法盒体
 	ASSERT_TRUE(collider.backend->geometry_build(box_geometry(0.0),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	ASSERT_TRUE(collider.backend->geometry_mount());
 	//再以非法配置构建
 	EXPECT_FALSE(collider.backend->geometry_build(nlohmann::json::object(),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	//原有几何仍处于挂载状态
 	EXPECT_TRUE(collider.geometry_mounted());
 }
@@ -190,17 +190,17 @@ TEST_F(Collider_Move_Test, 非法几何不改变已挂载几何)
 TEST_F(Collider_Move_Test, 几何清空后不再挂载)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//构建并挂载
 	ASSERT_TRUE(collider.backend->geometry_build(box_geometry(0.0),
-		engine::Transform::getIdentity()));
+		SilverEngine::Transform::getIdentity()));
 	ASSERT_TRUE(collider.backend->geometry_mount());
 	//清空几何
 	collider.backend->geometry_clear();
 	//挂载状态为假
 	EXPECT_FALSE(collider.geometry_mounted());
 	//包围盒归零
-	engine::Vector3 aabb_min, aabb_max;
+	SilverEngine::Vector3 aabb_min, aabb_max;
 	collider.backend->aabb_get(aabb_min, aabb_max);
 	EXPECT_FLOAT_EQ(aabb_max.x(), 0.0f);
 }
@@ -209,16 +209,16 @@ TEST_F(Collider_Move_Test, 几何清空后不再挂载)
 TEST_F(Collider_Move_Test, 世界变换可推进)
 {
 	//默认构造的碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//写入变换
-	engine::Transform transform;
-	transform.setOrigin(engine::Vector3(1.0f, 2.0f, 3.0f));
+	SilverEngine::Transform transform;
+	transform.setOrigin(SilverEngine::Vector3(1.0f, 2.0f, 3.0f));
 	collider.backend->world_transform_set(transform);
 	//读回变换
-	engine::Transform read_back = collider.backend->world_transform_get();
+	SilverEngine::Transform read_back = collider.backend->world_transform_get();
 	EXPECT_FLOAT_EQ(read_back.getOrigin().x(), 1.0f);
 	//平移推进
-	collider.backend->origin_advance(engine::Vector3(4.0f, 0.0f, 0.0f));
+	collider.backend->origin_advance(SilverEngine::Vector3(4.0f, 0.0f, 0.0f));
 	//起点应叠加平移
 	read_back = collider.backend->world_transform_get();
 	EXPECT_FLOAT_EQ(read_back.getOrigin().x(), 5.0f);
@@ -230,14 +230,14 @@ TEST_F(Collider_Move_Test, 世界变换可推进)
 TEST_F(Collider_Move_Test, 移动构造搬移编号与后端)
 {
 	//源碰撞体
-	engine::Collider source;
+	SilverEngine::Collider source;
 	//写入编号与标签
 	source.ID = 21u;
 	source.backend->tag_set(21u, false);
 	//记录后端地址
-	engine::Collider_Backend* backend_address = source.backend.get();
+	SilverEngine::Collider_Backend* backend_address = source.backend.get();
 	//移动构造
-	engine::Collider target = std::move(source);
+	SilverEngine::Collider target = std::move(source);
 	//编号随对象一并搬移
 	EXPECT_EQ(target.ID, 21u);
 	//后端地址不变
@@ -252,20 +252,20 @@ TEST_F(Collider_Move_Test, 移动构造搬移编号与后端)
 TEST_F(Collider_Move_Test, 移动构造搬移运动与检测配置)
 {
 	//源碰撞体
-	engine::Collider source;
+	SilverEngine::Collider source;
 	//写入整体运动、部件运动、检测方式、豁免标记
-	source.motion.translation = engine::Vector3(1.5f, -2.5f, 3.5f);
-	source.motion.rotation = engine::Quaternion::from_axis_angle(
-		engine::Vector3(0.0f, 0.0f, 1.0f), 0.5f);
-	engine::Part_Motion part_motion;
+	source.motion.translation = SilverEngine::Vector3(1.5f, -2.5f, 3.5f);
+	source.motion.rotation = SilverEngine::Quaternion::from_axis_angle(
+		SilverEngine::Vector3(0.0f, 0.0f, 1.0f), 0.5f);
+	SilverEngine::Part_Motion part_motion;
 	part_motion.part = 1u;
-	part_motion.motion.translation = engine::Vector3(0.0f, 0.0f, 2.0f);
+	part_motion.motion.translation = SilverEngine::Vector3(0.0f, 0.0f, 2.0f);
 	source.part_motions.push_back(part_motion);
 	source.detection_mode.is_swept_volume = true;
 	source.detection_mode.step_length = 5u;
 	source.exemption_flag = 0xFFu;
 	//移动构造
-	engine::Collider target = std::move(source);
+	SilverEngine::Collider target = std::move(source);
 	//各字段随对象搬移
 	EXPECT_FLOAT_EQ(target.motion.translation.x(), 1.5f);
 	EXPECT_FALSE(target.motion.rotation.identity_check());
@@ -281,14 +281,14 @@ TEST_F(Collider_Move_Test, 移动构造搬移运动与检测配置)
 TEST_F(Collider_Move_Test, 移动赋值搬移编号与后端)
 {
 	//源碰撞体
-	engine::Collider source;
+	SilverEngine::Collider source;
 	//写入编号与标签
 	source.ID = 33u;
 	source.backend->tag_set(33u, false);
 	//记录后端地址
-	engine::Collider_Backend* backend_address = source.backend.get();
+	SilverEngine::Collider_Backend* backend_address = source.backend.get();
 	//目标碰撞体
-	engine::Collider target;
+	SilverEngine::Collider target;
 	//移动赋值
 	target = std::move(source);
 	//编号与后端随赋值搬移
@@ -303,11 +303,11 @@ TEST_F(Collider_Move_Test, 移动赋值搬移编号与后端)
 TEST_F(Collider_Move_Test, 自移动赋值保持状态)
 {
 	//被测碰撞体
-	engine::Collider collider;
+	SilverEngine::Collider collider;
 	//写入编号
 	collider.ID = 9u;
 	//记录后端地址
-	engine::Collider_Backend* backend_address = collider.backend.get();
+	SilverEngine::Collider_Backend* backend_address = collider.backend.get();
 	//自移动赋值
 	collider = std::move(collider);
 	//编号与后端均保持
