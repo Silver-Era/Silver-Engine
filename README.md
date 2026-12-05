@@ -18,7 +18,7 @@
 | 上游跟踪 | `origin/Doc` |
 | 推送命令 | `git push origin Doc:Doc` |
 
-同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`Test`、`Game`、`main`（顶层总览与聚合快照），以及 `Engine`（聚合快照）与 `EngineRender`（渲染层快照）。渲染层活跃源码位于独立仓库 `SilverEra-Renderer`。
+同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（早期 OpenGL 快照）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。渲染层活跃源码位于独立仓库 `SilverEra-Renderer`。
 
 ---
 
