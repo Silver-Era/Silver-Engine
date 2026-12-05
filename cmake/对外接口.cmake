@@ -72,6 +72,13 @@ set(BYJY_RENDERER_OUT_LINK
     ${BYJY_ENGINE_SYSTEM_OUT_LINK}
     "${BYJY_VULKAN_LIB}"
 )
+# 层内私有第三方静态库：只放本层自己的 SDL3。
+# 下层（System）的 EngineBullet3 由 EngineSystem 对外面自带（包配置的 DEPS /
+# 导入目标的 INTERFACE 均会带过来），不能在这里重复声明 —— OUT_LINK_REL 的解析
+# 基准是「本层库所在目录」，System 的库不在本层 lib/ 下，重复声明会指向不存在的路径。
+set(BYJY_RENDERER_OUT_LINK_REL
+    "EngineSDL3.lib"
+)
 
 # 系统库由本层统一提供：本层就地编入 SDL3，最终链接方（Test / Game）必然需要
 # 下列 Win32 库；EngineFoundation 不再代持这些依赖。

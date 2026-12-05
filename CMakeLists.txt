@@ -261,11 +261,33 @@ byjy_source_list_sync(
 # 编译定义 / 链接库漏写或写错都会在构建期立刻暴露，不会与声明悄悄漂移。
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/对外接口.cmake")
 
+# SDL3 独立静态库：只重编 SDL3 自身，引擎代码改动不再拖它一起重编/重链。
+# 它不消费引擎 PCH；包含根只给自己的源码。
+add_library(EngineSDL3 STATIC ${SDL3_SOURCES})
+target_include_directories(EngineSDL3 PRIVATE
+    "${BYJY_SDL3_DIR}/include"
+    "${BYJY_SDL3_DIR}/include/build_config"
+    "${BYJY_SDL3_DIR}/src"
+)
+if(MSVC AND SDL3_SOURCES)
+    # RC 源不能吃 /W3（rc.exe 会报 RC1106），只对 C/C++ 源生效
+    set(_sdl3_code_sources ${SDL3_SOURCES})
+    list(FILTER _sdl3_code_sources EXCLUDE REGEX "\\.rc$")
+    set_source_files_properties(${_sdl3_code_sources} PROPERTIES COMPILE_OPTIONS "/W3")
+    target_compile_options(EngineSDL3 PRIVATE /MP /utf-8)
+endif()
+# 与 EngineRenderer.lib 同目录：包配置与旧接入都按「层库目录/EngineSDL3.lib」解析
+set_target_properties(EngineSDL3 PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib")
+
 # 本层自有源与头不在此处传参：由 源文件列表.cmake 的 target_sources 提供，
 # 理由见清单头部说明（只有 target_sources 里的字面文件名，其 File API backtrace 才
 # 落在清单文件上，VS 的改名 / 迁移操作才改写得到引用）。
-# SDL3 编译集合是手写清单、非 GLOB，且不属「文件视图改名」的对象，仍以变量形式加入。
-add_library(EngineRenderer STATIC ${SDL3_SOURCES})
+add_library(EngineRenderer STATIC)
 include("${PROJECT_ROOT_DIR}/源文件列表.cmake")
 
 # =============================================================================
@@ -314,6 +336,11 @@ target_include_directories(EngineRenderer
 # 层内实现文件（.cpp）跨目录包含写「本层根相对」src/...；头文件仍写项目根全路径。
 target_include_directories(EngineRenderer PRIVATE "${PROJECT_ROOT_DIR}")
 
+# ---------- 预编译头 ----------
+# 仅 C++ 源使用；SDL3 的 C 源不能吃 C++ 标准库头。
+target_precompile_headers(EngineRenderer PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/common/前置头文件包含.h>")
+
 if(BYJY_RENDERER_OUT_DEF)
     target_compile_definitions(EngineRenderer PUBLIC ${BYJY_RENDERER_OUT_DEF})
 endif()
@@ -323,6 +350,7 @@ endif()
 target_link_libraries(EngineRenderer PUBLIC
     EngineFoundation
     EngineSystem
+    EngineSDL3
     ${BYJY_RENDERER_OUT_LINK}
     ${BYJY_RENDERER_OUT_SYS}
 )
@@ -421,6 +449,7 @@ execute_process(
         "-DDEPS=EngineSystem"
         "-DDEP_VERSION_EngineSystem_Debug=${BYJY_RESOLVED_VERSION_EngineSystem_Debug}"
         "-DDEP_VERSION_EngineSystem_Release=${BYJY_RESOLVED_VERSION_EngineSystem_Release}"
+        "-DPRIVATE_LIBS=EngineSDL3.lib"
         "-DPKG_DEPS_MODULE=Vulkan"
         "-DPKG_DEPS_VERSION_Vulkan=1.3"
         "-DSYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
@@ -458,6 +487,8 @@ add_custom_target(RendererVersionPublish ALL
         "-DPACKAGE_DEPS=EngineSystem"
         "-DPACKAGE_DEP_VERSION_EngineSystem_Debug=${BYJY_RESOLVED_VERSION_EngineSystem_Debug}"
         "-DPACKAGE_DEP_VERSION_EngineSystem_Release=${BYJY_RESOLVED_VERSION_EngineSystem_Release}"
+        "-DPACKAGE_PRIVATE_LIBS=EngineSDL3.lib"
+        "-DPACKAGE_EXTRA_LIBS=$<TARGET_FILE:EngineSDL3>"
         "-DPACKAGE_PKG_DEPS_MODULE=Vulkan"
         "-DPACKAGE_PKG_DEPS_VERSION_Vulkan=1.3"
         "-DPACKAGE_SYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
