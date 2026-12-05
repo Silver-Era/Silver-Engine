@@ -5,7 +5,7 @@
 #include "Engine/EngineFoundation/src/event/事件系统运行包.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     /*
     Logging_Config_Bridge

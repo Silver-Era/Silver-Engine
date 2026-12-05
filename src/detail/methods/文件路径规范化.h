@@ -5,7 +5,7 @@
 #include "路径字符串转换.h"
 
 //通用算法模块
-namespace engine
+namespace SilverEngine
 {
     //辅助工具命名空间
     namespace detail

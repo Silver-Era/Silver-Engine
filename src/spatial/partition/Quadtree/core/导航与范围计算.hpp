@@ -2,7 +2,7 @@
 #include "../函数预声明.h"
 
 //展开命名空间
-namespace engine
+namespace SilverEngine
 {
 	//递归级数计算
 	template <typename T>

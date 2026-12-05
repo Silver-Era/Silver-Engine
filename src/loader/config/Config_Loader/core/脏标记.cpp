@@ -2,7 +2,7 @@
 #include "src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //运行盐获取（进程内唯一且只生成一次；跨运行随机，使上一轮遗留脏标记自动失效）
     uint64_t Config_Loader::run_salt_get(void)

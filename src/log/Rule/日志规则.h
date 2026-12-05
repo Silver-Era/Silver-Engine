@@ -4,7 +4,7 @@
 //获取路径键规范化工具（只依赖预编译头与路径字符串转换，避免经路径操作工具反向依赖文件路径获取）
 #include "Engine/EngineFoundation/src/detail/methods/文件路径规范化.h"
 
-namespace engine
+namespace SilverEngine
 {
     //规则优先级模式（决定「日志级别」与「日志归属」的判定先后）
     enum class Rule_Priority

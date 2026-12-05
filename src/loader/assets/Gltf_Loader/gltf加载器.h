@@ -13,7 +13,7 @@ glTF 静态子集类型与解析器（2026-11-07 新增）
   Mesh_Loader 负责 OBJ 网格，Mtl_Loader 负责 MTL 材质库，
   本模块负责 glTF 的节点层级、网格 primitive 与 PBR 材质描述。
 */
-namespace engine
+namespace SilverEngine
 {
     /*
     glTF 节点（静态子集）

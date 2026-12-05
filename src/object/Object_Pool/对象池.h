@@ -6,7 +6,7 @@
 //获取二分查找算法
 #include "Engine/EngineFoundation/src/detail/methods/二分查找.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//对象排列顺序
 	enum class Object_Order

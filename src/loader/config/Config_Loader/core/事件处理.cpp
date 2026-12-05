@@ -2,7 +2,7 @@
 #include "src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //事件终端接入
     void Config_Loader::attach(void)

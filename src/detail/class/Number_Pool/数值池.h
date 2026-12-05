@@ -6,7 +6,7 @@
 //获取随机数生成器
 #include "Engine/EngineFoundation/src/detail/class/Random_Generator/随机数生成器.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//新数值分配方式
 	enum class Num_Allocate_Order

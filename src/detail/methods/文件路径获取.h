@@ -16,7 +16,7 @@
 #include <mach-o/dyld.h>
 #endif
 
-namespace engine
+namespace SilverEngine
 {
 	//辅助工具命名空间
 	namespace detail

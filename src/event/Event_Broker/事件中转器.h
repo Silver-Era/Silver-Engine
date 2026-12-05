@@ -6,7 +6,7 @@
 //获取数据校验工具
 #include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
 
-namespace engine
+namespace SilverEngine
 {
     //事件标识
     struct Event_Identity
@@ -44,19 +44,19 @@ namespace engine
 namespace std
 {
     template<>
-    struct hash<engine::Event_Identity>
+    struct hash<SilverEngine::Event_Identity>
     {
-        size_t operator()(const engine::Event_Identity& acl) const noexcept
+        size_t operator()(const SilverEngine::Event_Identity& acl) const noexcept
         {
             size_t seed = 0;
-            engine::detail::hash_combine(seed, hash<string>{}(acl.category));
-            engine::detail::hash_combine(seed, hash<string>{}(acl.tag));
+            SilverEngine::detail::hash_combine(seed, hash<string>{}(acl.category));
+            SilverEngine::detail::hash_combine(seed, hash<string>{}(acl.tag));
             return seed;
         }
     };
 }
 
-namespace engine
+namespace SilverEngine
 {
     //事件中转器
     class Event_Broker

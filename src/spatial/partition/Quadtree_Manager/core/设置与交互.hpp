@@ -2,7 +2,7 @@
 #include "../函数预声明.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //默认构造函数
     template<typename T>

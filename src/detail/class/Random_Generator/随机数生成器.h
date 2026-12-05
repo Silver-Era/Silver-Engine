@@ -2,7 +2,7 @@
 //预编译头
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//随机数生成器（按整数类型生成对应范围的随机数）
 	template<typename T>

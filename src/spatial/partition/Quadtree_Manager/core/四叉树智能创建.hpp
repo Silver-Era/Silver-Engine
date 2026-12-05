@@ -2,7 +2,7 @@
 #include "../函数预声明.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //计算初始包围矩形及最大区块划分参数
     template<typename T>

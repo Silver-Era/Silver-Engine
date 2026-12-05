@@ -2,7 +2,7 @@
 #include "../函数预声明.h"
 
 //展开命名空间
-namespace engine
+namespace SilverEngine
 {
 	//扩大可行性分析
 	template <typename T>

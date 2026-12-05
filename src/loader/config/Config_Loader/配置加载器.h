@@ -9,7 +9,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/package/路径操作工具.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //配置目录
     struct Config_Content
@@ -44,20 +44,20 @@ namespace std
 {
     //配置目录哈希特化
     template<>
-    struct hash<engine::Config_Content>
+    struct hash<SilverEngine::Config_Content>
     {
-        std::size_t operator()(const engine::Config_Content& c) const noexcept
+        std::size_t operator()(const SilverEngine::Config_Content& c) const noexcept
         {
             std::size_t seed = 0;
-            engine::detail::hash_combine(seed, std::hash<std::filesystem::path>{}(c.route));
-            engine::detail::hash_combine(seed, std::hash<std::filesystem::path>{}(c.config));
+            SilverEngine::detail::hash_combine(seed, std::hash<std::filesystem::path>{}(c.route));
+            SilverEngine::detail::hash_combine(seed, std::hash<std::filesystem::path>{}(c.config));
             return seed;
         }
     };
 
     //配置目录格式化特化（输出「索引[索引目录] 配置[配置目录]」，均为 UTF-8 文本）
     template<>
-    struct formatter<engine::Config_Content>
+    struct formatter<SilverEngine::Config_Content>
     {
         //忽略格式说明符，不做特殊解析
         constexpr auto parse(format_parse_context& ctx)
@@ -65,18 +65,18 @@ namespace std
             return ctx.begin();
         }
         //输出索引目录与配置目录
-        auto format(const engine::Config_Content& content, format_context& ctx) const
+        auto format(const SilverEngine::Config_Content& content, format_context& ctx) const
         {
             return std::format_to(ctx.out(), "索引[{}] 配置[{}]",
-                engine::detail::path_to_string(content.route),
-                engine::detail::path_to_string(content.config));
+                SilverEngine::detail::path_to_string(content.route),
+                SilverEngine::detail::path_to_string(content.config));
         }
     };
 
 } 
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     /*
     配置加载器

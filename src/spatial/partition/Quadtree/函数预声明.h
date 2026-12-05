@@ -6,7 +6,7 @@
 //获取预定义数据结构(用于函数返回值)
 #include "数据结构.h"
 
-namespace engine
+namespace SilverEngine
 {
 	template<typename T>
 	//四叉树模板

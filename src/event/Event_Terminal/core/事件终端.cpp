@@ -2,7 +2,7 @@
 //获取日志系统
 #include "src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//权限密钥生成
 	optional<int64_t> Event_Terminal::key(void)

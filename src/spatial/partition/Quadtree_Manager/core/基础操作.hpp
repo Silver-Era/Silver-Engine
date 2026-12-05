@@ -2,7 +2,7 @@
 #include "../函数预声明.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //直属四叉树查找
     template<typename T>

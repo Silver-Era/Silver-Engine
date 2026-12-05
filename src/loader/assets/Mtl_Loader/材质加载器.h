@@ -8,7 +8,7 @@ MTL 材质库类型与解析器（2026-11-07 自渲染层资产加载下沉本�
 渲染层仍负责「字段换算 ＋ 贴图解码 ＋ 材质创建」。
 与 Mesh_Loader 平级且互不依赖：MTL 可脱离 OBJ 独立使用（场景清单即显式声明材质库路径）。
 */
-namespace engine
+namespace SilverEngine
 {
     /*
     MTL 材质项

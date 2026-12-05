@@ -72,7 +72,7 @@ namespace std
         auto format(const std::filesystem::path& path, format_context& ctx) const
         {
             //转为 UTF-8 文本后写出
-            const std::string path_text = engine::detail::path_to_string(path);
+            const std::string path_text = SilverEngine::detail::path_to_string(path);
             return std::format_to(ctx.out(), "{}", path_text);
         }
     };

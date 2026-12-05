@@ -2,7 +2,7 @@
 #include "src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //基目录获取
     const path Config_Loader::base_dir_get(void) const

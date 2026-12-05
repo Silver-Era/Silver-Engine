@@ -8,7 +8,7 @@
 //获取标准库 format 特化集（错误码 / 错误条件 / 文件系统路径）
 #include "Engine/EngineFoundation/src/detail/methods/标准库format特化.h"
 
-namespace engine
+namespace SilverEngine
 {
     //日志系统（门面：日志方法与流设置接口；流的分流与存储交由流节点链表树）
     class Log

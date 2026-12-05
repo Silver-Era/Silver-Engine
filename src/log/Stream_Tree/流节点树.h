@@ -8,7 +8,7 @@
 //获取日志规则（越界截断与选择性输出判定；路径键规范化由日志规则所用头提供）
 #include "../Rule/日志规则.h"
 
-namespace engine
+namespace SilverEngine
 {
     //流节点链表树（按调用处路径的公共前缀建树，逐节点解析生效输出目标容器）
     class Stream_Tree

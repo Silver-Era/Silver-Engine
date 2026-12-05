@@ -2,7 +2,7 @@
 //预编译头
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
-namespace engine
+namespace SilverEngine
 {
     //日志输出流别名（对外绑定接口沿用共享输出流形态）
     using Log_Stream = std::shared_ptr<std::ostream>;

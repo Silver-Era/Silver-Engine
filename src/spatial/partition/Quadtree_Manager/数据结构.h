@@ -5,7 +5,7 @@
 #include"../Quadtree/数据结构.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//四叉树管理器前向声明
 	template <typename T>

@@ -7,7 +7,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/哈希混合.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //事件
     struct Event
@@ -80,23 +80,23 @@ namespace engine
 namespace std
 {
     template<>
-    struct hash<engine::Event>
+    struct hash<SilverEngine::Event>
     {
-        size_t operator()(const engine::Event& evt) const noexcept
+        size_t operator()(const SilverEngine::Event& evt) const noexcept
         {
             std::hash<std::string> str_hasher;
             size_t seed = 0;
 
             // 1. 哈希基类成员（与 Event 一致）
             seed = str_hasher(evt.category);
-            engine::detail::hash_combine(seed, str_hasher(evt.tag));
-            engine::detail::hash_combine(seed, str_hasher(evt.receiver));
+            SilverEngine::detail::hash_combine(seed, str_hasher(evt.tag));
+            SilverEngine::detail::hash_combine(seed, str_hasher(evt.receiver));
 
             // 2. 哈希派生类成员 config（将 json 转为字符串再哈希）
             //    注意：dump() 可能抛出异常，但 noexcept 标记要求不抛，这里假设不会。
             //    若担心，可以捕获异常并返回一个默认值（但会破坏一致性）。
             std::string config_str = evt.config.dump();
-            engine::detail::hash_combine(seed, str_hasher(config_str));
+            SilverEngine::detail::hash_combine(seed, str_hasher(config_str));
 
             return seed;
         }

@@ -6,7 +6,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//辅助工具命名空间
 	namespace detail

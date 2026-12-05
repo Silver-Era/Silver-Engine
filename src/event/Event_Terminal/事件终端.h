@@ -9,7 +9,7 @@
 #include "Engine/EngineFoundation/src/detail/class/Random_Generator/随机数生成器.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//事件终端
 	class Event_Terminal

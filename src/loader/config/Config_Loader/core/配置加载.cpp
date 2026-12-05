@@ -2,7 +2,7 @@
 #include "src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //接收者存在性检查（向中转站询问目标对象是否接入）
     bool Config_Loader::receiver_check(const std::string& object)

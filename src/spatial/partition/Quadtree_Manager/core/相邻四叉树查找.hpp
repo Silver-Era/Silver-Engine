@@ -2,7 +2,7 @@
 #include "../函数预声明.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //矩形筛选
     template<typename T>

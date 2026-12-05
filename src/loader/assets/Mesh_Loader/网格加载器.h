@@ -5,11 +5,11 @@
 /*
 网格数据类型与 OBJ 解析器（原渲染层 Mesh/Asset 类型，2026-11-04 整体下移本层）
 本头同时承担两件事：
-  1) 提供引擎唯一的 `engine::Mesh_Data`（顶点 / 索引 / 分段），消除渲染层与本层此前「同名不同定义」的 ODR 隐患；
+  1) 提供引擎唯一的 `SilverEngine::Mesh_Data`（顶点 / 索引 / 分段），消除渲染层与本层此前「同名不同定义」的 ODR 隐患；
   2) 提供与渲染层此前等价的 OBJ 解析能力（v / vt / vn / f / usemtl，负索引、扇形三角化、缺法线自动补齐）。
 本头 Vulkan-free：渲染层用 `Mesh_Data` 建 GPU 资源，碰撞 / 场景模块可直接用它做几何查询。
 */
-namespace engine
+namespace SilverEngine
 {
     /*
     顶点（位置 vec3 + 纹理坐标 vec2 + 法线 vec3；步长 32 字节，与渲染层着色器顶点输入一致）

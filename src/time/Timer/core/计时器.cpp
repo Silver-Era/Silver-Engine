@@ -1,6 +1,6 @@
 #include "../局部命名空间使用.h"
 
-namespace engine
+namespace SilverEngine
 {
     //构建计时任务
     bool Timer::task_build(const string& task_name)

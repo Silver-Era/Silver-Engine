@@ -3,7 +3,7 @@
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
 //glTF 解析限制（模块私有；与 Mesh_Loader 同口径）
-namespace engine
+namespace SilverEngine
 {
     //模块内部实现
     namespace gltf_detail

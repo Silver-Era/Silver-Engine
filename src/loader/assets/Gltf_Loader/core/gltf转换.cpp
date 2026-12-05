@@ -7,7 +7,7 @@
 //日志系统
 #include "src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
     //模块私有实现
     namespace

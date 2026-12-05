@@ -5,7 +5,7 @@
 #include "../../math/坐标类型.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//四叉树管理器前向声明
 	template <typename T>

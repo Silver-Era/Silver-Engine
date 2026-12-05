@@ -8,7 +8,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//终端端口列表
 	enum class Port_ID

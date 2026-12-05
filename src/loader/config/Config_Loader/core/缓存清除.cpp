@@ -2,7 +2,7 @@
 #include "src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //可信根目录缓存清除（按目录前缀清除该根下的对象缓存，并落盘抹除对应条目标记）
     void Config_Loader::root_cache_clear(const Config_Content& root)

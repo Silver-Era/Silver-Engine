@@ -2,7 +2,7 @@
 #include "src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //路由文件读取（解出顶层脏标记与路由条目数组）
     void Config_Loader::route_file_read(const path& file_path, json& mark, json& entries) const

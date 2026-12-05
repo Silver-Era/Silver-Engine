@@ -2,7 +2,7 @@
 //预编译头
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
-namespace engine
+namespace SilverEngine
 {
     //节点缓存（调用处文件指针 → 节点指针；节点地址稳定，故缓存长期有效）
     template<typename Node>

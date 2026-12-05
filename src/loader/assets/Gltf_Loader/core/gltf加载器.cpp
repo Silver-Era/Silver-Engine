@@ -13,7 +13,7 @@
 //tinygltf 声明
 #include "tinygltf包含.h"
 
-namespace engine
+namespace SilverEngine
 {
     //模块私有实现
     namespace

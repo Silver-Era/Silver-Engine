@@ -34,15 +34,15 @@ include("${CMAKE_CURRENT_LIST_DIR}/版本工具.cmake")
 function(byjy_baogao_jiexi _layer _layer_dir _cfg)
     # 聚合层无版本锁 / 无版本缓存：直接取构建树里的包
     if("${_layer}" STREQUAL "Engine")
-        set(_pkg "${_layer_dir}/out/build/x64-${_cfg}/lib/cmake/Engine")
-        if(NOT EXISTS "${_pkg}/EngineConfig.cmake")
+        set(_pkg "${_layer_dir}/out/build/x64-${_cfg}/lib/cmake/SilverEngine")
+        if(NOT EXISTS "${_pkg}/SilverEngineConfig.cmake")
             message(FATAL_ERROR
-                "包配置解析：找不到 Engine 聚合层的 ${_cfg} 包\n"
-                "  期望位置：${_pkg}/EngineConfig.cmake\n"
+                "包配置解析：找不到 SilverEngine 聚合层的 ${_cfg} 包\n"
+                "  期望位置：${_pkg}/SilverEngineConfig.cmake\n"
                 "  处理方式：先配置 Engine 聚合层的 x64-${_cfg} 构建树（包配置在配置期生成）。")
         endif()
-        set("Engine_DIR" "${_pkg}" CACHE PATH "Engine 包配置目录（聚合层构建树）" FORCE)
-        message(STATUS "包配置：Engine / ${_cfg} → 聚合层构建树（${_pkg}）")
+        set("SilverEngine_DIR" "${_pkg}" CACHE PATH "SilverEngine 包配置目录（聚合层构建树）" FORCE)
+        message(STATUS "包配置：SilverEngine / ${_cfg} → 聚合层构建树（${_pkg}）")
         return()
     endif()
 

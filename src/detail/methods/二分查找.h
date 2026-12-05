@@ -3,7 +3,7 @@
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
 //通用算法模块
-namespace engine
+namespace SilverEngine
 {
     //辅助工具命名空间
 	namespace detail

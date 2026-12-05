@@ -5,7 +5,7 @@
 #include "tinygltf包含.h"
 
 //模块内部实现
-namespace engine
+namespace SilverEngine
 {
     //模块内部实现
     namespace gltf_detail

@@ -5,7 +5,7 @@
 #include "src/detail/methods/package/数据校验工具.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //事件终端接入
     void Log_Config_Bridge::attach(void)
