@@ -1,111 +1,117 @@
-# 白银引擎（Silver Engine）
+# 白银纪元 · Engine 聚合层（快照分支）
 
-> 组织：`Silver-Era`　仓库：`Silver-Engine`　默认分支：`main`
+本分支（远端 `Engine`）是「白银纪元」引擎侧的**聚合快照**，创建于 2026-11-15：把 `EngineFoundation` 与 `EngineSystem` 两个子层合入 `Engine/` 目录，并提供聚合层构建脚本，便于在一个分支内查看完整的引擎侧源码。
 
-白银引擎是「白银纪元」项目的引擎侧总仓。引擎按**四层 + 测试**拆分，每层独立成 git 分支（部分层同时是独立子仓库），层间通过「静态库 + 头快照 + 版本锁」连接，不通过 `add_subdirectory` 耦合源码。
-
----
-
-## 一、分支布局
-
-| 分支 | 内容 | 说明 |
-| --- | --- | --- |
-| `main` | 本文件 + `Engine/` 聚合目录 | 总览入口 |
-| `EngineFoundation` | 基础层源码 | 纯头/工具/事件/对象池/空间/配置/日志/加载 |
-| `EngineSystem` | 系统层源码 | ECS、世界数据、输入、碰撞、骨骼 |
-| `EngineRender` | 早期 OpenGL 渲染工程快照 | 历史遗留，活跃渲染层在 `SilverEra-Renderer` |
-| `EngineRendererTest` | 渲染层单元测试工程 | gtest，204 份用例源文件 |
-| `EngineFoundationTest` | 基础层单元测试工程 | gtest |
-| `EngineSystemTest` | 系统层单元测试工程 | gtest |
-| `Doc` | 工作站文档 | 项目导航、任务报告、自主迭代记录 |
-
-> 渲染层活跃仓库：`https://github.com/yuxingyuzhong/SilverEra-Renderer`（`main` 为源码、`EngineRendererTest` 为用例）。
+> 本分支**不是活跃开发分支**。当前开发以 `EngineFoundation` 与 `EngineSystem` 两个分支为准；渲染层位于独立仓库 `SilverEra-Renderer`。
 
 ---
 
-## 二、目录结构（main）
+## 目录内容
 
 ```text
-Silver-Engine/
-├── README.md
-└── Engine/            # 四层聚合目录（各层在真实工作区中为独立子仓库）
-    ├── EngineFoundation/
-    ├── EngineSystem/
-    └── EngineRenderer/
+Engine/
+├── CMakeLists.txt        # 聚合层入口：自检两个子层静态库齐备
+├── CMakePresets.json     # x64-Debug / x64-Release
+├── 版本锁.cmake          # 全链版本锁
+├── cmake/
+│   ├── 接入下层.cmake
+│   └── 对外接口.cmake    # 聚合面：BYJY_ENGINE_*，转发 EngineSystem + EngineFoundation
+├── EngineFoundation/     # 引擎核心层源码快照
+└── EngineSystem/         # 引擎系统层源码快照
 ```
+
+聚合层不编源码、不产出静态库：`BYJY_ENGINE_OUT_LIB` 转发 `EngineSystem;EngineFoundation`，让应用层只接一次。
 
 ---
 
-## 三、分层与依赖
+## 依赖方向
 
 ```text
-EngineFoundation ──▶ EngineSystem ──▶ EngineRenderer ──▶ 应用层（Silver-Era / Stardust-Danmaku）
-   Foundation.lib        System.lib        Renderer.lib
+EngineFoundation ──▶ EngineSystem ──▶ Engine（聚合，无产物） ──▶ Application/{Test, Game}
 ```
 
-- 依赖方向单向，禁止反向引用。
-- 上层只链接**已构建**的下层静态库，不编译下层源码。
-- 层间数据契约使用中立类型（Vulkan-free / SDL-free），渲染层消费中立数据。
+渲染层（EngineRenderer）不并入聚合面：它依赖 EngineSystem，由应用层在聚合面之外单独链接。
 
 ---
 
-## 四、构建
+## 构建
 
-### 4.1 顺序
-
-必须按 Foundation → System → Renderer 顺序构建，每层先构建静态库再构建其测试工程。
+前置条件：先按顺序构建 `Engine/EngineFoundation` 与 `Engine/EngineSystem` 的对应配置（版本锁留空时跟随最新构建树）。
 
 ```powershell
+cd Engine
+cmake --preset x64-Debug
+cmake --build --preset build-Debug
+
+cmake --preset x64-Release
+cmake --build --preset build-Release
+```
+
+聚合层构建只做自检：任一子层静态库缺失即配置期硬失败。
+
+---
+
+## 与活跃分支的关系
+
+| 内容 | 活跃分支／仓库 |
+| --- | --- |
+| EngineFoundation | `EngineFoundation` 分支（`Engine/EngineFoundation/` 独立仓库） |
+| EngineSystem | `EngineSystem` 分支（`Engine/EngineSystem/` 独立仓库） |
+| 渲染层 | 独立仓库 `SilverEra-Renderer`（`main`） |
+| 测试层 | `Test` 分支 |
+| 游戏层 | `Game` 分支 |
+| 工作站文档 | `Doc` 分支 |
+
+各层 README 见对应分支根目录；顶层总览见 `main` 分支的 `README.md`。
+
+
+---
+
+## 附录 A、当前分支布局（2026-12 更新）
+
+| 分支 | 内容 | 现状 |
+| --- | --- | --- |
+| `main` | 本文件与 `Engine/` 聚合目录 | 总览入口 |
+| `EngineFoundation` | 基础层源码 | 独立子仓库，产物 `EngineFoundation.lib` |
+| `EngineSystem` | 系统层源码 | 独立子仓库，产物 `EngineSystem.lib` |
+| `EngineRender` | 早期 OpenGL 工程快照 | 历史遗留，不再更新 |
+| `EngineRendererTest` | 渲染层用例工程 | googletest，约 204 份源文件 / 1220 例 |
+| `EngineFoundationTest` | 基础层用例工程 | googletest，26 份源文件 |
+| `EngineSystemTest` | 系统层用例工程 | googletest，23 份源文件 |
+| `Doc` | 工作站文档 | 项目导航 / 任务报告 / 自主迭代记录 |
+
+> 渲染层源码不在本仓活跃维护，位于独立仓库 `https://github.com/yuxingyuzhong/SilverEra-Renderer`（`main` 源码、`EngineRendererTest` 用例）。
+
+## 附录 B、完整构建顺序
+
+```powershell
+# 1) 基础层
 cd Engine/EngineFoundation
 cmake --preset x64-Debug
 cmake --build --preset build-Debug
 
+# 2) 系统层
 cd ../EngineSystem
 cmake --preset x64-Debug
 cmake --build --preset build-Debug
 
+# 3) 渲染层
 cd ../EngineRenderer
+cmake --preset x64-Debug
+cmake --build --preset build-Debug
+
+# 4) 各层测试
+cd ../EngineFoundation/tests
 cmake --preset x64-Debug
 cmake --build --preset build-Debug
 ```
 
-Release 换成 `x64-Release` / `build-Release`。
+Release 将 `x64-Debug` / `build-Debug` 换成 `x64-Release` / `build-Release`。
 
-### 4.2 版本锁与头快照
+## 附录 C、版本锁与锚点
 
-- 全链共享 `Engine/版本锁.cmake`：三层 × Debug/Release 共六条锁。
-- 留空 = 跟随下层最新构建树；填哈希 = 锁定到 `Engine/版本缓存/` 中的冻结副本。
-- 每层构建后发布「头快照 + 静态库 + 依赖记录」，上层把下层头快照根排在项目根之前编译。
-- 每个构建产物带**版次锚点**，头与库不同版次时链接期直接报错。
-- 错配检测：上层引用的下层头必须存在于对应版本头快照，缺失在配置期报错。
-
-### 4.3 环境注意
-
-1. 配置期需 UTF-8 代码页（`chcp 65001`），且在进入 VS 开发人员环境之后执行。
-2. `TMP` / `TEMP` 必须为纯 ASCII 路径，否则 MSVC 报 `D8050`。
-3. 中文源码文件名由 `link_rsp_bom.ps1` 为链接响应文件补 UTF-8 BOM。
-4. Debug / Release 主工程输出同名，测完 Release 需删除 exe 再链接 Debug。
-
----
-
-## 五、测试
-
-- 用例已下放各层：`Engine/EngineFoundation/tests`、`Engine/EngineSystem/tests`、`Engine/EngineRenderer/tests`。
-- 测试工程使用 googletest，链接本层已构建静态库，产物落在各层 `tests/` 根。
-- 渲染测试需本层着色器同版次拷贝，且用例数最多（约 1220 例）。
-
----
-
-## 六、文档
-
-完整架构、模块职责与运行链路见 `Doc` 分支的工作站文档：
-
-- `项目导航合集/main/`：逐版次项目架构与模块架构
-- `自主迭代合集/渲染核心/`：渲染核心逐轮迭代记录与能力汇总
-- `任务报告合集/`：任务执行计划与报告
-
----
-
-## 七、许可
-
-见各层 `LICENSE` / `LICENSE.txt`。
+- `Engine/版本锁.cmake` 保存三层 × Debug/Release 六条锁。
+- 锁值留空：跟随该层最新构建树；填哈希：锁定 `Engine/版本缓存/` 中的冻结副本。
+- 每层构建产出带版次锚点，头与库不同版次时链接期直接报错。
+- 上层引用的下层头必须存在于对应版本头快照，缺失在配置期报错。
+- 版本锁由工作站 `升级测试锁.ps1` 成套写入；双配置构建由 `构建双配置.ps1` 执行。
