@@ -5,7 +5,7 @@
 //获取渲染器根门面（调色板接口转交资源域）
 #include "src/render/Renderer/渲染器.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造
 	Render_Animation::Render_Animation(Renderer* owner)

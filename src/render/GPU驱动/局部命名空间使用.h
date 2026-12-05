@@ -7,14 +7,14 @@
 #include "Engine/EngineRenderer/src/render/GPU驱动/剔除数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 }
 
 //实现文件内不加命名空间前缀
-using engine::World_Bounds;
-using engine::WORLD_BOUNDS_AABB_EXPAND;
-using engine::WORLD_BOUNDS_SPHERE_SCALE;
-using engine::WORLD_BOUNDS_SPHERE_EXPAND;
-using engine::Frustum_Planes;
-using engine::FRUSTUM_CULL_EPSILON;
+using SilverEngine::World_Bounds;
+using SilverEngine::WORLD_BOUNDS_AABB_EXPAND;
+using SilverEngine::WORLD_BOUNDS_SPHERE_SCALE;
+using SilverEngine::WORLD_BOUNDS_SPHERE_EXPAND;
+using SilverEngine::Frustum_Planes;
+using SilverEngine::FRUSTUM_CULL_EPSILON;

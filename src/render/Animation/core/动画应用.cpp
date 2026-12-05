@@ -5,7 +5,7 @@
 //std::isfinite
 #include <cmath>
 
-namespace engine
+namespace SilverEngine
 {
 	//按片段在 time 处构建姿态
 	bool animation_clip_pose_build(const Animation_Clip& clip,

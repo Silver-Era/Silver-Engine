@@ -5,7 +5,7 @@
 #include "src/render/Renderer/core/结果检查.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//构造（只创建域状态，不接触 GPU 资源）
 	Render_Compute::Render_Compute(Renderer* owner, const Render_Core_Context& core_context)

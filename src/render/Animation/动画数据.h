@@ -8,7 +8,7 @@
 调色板按帧槽各持一份 GPU 存储缓冲（set 0 binding 5），每条为 4×4 列主序矩阵（16 浮点 / 64 字节）；
 初始内容全部为单位矩阵，故「无动画」时蒙皮着色退化为原样输出，画面与引入前一致。
 */
-namespace engine
+namespace SilverEngine
 {
 	//每帧槽调色板容量（mat4 条数）
 	inline constexpr uint32_t ANIMATION_PALETTE_CAPACITY = 1024;

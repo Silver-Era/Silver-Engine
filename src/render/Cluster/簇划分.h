@@ -10,7 +10,7 @@
 #include "Engine/EngineRenderer/src/render/Scene/光源数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//默认分簇网格（x / y / z；合计 3456 簇，与规划 §2.10 一致）
 	constexpr uint32_t CLUSTER_GRID_X_DEFAULT = 16;

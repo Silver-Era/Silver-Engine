@@ -8,7 +8,7 @@
 #include "Engine/EngineRenderer/src/render/Pipeline/管线.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//后处理链级数上限
 	inline constexpr uint32_t POST_CHAIN_MAX_STAGES = 8;

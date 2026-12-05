@@ -10,7 +10,7 @@ Vulkan 头
 */
 #include <vulkan/vulkan.h>
 
-namespace engine
+namespace SilverEngine
 {
 	//VkResult 可读名称（未收录的结果码回退为「VkResult(数值)」）
 	inline std::string vk_result_name_get(VkResult result)

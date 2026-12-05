@@ -13,7 +13,7 @@ Vulkan 头
 #include "Engine/EngineRenderer/src/render/Thread/线程池.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	帧槽

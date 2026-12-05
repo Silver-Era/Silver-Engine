@@ -4,7 +4,7 @@
 //设备域内部辅助
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造（独占核心模块并建立只读配置上下文）
 	Render_Device::Render_Device(Renderer* owner)

@@ -3,7 +3,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//获取校验层名称
 	const char* validation_layer_name_get(void)

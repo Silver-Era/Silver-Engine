@@ -2,7 +2,7 @@
 //UI 域内总线（控件事件路由中心）
 #include "UI本地总线.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造（建立根节点与域内总线）
 	Ui_Context::Ui_Context(void)

@@ -18,7 +18,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	//是否支持 GPU 时间戳
 

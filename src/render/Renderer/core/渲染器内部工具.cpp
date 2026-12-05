@@ -2,7 +2,7 @@
 #include "渲染器内部工具.h"
 #include "渲染器内部状态.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	查询颜色 / 深度格式共同支持的最大 MSAA 采样数（第九十六轮）

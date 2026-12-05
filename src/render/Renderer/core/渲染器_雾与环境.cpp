@@ -20,7 +20,7 @@
 
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//设置距离雾（第三十八轮新增）
 

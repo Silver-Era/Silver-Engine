@@ -7,7 +7,7 @@
 #include "src/render/Animation/动画数据.h"
 //memcpy
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 	Mesh_Context::~Mesh_Context(void)

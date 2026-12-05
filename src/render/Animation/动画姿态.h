@@ -12,7 +12,7 @@
 渲染侧只保留动画片段、采样、播放器与 GPU 蒙皮消费，不再自建骨架与姿态实现。
 姿态世界矩阵位于演员根局部空间（根变换由调用方承担），与系统层口径一致。
 */
-namespace engine
+namespace SilverEngine
 {
 	//骨骼（系统层定义）
 	using Animation_Bone = Skeleton_Bone;

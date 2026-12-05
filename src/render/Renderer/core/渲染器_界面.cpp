@@ -5,7 +5,7 @@
 #include "src/render/Renderer/core/结果检查.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//构造（绑定门面；创建界面域状态）
 	Render_Ui::Render_Ui(Renderer* owner, const Render_Core_Context& core_context)

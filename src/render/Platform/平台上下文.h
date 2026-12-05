@@ -17,7 +17,7 @@ SDL3 的 Vulkan 接口未随 SDL.h 一并引入，故显式包含 SDL_vulkan.h�
 #include <SDL3/SDL_vulkan.h>
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	平台上下文

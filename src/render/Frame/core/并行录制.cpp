@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//并行录制规划（第二百零八轮；三条录制路径共用同一口径）
 	uint32_t Frame_Context::parallel_plan(Frame_Slot& slot, uint32_t item_count, VkFormat color_format,

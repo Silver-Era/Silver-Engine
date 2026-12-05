@@ -27,7 +27,7 @@
 #include "Engine/EngineRenderer/src/render/Compute/计算数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//原生 UI 上下文（完整定义见 用户界面.h，SDL / Vulkan-free）
 	class Ui_Context;

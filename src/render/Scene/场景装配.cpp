@@ -9,7 +9,7 @@
 
 //浮动与整数
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

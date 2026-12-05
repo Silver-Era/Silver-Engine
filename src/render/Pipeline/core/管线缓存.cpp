@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	bool Pipeline_Context::cache_get(std::vector<uint8_t>& bytes_out) const
 	{

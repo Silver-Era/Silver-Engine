@@ -4,7 +4,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//设置后续绘制所用混合档（切档触发图形管线重建）
 	void Render_Resource::blend_mode_set(Blend_Mode mode)

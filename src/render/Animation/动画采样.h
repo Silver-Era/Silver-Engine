@@ -12,7 +12,7 @@
 旋转通道线性插值后按四元数长度归一化（nlerp），长度为零时保持插值原值。
 前置条件：轨道关键帧已按时间升序（由片段合法性或加载校验保证）。
 */
-namespace engine
+namespace SilverEngine
 {
 	//采样时间归一（循环回绕 / 非循环夹紧）
 	float animation_time_normalize(float time, float duration, bool loop);

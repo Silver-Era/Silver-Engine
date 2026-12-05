@@ -3,7 +3,7 @@
 #include "Engine/EngineRenderer/common/前置头文件包含.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	帧内粗粒度并行执行器（第一百七十七轮）

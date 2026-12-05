@@ -16,7 +16,7 @@ stb_truetype 实现（**全层唯一**定义 STB_TRUETYPE_IMPLEMENTATION 的编�
 #include "external/stb/stb_truetype.h"
 #pragma warning(pop)
 
-namespace engine
+namespace SilverEngine
 {
 	//文件内：单个待打包字形（光栅化阶段的临时结构）
 	struct Pending_Glyph

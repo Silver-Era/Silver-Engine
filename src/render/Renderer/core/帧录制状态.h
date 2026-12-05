@@ -4,7 +4,7 @@
 #include "Engine/EngineRenderer/src/render/Thread/线程池.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//设备域帧录制状态（帧暂存、实例与间接缓冲、剔除和合批统计）
 	struct Device_Frame_State

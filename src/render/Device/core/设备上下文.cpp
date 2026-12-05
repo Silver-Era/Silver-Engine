@@ -8,7 +8,7 @@
 #include <mutex>
 #include <string>
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

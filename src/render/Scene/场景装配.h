@@ -16,7 +16,7 @@
 material_instance_validate / mesh_draw_sections），资源生命周期与装配顺序归本层。
 本模块的装配顺序与失败回退口径与旧 `Renderer::level_load` / `scene_load` / `scene_draw` 完全一致。
 */
-namespace engine
+namespace SilverEngine
 {
 	/*
 	装载关卡（渲染层消费系统层描述）

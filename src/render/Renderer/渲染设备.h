@@ -3,7 +3,7 @@
 #include "渲染器类型.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	class Renderer;
 	struct Device_State;

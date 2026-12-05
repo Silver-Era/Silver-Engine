@@ -19,7 +19,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

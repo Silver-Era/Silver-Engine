@@ -3,7 +3,7 @@
 #include "渲染器内部状态.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//构造（绑定门面；创建粒子域状态）
 	Render_Particle::Render_Particle(Renderer* owner, const Render_Core_Context& core_context)

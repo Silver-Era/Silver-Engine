@@ -2,7 +2,7 @@
 //依赖：渲染器内部状态.h 已提供模块类型
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	计算存储缓冲记录（第二百四十三轮；第二百四十四轮补设备本地标记）

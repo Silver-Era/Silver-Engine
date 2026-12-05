@@ -1,7 +1,7 @@
 //获取调色板数据契约
 #include "../动画数据.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//以单位矩阵填充连续矩阵
 	void palette_identity_fill(float* matrices, uint32_t count)

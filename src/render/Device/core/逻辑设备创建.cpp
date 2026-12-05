@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//创建设备：选取物理设备后建立逻辑设备与图形 / 呈现队列
 	bool Device_Core::build_device(VkSurfaceKHR surface)

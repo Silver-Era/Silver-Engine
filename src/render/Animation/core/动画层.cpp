@@ -3,7 +3,7 @@
 //std::isfinite / std::sqrt
 #include <cmath>
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

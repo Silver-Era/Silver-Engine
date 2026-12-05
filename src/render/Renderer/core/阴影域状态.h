@@ -3,7 +3,7 @@
 #include "Engine/EngineRenderer/src/render/Frame/帧上下文.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//设备域阴影资源与帧内诊断状态
 	struct Device_Shadow_State

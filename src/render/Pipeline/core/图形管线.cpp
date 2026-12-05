@@ -5,7 +5,7 @@
 #include "src/render/Mesh/网格数据.h"
 //offsetof
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	顶点布局静态断言

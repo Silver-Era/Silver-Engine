@@ -4,7 +4,7 @@
 #include "../局部命名空间使用.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	构造世界包围体（第二百四十七轮）

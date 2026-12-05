@@ -3,7 +3,7 @@
 //内部工具与帧阶段声明
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 		/*
 		相邻等价绘制项合批（第一百二十九轮；主 pass 与阴影 pass 共用）

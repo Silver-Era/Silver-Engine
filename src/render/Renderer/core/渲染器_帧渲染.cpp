@@ -21,7 +21,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "渲染器_帧内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

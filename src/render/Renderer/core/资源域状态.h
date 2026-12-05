@@ -4,7 +4,7 @@
 #include "Engine/EngineRenderer/src/render/Animation/动画调色板池.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//材质记录（管线 ＋ 纹理 ＋ 逐物体 PBR；有效标记用于句柄槽复用）
 	struct Material_Record

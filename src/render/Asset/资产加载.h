@@ -7,7 +7,7 @@
 #include "Engine/EngineFoundation/src/loader/assets/Mtl_Loader/材质加载器.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	从 OBJ 文件加载网格（第四百二十二轮；解析器 2026-11-04 起归 EngineFoundation 的 Mesh_Loader）

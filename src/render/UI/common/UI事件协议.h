@@ -3,7 +3,7 @@
 #include "Engine/EngineRenderer/common/前置头文件包含.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	UI 域内事件协议（2026-11-21 · UI 局域网改造 批次 1）

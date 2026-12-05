@@ -8,7 +8,7 @@
 */
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	视锥平面组

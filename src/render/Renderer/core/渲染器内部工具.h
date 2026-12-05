@@ -4,7 +4,7 @@
 //内部完整类型
 #include "渲染器内部状态.h"
 
-namespace engine
+namespace SilverEngine
 {
 	uint32_t msaa_supported_max(VkPhysicalDevice physical_device, VkFormat color_format,
 		VkFormat depth_format, uint32_t requested);

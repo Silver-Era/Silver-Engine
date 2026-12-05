@@ -4,7 +4,7 @@
 //内存上下文完整定义（深度图像创建 / 销毁）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 	Swapchain_Context::~Swapchain_Context(void)

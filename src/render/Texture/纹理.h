@@ -12,7 +12,7 @@ Vulkan 与 VMA 头
 #include "Engine/EngineRenderer/src/render/Texture/纹理数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//内存上下文（前置声明；仅作引用入参，其定义由实现文件包含）
 	class Memory_Context;

@@ -1,6 +1,6 @@
 #include "../局部命名空间使用.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	从 OBJ 文件加载网格（薄包装）

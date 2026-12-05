@@ -6,7 +6,7 @@
 //帧内共享辅助（合批 / 阴影签名）
 #include "渲染器_帧内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//读取全屏网格原生缓冲并还原内部句柄类型
 	static bool mesh_frame_native_get(Render_Resource& resource, Mesh_Handle handle,

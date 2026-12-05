@@ -4,7 +4,7 @@
 //日志
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造（生成中心终端密钥并绑定发送端口）
 	Ui_Local_Bus::Ui_Local_Bus(void)

@@ -4,7 +4,7 @@
 //std::ceil / std::log2 / std::isfinite / std::floor
 //std::min / std::max
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

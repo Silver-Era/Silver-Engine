@@ -2,7 +2,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//创建窗口
 	bool Platform_Context::window_create(uint32_t width, uint32_t height, const string& title, bool hidden)

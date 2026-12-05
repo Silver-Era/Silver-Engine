@@ -3,7 +3,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//创建实例
 	bool Device_Core::build_instance(const vector<const char*>& required_extensions, bool enable_validation)

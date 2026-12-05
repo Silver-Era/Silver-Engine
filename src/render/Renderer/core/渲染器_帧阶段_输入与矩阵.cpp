@@ -10,7 +10,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	//帧阶段：泵事件 + 本帧输入锁存与原生 UI 交互
 

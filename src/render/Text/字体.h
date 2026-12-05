@@ -7,7 +7,7 @@
 #include "Engine/EngineRenderer/src/render/Text/文字布局数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//纹理上下文（前置声明；仅作引用入参，用于字形图集的上传与销毁）
 	class Texture_Context;

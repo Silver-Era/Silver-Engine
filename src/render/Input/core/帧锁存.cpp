@@ -1,6 +1,6 @@
 #include "../局部命名空间使用.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//帧推进：锁存待生效状态为本帧快照并清空单帧边沿
 	void Input_Aggregator::frame_advance(double dt, uint32_t window_width, uint32_t window_height, float dpi_scale)

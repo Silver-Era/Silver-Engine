@@ -2,7 +2,7 @@
 //依赖：渲染器内部状态.h 已提供模块类型与常量
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//场景域状态（相机、场景装配、光源、雾、风格与阴影用户配置）
 	struct Scene_State

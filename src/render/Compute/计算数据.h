@@ -4,7 +4,7 @@
 //计算管线公共语义类型（Vulkan-free）：配置与统计（第二百四十一轮）
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	计算管线配置

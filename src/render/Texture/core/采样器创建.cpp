@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//取共享采样器（按当前采样器状态创建；首次创建后复用）
 	bool Texture_Context::sampler_create(VkSampler& sampler_out)

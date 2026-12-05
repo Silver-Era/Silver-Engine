@@ -2,7 +2,7 @@
 //六域完整类型与核心上下文
 #include "渲染器内部状态.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//门面构造（先建设备域，再向其余五域注入核心上下文）
 	Renderer::Renderer(void)

@@ -20,7 +20,7 @@
 
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	void Render_Scene::spot_shadow_atlas_request_clear(void)
 	{

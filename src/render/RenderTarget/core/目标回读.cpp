@@ -4,7 +4,7 @@
 //内存上下文完整定义（图像 / 视图创建与销毁）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 

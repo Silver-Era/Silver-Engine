@@ -20,7 +20,7 @@
 
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//相机：设置位置
 

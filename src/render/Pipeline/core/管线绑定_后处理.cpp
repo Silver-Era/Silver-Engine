@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	VkDescriptorSet Pipeline_Context::post_set_get(uint32_t slot, uint32_t index) const
 	{

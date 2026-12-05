@@ -1,6 +1,6 @@
 #include "命令录制_内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	Frame_Context::Recorded_Counts Frame_Context::items_record(VkCommandBuffer command_buffer,
 		const Frame_Render_Item* items, uint32_t item_count)

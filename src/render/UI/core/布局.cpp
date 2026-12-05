@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//按父矩形与布局求子矩形
 	Ui_Rect ui_layout_rect_resolve(const Ui_Rect& parent, const Ui_Layout& layout)

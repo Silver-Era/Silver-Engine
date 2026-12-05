@@ -10,7 +10,7 @@
 #include <nlohmann/json.hpp>
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	UI 域内总线（2026-11-21 · UI 局域网改造 批次 1）

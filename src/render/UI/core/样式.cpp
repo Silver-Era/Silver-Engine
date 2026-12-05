@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//按角色与视觉状态取主题色
 	Ui_Color ui_theme_color(const Ui_Theme& theme, Ui_Role role, Ui_Visual_State state)

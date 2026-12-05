@@ -2,7 +2,7 @@
 //六域内部完整状态
 #include "Engine/EngineRenderer/src/render/Renderer/core/渲染器内部状态.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//常驻 GPU 发射
 	uint32_t Render_Particle::particle_gpu_emit_resident(uint32_t count)

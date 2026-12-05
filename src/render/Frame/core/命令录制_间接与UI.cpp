@@ -1,6 +1,6 @@
 #include "命令录制_内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	void Frame_Context::indirect_context_set(void* mapped, VkBuffer buffer, uint32_t capacity, uint32_t instance_stride)
 	{

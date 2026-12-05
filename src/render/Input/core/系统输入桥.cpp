@@ -7,7 +7,7 @@ SDL3 头
 */
 #include <SDL3/SDL.h>
 
-namespace engine
+namespace SilverEngine
 {
 	namespace input_bridge
 	{

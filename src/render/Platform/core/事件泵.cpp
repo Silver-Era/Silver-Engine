@@ -1,6 +1,6 @@
 #include "../局部命名空间使用.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	轮询 SDL 事件

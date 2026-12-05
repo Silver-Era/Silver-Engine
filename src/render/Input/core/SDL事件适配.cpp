@@ -1,6 +1,6 @@
 #include "../局部命名空间使用.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构（若文本输入仍启用则关闭平台文本输入）
 	Input_Aggregator::~Input_Aggregator(void)

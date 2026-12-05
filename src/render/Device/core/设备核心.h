@@ -11,7 +11,7 @@ Vulkan 头
 #include <vector>
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	设备核心（进程级可共享）

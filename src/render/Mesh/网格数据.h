@@ -9,7 +9,7 @@ Vertex / Mesh_Section / Mesh_Data 现由 EngineFoundation 的 `tools/Mesh_Loader
 #include "Engine/EngineFoundation/src/loader/assets/Mesh_Loader/网格加载器.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//网格句柄（0 表示无效）
 	using Mesh_Handle = uint64_t;

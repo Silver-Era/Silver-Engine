@@ -19,7 +19,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 
 	//初始化阶段：管线 / 描述符 / 逐项采样 / 粒子 / 文字管线 / 阴影目标 / 后处理 / 天空 / 阴影资源

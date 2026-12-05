@@ -3,7 +3,7 @@
 //std::isfinite（时间与速度的有限性校验）
 #include <cmath>
 
-namespace engine
+namespace SilverEngine
 {
 	//绑定片段
 	bool Animation_Player::build(const std::shared_ptr<const Animation_Clip>& shared_clip)

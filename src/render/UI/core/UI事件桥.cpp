@@ -10,7 +10,7 @@
 //日志
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造（绑定本系统的接收入口）
 	Ui_Event_Bridge::Ui_Event_Bridge(void)

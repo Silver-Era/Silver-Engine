@@ -3,7 +3,7 @@
 #include "src/render/Renderer/core/结果检查.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//析构（回收全部工作线程）
 	Thread_Pool::~Thread_Pool(void)

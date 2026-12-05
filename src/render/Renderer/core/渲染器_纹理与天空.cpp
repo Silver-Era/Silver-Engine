@@ -18,7 +18,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	//从文件加载纹理（解码由纹理模块的 stb 路径承担）
 	bool Render_Resource::texture_load_file(uint64_t& handle_out, const std::string& path)

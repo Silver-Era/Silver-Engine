@@ -20,7 +20,7 @@
 
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//填充初始化场景 UBO 的 984 浮点数据块
 	void Render_Scene::scene_initial_block_fill(float* out) const

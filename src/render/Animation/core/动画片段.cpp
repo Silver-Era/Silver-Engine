@@ -6,7 +6,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/路径字符串转换.h"
 #include "Engine/EngineFoundation/src/detail/methods/文件路径可用性校验.h"
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

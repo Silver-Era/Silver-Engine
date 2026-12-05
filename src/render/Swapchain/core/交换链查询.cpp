@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//查询表面能力
 	bool Swapchain_Context::capabilities_query(VkSurfaceCapabilitiesKHR& capabilities_out) const

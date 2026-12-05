@@ -5,7 +5,7 @@
 #include "Engine/EngineRenderer/src/render/Mesh/网格数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	蒙皮资产加载（方向十 · 收敛轮 868）

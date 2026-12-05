@@ -11,7 +11,7 @@ Vulkan 头
 #include "Engine/EngineRenderer/src/render/Compute/计算数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	计算管线上下文（第二百四十一轮）

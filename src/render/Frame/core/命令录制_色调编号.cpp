@@ -1,6 +1,6 @@
 #include "命令录制_内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	逐材质色调编号预通道（第 808 轮 · 8 位路径「方案 B」）

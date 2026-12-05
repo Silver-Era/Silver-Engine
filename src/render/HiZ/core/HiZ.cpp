@@ -6,7 +6,7 @@
 //计算上下文完整定义（第二百五十四轮：描述符集与调度）
 #include "src/render/Compute/Compute.h"
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

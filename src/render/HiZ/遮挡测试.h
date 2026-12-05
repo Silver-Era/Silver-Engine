@@ -14,7 +14,7 @@ Hi-Z 遮挡测试（Vulkan-free；第二百五十五轮）
 */
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//遮挡测试支持的最大级数（与 HiZ 金字塔级数上限同口径）
 	constexpr uint32_t HIZ_OCCLUSION_LEVEL_MAX = 12;

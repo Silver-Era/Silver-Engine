@@ -10,7 +10,7 @@
 分配按「首个足够大的空洞」从左到右查找，末尾追加；释放仅回收区间，不移动其它演员数据。
 容量上限 = ANIMATION_PALETTE_CAPACITY；无可用区间时返回 UINT32_MAX 且不改变状态。
 */
-namespace engine
+namespace SilverEngine
 {
 	class Animation_Palette_Pool
 	{

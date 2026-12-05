@@ -5,7 +5,7 @@
 #include "src/render/Renderer/core/结果检查.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//从 TTF 文件加载字体
 	bool Render_Ui::font_load_file(uint64_t& handle_out, const std::string& path, uint32_t pixel_height)

@@ -12,7 +12,7 @@
 绑定空指针或非法片段会清空状态并返回假；未绑定时采样与时长查询均返回零值 / 假。
 片段切换由再次 build 完成，时间复位到 0 并暂停。
 */
-namespace engine
+namespace SilverEngine
 {
 	class Animation_Player
 	{

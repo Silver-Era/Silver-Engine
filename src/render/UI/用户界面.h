@@ -5,7 +5,7 @@
 #include "Engine/EngineRenderer/src/render/Input/输入快照.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//UI 域内总线（定义在 core/UI本地总线.h）
 	class Ui_Local_Bus;

@@ -9,7 +9,7 @@
 #include "Engine/EngineRenderer/src/render/Frame/帧上下文.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//核心模块窄上下文（由设备域独占持有，其余域经公开接口协作）
 	struct Render_Core_Context

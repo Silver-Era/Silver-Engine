@@ -7,7 +7,7 @@
 #include "Engine/EngineRenderer/src/render/Animation/动画应用.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	class Renderer;
 

@@ -4,7 +4,7 @@
 //内存上下文完整定义（图像创建 / 上传 / 销毁）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 	Texture_Context::~Texture_Context(void)

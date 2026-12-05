@@ -18,7 +18,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	//设置后续绘制所用混合档（切档触发图形管线重建）
 

@@ -1,7 +1,7 @@
 //获取调色板区间分配器
 #include "../动画调色板池.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//重置容量并清空分配
 	void Animation_Palette_Pool::reset(uint32_t requested_capacity)

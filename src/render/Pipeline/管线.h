@@ -11,7 +11,7 @@ Vulkan 头
 #include "Engine/EngineRenderer/src/render/Pipeline/管线数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//单个实例的浮点数（模型矩阵 16 ＋ 材质 4 ＋ 逐物体卡通 4 ＋ 逐物体暗部色调 4 ＋ 逐物体 PBR 特性 4；第 777 轮）
 	constexpr uint32_t INSTANCE_FLOAT_COUNT = 32;

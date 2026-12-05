@@ -6,7 +6,7 @@
 //帧内共享辅助（合批 / 阴影签名）
 #include "渲染器_帧内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	void Render_Device::frame_stage_descriptor_sets(Renderer* owner, Device_State& state, uint32_t slot)
 	{

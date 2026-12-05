@@ -2,7 +2,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 	Platform_Context::~Platform_Context(void)

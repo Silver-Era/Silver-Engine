@@ -12,7 +12,7 @@
 定义在 EngineFoundation），并在构造时把状态数组绑定给渲染器，渲染器负责上传与绘制。
 生命周期：构造即绑定，析构不解绑（宿主可能比渲染器活得久；绘制前各入口都会重新绑定）。
 */
-namespace engine
+namespace SilverEngine
 {
 	//粒子模拟宿主
 	class Particle_Host

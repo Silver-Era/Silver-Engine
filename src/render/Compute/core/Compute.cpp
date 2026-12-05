@@ -5,7 +5,7 @@
 //std::memcpy（自检回读）
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

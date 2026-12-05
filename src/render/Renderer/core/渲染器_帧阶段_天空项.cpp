@@ -10,7 +10,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	void Render_Device::frame_stage_sky_item(Renderer* owner, Device_State& state, uint32_t slot, const float view_proj[16], VkDeviceSize sky_instance_offset, bool sky_frame)
 	{

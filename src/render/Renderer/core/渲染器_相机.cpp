@@ -20,7 +20,7 @@
 
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造（只创建域状态，不接触 GPU 资源）
 	Render_Scene::Render_Scene(Renderer* owner, const Render_Core_Context& core_context)

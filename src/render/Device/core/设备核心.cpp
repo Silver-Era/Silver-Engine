@@ -3,7 +3,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 	Device_Core::~Device_Core(void)

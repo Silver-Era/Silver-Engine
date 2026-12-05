@@ -4,7 +4,7 @@
 //内存上下文完整定义（回读缓冲创建 / 销毁 / 主机读回）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	确保回读缓冲就绪

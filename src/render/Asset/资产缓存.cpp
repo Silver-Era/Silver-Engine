@@ -8,7 +8,7 @@
 
 //异步任务与容器
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

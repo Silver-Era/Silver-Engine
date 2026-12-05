@@ -13,7 +13,7 @@
 #include "Engine/EngineRenderer/src/render/Animation/动画门面.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	class Render_Resource;
 	class Render_Compute;

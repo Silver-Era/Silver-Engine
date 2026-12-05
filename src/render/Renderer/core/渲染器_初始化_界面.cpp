@@ -7,7 +7,7 @@
 #include "渲染器内部工具.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//初始化阶段：UI 通道 / 事件桥接 / 原生 UI（实现见 渲染器_界面.cpp）
 	bool renderer_init_ui(Renderer* owner, Device_State& state, Renderer_Config& effective)

@@ -19,7 +19,7 @@
 #include <glm/gtc/type_ptr.hpp>
 #include "渲染器内部工具.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//设置超采样抗锯齿倍率（SSAA）
 	void Render_Device::ssaa_factor_set(uint32_t factor)

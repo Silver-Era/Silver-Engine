@@ -7,7 +7,7 @@
 #include "Engine/EngineRenderer/src/render/Text/文字布局数据.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//字体上下文（前置声明；文字绘制按需查询 / 补烘字形）
 	class Font_Context;

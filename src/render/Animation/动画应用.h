@@ -12,7 +12,7 @@
 3) 按父下标升序求值世界矩阵。片段或骨架非法、时间非有限时返回假且不保证姿态内容。
 本头 Vulkan-free，供门面与上层桥接共用。
 */
-namespace engine
+namespace SilverEngine
 {
 	//按片段在 time 处构建姿态（loop 控制回绕 / 夹紧）
 	bool animation_clip_pose_build(const Animation_Clip& clip,

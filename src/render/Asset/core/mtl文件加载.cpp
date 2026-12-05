@@ -1,6 +1,6 @@
 #include "../局部命名空间使用.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	从 MTL 文件读取材质库（薄包装）

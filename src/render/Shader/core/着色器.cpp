@@ -4,7 +4,7 @@
 //获取引擎环境（锚定可执行文件目录，处理中文路径）
 #include "Engine/EngineFoundation/src/detail/methods/文件路径获取.h"
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

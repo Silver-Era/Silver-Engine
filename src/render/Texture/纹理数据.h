@@ -8,7 +8,7 @@
 只放渲染层公共面需要暴露的引擎语义类型，不含任何 Vulkan / VMA / SDL3 类型；
 由门面公共头（渲染器.h）与纹理模块共同引用，避免公共头引入层内实现细节头（纹理.h 含 Vulkan）。
 */
-namespace engine
+namespace SilverEngine
 {
 	//纹理寻址模式（用于 U / V / W 三轴同值）
 	enum class Texture_Address_Mode

@@ -4,7 +4,7 @@
 //内存上下文完整定义（构建前置校验需要其 valid()）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//析构
 	Frame_Context::~Frame_Context(void)

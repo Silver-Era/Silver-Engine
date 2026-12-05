@@ -13,7 +13,7 @@ direction = (x, y, z, 0)；cone = (cos_inner, cos_outer, attenuation, specular)�
 */
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//光源类型（与着色器分支编号一致）
 	enum class Light_Type : uint32_t

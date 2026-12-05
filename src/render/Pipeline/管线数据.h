@@ -8,7 +8,7 @@
 不含任何 Vulkan / VMA / SDL3 / glm 类型；由门面公共头（渲染器.h）与管线模块共同引用，
 避免公共头为了一个枚举而引入层内实现细节头（管线.h 含 Vulkan 类型）。
 */
-namespace engine
+namespace SilverEngine
 {
 	/*
 	混合档

@@ -8,7 +8,7 @@ SDL3 头
 */
 #include <SDL3/SDL.h>
 
-namespace engine
+namespace SilverEngine
 {
 	//命中测试（返回最上层可见且可用的控件句柄；无命中返回 0）
 	Ui_Handle Ui_Context::hit_test(float px, float py) const

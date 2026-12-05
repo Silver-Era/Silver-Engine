@@ -3,7 +3,7 @@
 #include "src/render/Renderer/core/结果检查.h"
 //std::chrono（主机侧帧耗时计时）
 
-namespace engine
+namespace SilverEngine
 {
 	//文件内部工具
 	namespace

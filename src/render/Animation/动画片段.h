@@ -10,7 +10,7 @@
 轨道按「骨骼名 ＋ 通道」绑定；关键帧时间须非负、有限、严格递增，片段时长须覆盖全部关键帧。
 平移与缩放取 value 的 xyz；旋转取 xyzw 四元数。默认空片段不合法，播放器不得进入播放态。
 */
-namespace engine
+namespace SilverEngine
 {
 	//插值模式
 	enum class Animation_Interpolation : uint8_t

@@ -2,7 +2,7 @@
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//查询物理设备的图形队列族索引
 	static bool graphics_family_query(VkPhysicalDevice physical_device, uint32_t& family_out)

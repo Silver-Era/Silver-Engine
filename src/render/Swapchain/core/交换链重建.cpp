@@ -4,7 +4,7 @@
 //内存上下文完整定义（深度图像创建 / 视图创建 / 销毁）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//选择合成模式：优先不透明，否则取支持列表中的最低位
 	static VkCompositeAlphaFlagBitsKHR composite_alpha_select(VkCompositeAlphaFlagsKHR supported)

@@ -3,7 +3,7 @@
 //std::fmod / std::sqrt（时间回绕与四元数归一化）
 #include <cmath>
 
-namespace engine
+namespace SilverEngine
 {
 	//采样时间归一
 	float animation_time_normalize(float time, float duration, bool loop)

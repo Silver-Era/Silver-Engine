@@ -23,7 +23,7 @@ namespace
 	}
 }
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	从文件创建纹理

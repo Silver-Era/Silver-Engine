@@ -18,7 +18,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	//当前聚光灯数量（第一百一十五轮）
 	uint32_t Render_Scene::spot_light_count(void) const

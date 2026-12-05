@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 #include "src/render/Renderer/core/结果检查.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	创建图像

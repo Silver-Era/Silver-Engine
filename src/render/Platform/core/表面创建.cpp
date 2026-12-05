@@ -2,7 +2,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//组装实例所需扩展清单
 	bool Platform_Context::instance_extensions_get(vector<const char*>& extensions_out) const

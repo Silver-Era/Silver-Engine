@@ -18,7 +18,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-namespace engine
+namespace SilverEngine
 {
 	//重建交换链并把旧资源压入帧延迟销毁队列
 	bool Device_State::swapchain_rebuild_deferred(uint32_t width, uint32_t height)

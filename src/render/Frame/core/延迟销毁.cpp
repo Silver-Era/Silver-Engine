@@ -4,7 +4,7 @@
 //内存上下文完整定义（旧深度图像 / 视图经内存模块归还）
 #include "src/render/Memory/内存上下文.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	压入延迟销毁条目
