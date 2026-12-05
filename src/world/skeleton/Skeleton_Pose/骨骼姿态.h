@@ -5,7 +5,7 @@
 #include "Engine/EngineSystem/src/world/skeleton/Skeleton_Asset/骨骼资产.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//单骨骼局部变换（供动画等上游系统批量写入）
 	struct Skeleton_Local_Transform

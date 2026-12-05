@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//碰撞体构建
 	optional<uint64_t> Collision_Proxy::collider_build(const string& region)

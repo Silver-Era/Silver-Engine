@@ -2,7 +2,7 @@
 //预编译头
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//逻辑帧
 	class Logics

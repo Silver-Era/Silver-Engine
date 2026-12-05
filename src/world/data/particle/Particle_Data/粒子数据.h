@@ -9,7 +9,7 @@
 而两侧仍共享同一份数据类型。
 */
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	单个粒子状态（32 字节：位置 12 ＋ 速度 12 ＋ 年龄 4 ＋ 寿命 4）

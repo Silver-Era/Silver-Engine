@@ -8,7 +8,7 @@
 //获取自有几何类型
 #include "src/collision/Common/几何类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//碰撞配置字段读取（统一基于 EngineFoundation 的字段校验工具）
 	namespace collision_detail

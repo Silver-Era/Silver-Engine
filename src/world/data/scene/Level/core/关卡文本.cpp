@@ -12,7 +12,7 @@
 //浮点文本输出（%.9g）与不抛异常解析
 //浮点有限性判定
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

@@ -4,7 +4,7 @@
 //获取自有几何类型
 #include "几何类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	单通道运动量

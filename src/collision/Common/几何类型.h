@@ -2,7 +2,7 @@
 //预编译头
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//标量类型（与子弹库标量的 float 口径一致）
 	using Scalar = float;

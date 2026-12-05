@@ -12,7 +12,7 @@
 旋转三轴可省略（度，缺省 0 = 不旋转）。
 本模块只做文本解析，不建任何 GPU 资源；资源创建与摆放由应用层装配桥完成。
 */
-namespace engine
+namespace SilverEngine
 {
 	//清单里的网格引用
 	struct Scene_Mesh_Ref

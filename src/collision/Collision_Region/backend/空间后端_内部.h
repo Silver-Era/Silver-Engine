@@ -12,7 +12,7 @@
 //获取碰撞体后端实现体（宽阶段过滤需要子部件身份）
 #include "../../Collider/backend/碰撞体后端_内部.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	宽阶段重叠过滤

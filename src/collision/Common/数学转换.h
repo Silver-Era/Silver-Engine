@@ -10,7 +10,7 @@
 //获取四元数类型
 #include "LinearMath/btQuaternion.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	几何类型转换

@@ -4,7 +4,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//事件处理
 	void Focus_System::event_process(shared_ptr<Event> evt)

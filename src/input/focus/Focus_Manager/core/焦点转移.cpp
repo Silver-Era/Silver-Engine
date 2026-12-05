@@ -2,7 +2,7 @@
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//按目标对象请求转移（主对象压栈；子对象内部转移）
 	void Focus_System::target_request(const string& target)

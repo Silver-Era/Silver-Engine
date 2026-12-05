@@ -8,7 +8,7 @@
 //获取碰撞数据类型
 #include "../../Common/碰撞数据类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//向后声明碰撞体后端
 	class Collider_Backend;

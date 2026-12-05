@@ -5,7 +5,7 @@
 #include "Engine/EngineSystem/src/collision/Common/碰撞事件.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//构造函数
 	Skeleton_System::Skeleton_System(void)

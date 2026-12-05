@@ -16,7 +16,7 @@
 //获取事件系统运行包
 #include "Engine/EngineFoundation/src/event/事件系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//碰撞代理器
 	class Collision_Proxy

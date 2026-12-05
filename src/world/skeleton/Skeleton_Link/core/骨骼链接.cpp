@@ -5,7 +5,7 @@
 #include "src/world/skeleton/Common/骨骼数学.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//按资产绑定表构建
 	bool Skeleton_Link::build(const Skeleton_Asset& asset, uint64_t collider_ID_value,

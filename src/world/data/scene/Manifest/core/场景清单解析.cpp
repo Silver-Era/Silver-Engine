@@ -8,7 +8,7 @@
 
 //文件读取与行解析
 
-namespace engine
+namespace SilverEngine
 {
 	namespace
 	{

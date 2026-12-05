@@ -14,7 +14,7 @@
 //获取数值池
 #include "Engine/EngineFoundation/src/detail/class/Number_Pool/数值池.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//碰撞空间
 	struct Collision_Region

@@ -10,7 +10,7 @@
 //获取自有几何类型
 #include "../../Common/几何类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//向后声明碰撞空间后端（用于挂载归属的反向指针）
 	class Region_Backend;

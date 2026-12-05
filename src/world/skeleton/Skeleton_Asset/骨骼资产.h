@@ -5,7 +5,7 @@
 #include <nlohmann/json.hpp>
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	骨骼与碰撞子部件的绑定模板

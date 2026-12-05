@@ -3,7 +3,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/数值校验.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	发射器参数是否合法

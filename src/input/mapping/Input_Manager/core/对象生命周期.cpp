@@ -4,7 +4,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//对象创建
 	void Input_Manager::object_create(const json& config)

@@ -4,7 +4,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//配置加载处理
 	void Input_Manager::config_apply(const json& config)

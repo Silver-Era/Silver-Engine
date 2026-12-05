@@ -15,7 +15,7 @@
 相机 / 光照 / 雾三组 ＋ 资产声明 ＋ 材质实例声明。
 本模块全部结构为纯数据（图形 API-free），不持有任何 GPU 句柄。
 */
-namespace engine
+namespace SilverEngine
 {
 	/*
 	材质实例声明（第四百六十六轮；方向七阶段 B）

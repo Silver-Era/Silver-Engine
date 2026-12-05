@@ -4,7 +4,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//目标是否在模态闸门内（无模态时恒为真）
 	bool Focus_System::object_within_modal(const string& name) const

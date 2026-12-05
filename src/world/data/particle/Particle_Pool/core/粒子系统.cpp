@@ -3,7 +3,7 @@
 //std::sqrt
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	容量设置（钳制到 [1, PARTICLE_CAPACITY_MAX]）

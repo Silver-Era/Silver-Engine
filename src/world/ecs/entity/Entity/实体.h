@@ -3,7 +3,7 @@
 #include "Engine/EngineSystem/common/前置头文件包含.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	实体句柄

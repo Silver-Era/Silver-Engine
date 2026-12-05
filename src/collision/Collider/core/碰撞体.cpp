@@ -2,7 +2,7 @@
 //获取碰撞体后端声明
 #include "src/collision/Collider/backend/碰撞体后端.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//构造函数（分配碰撞体后端）
 	Collider::Collider()

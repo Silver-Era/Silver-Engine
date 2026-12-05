@@ -9,7 +9,7 @@
 本头不含任何 Vulkan / VMA / SDL3 / glm 类型；渲染层在
 `Engine/EngineRenderer/src/render/Scene/场景数据.h` 留转发头承接本头，故既有包含路径仍然有效。
 */
-namespace engine
+namespace SilverEngine
 {
 	/*
 	相机组（第四十七轮拆分）

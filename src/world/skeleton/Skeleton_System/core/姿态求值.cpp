@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//姿态求值（复用骨骼姿态模块的中立求值）
 	bool Skeleton_System::pose_evaluate(Skeleton_Pose& pose) const

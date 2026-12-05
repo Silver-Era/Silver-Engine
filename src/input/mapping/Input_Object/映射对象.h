@@ -7,7 +7,7 @@
 #include "../../common/输入类型.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	输入映射对象

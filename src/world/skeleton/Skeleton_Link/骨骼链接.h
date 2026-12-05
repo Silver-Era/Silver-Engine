@@ -7,7 +7,7 @@
 #include "Engine/EngineSystem/src/world/skeleton/Skeleton_Pose/骨骼姿态.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	单条骨骼到碰撞子部件的绑定

@@ -9,7 +9,7 @@
 本模块只负责「关卡文本 ↔ 关卡数据」的文本层职责：
 不校验资产文件是否存在、不建 GPU 资源、不做场景应用。
 */
-namespace engine
+namespace SilverEngine
 {
 	/*
 	读取关卡文本

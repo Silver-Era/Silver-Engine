@@ -6,7 +6,7 @@
 //获取逻辑帧操作工具
 #include "Engine/EngineSystem/common/runtime/逻辑帧.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//执行碰撞检测（返回碰撞详情，含接触点/法线/穿透深度）
 	std::optional<std::vector<Collision_Detail>> Collision_Region::detect_detail(void)

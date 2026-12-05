@@ -7,14 +7,14 @@
 namespace
 {
 	//「主键 + 修饰掩码」组合标识
-	uint64_t binding_token(const engine::Input_Key& key, const uint8_t& modifier_mask)
+	uint64_t binding_token(const SilverEngine::Input_Key& key, const uint8_t& modifier_mask)
 	{
 		return (static_cast<uint64_t>(key) << 8) | modifier_mask;
 	}
 }
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//对象存在性
 	bool Input_Manager::object_exist(const string& name) const

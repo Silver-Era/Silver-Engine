@@ -16,7 +16,7 @@
 //获取碰撞配置字段读取工具
 #include "src/collision/Common/字段读取.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//引入字段读取工具
 	using namespace collision_detail;

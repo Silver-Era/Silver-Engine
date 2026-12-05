@@ -8,7 +8,7 @@
 //获取无序集合
 #include <unordered_set>
 
-namespace engine
+namespace SilverEngine
 {
 	//文件内部辅助设施（不对外暴露）
 	namespace

@@ -8,7 +8,7 @@
 //获取运动量类型
 #include "../Common/运动类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//向后声明碰撞体后端
 	class Collider_Backend;

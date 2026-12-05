@@ -8,7 +8,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//实现体定义（沿用内部头的通用实现体，供公开句柄持有）
 	struct Collider_Backend::Impl : Collider_Backend_Impl

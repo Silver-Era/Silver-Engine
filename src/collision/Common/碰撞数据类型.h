@@ -4,7 +4,7 @@
 //获取自有几何类型
 #include "几何类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//碰撞结果（精确到子部件）
 	struct Collision_Result

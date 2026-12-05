@@ -8,7 +8,7 @@
 //获取运动量类型
 #include "../../Common/运动类型.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//向后声明内部访问器
 	struct Collider_Backend_Access;

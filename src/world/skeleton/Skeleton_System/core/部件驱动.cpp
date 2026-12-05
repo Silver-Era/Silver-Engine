@@ -3,7 +3,7 @@
 #include "src/world/skeleton/Common/骨骼数学.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//文件内部辅助设施（不对外暴露）
 	namespace

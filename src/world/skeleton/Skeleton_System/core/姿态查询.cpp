@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//骨骼局部变换写入
 	bool Skeleton_System::bone_local_set(ECS_Store& store, Entity entity, uint32_t bone,

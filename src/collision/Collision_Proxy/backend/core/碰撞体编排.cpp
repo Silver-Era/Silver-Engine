@@ -2,7 +2,7 @@
 //获取日志系统
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 
-namespace engine
+namespace SilverEngine
 {
 	//碰撞体构建
 	bool Proxy_Backend::collider_build(const string& region, uint64_t& collider_ID)

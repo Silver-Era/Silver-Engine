@@ -4,7 +4,7 @@
 //获取碰撞空间（含碰撞空间后端）
 #include "../../Collision_Region/碰撞空间.h"
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	碰撞代理器后端

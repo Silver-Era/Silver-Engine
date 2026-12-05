@@ -10,7 +10,7 @@
 #include <typeindex>
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	/*
 	世界 —— ECS 统一入口

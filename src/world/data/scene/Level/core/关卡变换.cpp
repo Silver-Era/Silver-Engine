@@ -1,7 +1,7 @@
 #include "../局部命名空间使用.h"
 //三角函数与常量
 
-namespace engine
+namespace SilverEngine
 {
 	/*
 	构造关卡对象的变换矩阵（第四百三十一轮迁入系统层）

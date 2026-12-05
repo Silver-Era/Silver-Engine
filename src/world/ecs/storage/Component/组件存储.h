@@ -5,7 +5,7 @@
 #include "Engine/EngineFoundation/src/object/Object_Pool/对象池.h"
 
 //游戏引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//组件类型约束 —— 含可赋值的 owner 字段、可移动
 	template <typename C>

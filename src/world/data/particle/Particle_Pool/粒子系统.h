@@ -10,7 +10,7 @@
 #include "Engine/EngineSystem/src/world/data/particle/Particle_Data/粒子数据.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
 	//粒子池
 	class Particle_System
