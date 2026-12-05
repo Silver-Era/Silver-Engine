@@ -13,8 +13,8 @@ class Random_Generator_Test : public ::testing::Test
 TEST_F(Random_Generator_Test, 同种子序列一致)
 {
 	//同种子生成器
-	engine::Random_Generator<int64_t> first(12345);
-	engine::Random_Generator<int64_t> second(12345);
+	SilverEngine::Random_Generator<int64_t> first(12345);
+	SilverEngine::Random_Generator<int64_t> second(12345);
 	//逐位比较一百个随机数
 	for (int i = 0; i < 100; ++i)
 		EXPECT_EQ(first(), second());
@@ -24,8 +24,8 @@ TEST_F(Random_Generator_Test, 同种子序列一致)
 TEST_F(Random_Generator_Test, 不同种子序列不同)
 {
 	//不同种子生成器
-	engine::Random_Generator<int64_t> first(1);
-	engine::Random_Generator<int64_t> second(2);
+	SilverEngine::Random_Generator<int64_t> first(1);
+	SilverEngine::Random_Generator<int64_t> second(2);
 	//至少有一位取值不同
 	bool different = false;
 	for (int i = 0; i < 10; ++i)
@@ -41,7 +41,7 @@ TEST_F(Random_Generator_Test, 不同种子序列不同)
 TEST_F(Random_Generator_Test, 重设种子后复现序列)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(777);
+	SilverEngine::Random_Generator<int64_t> generator(777);
 	//记录首批取值
 	std::vector<int64_t> first_round;
 	for (int i = 0; i < 20; ++i)
@@ -57,7 +57,7 @@ TEST_F(Random_Generator_Test, 重设种子后复现序列)
 TEST_F(Random_Generator_Test, 闭区间内取值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(2024);
+	SilverEngine::Random_Generator<int64_t> generator(2024);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{
@@ -74,7 +74,7 @@ TEST_F(Random_Generator_Test, 闭区间内取值)
 TEST_F(Random_Generator_Test, 负区间内取值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(2025);
+	SilverEngine::Random_Generator<int64_t> generator(2025);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{
@@ -91,7 +91,7 @@ TEST_F(Random_Generator_Test, 负区间内取值)
 TEST_F(Random_Generator_Test, 全负区间内取值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(2026);
+	SilverEngine::Random_Generator<int64_t> generator(2026);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{
@@ -108,7 +108,7 @@ TEST_F(Random_Generator_Test, 全负区间内取值)
 TEST_F(Random_Generator_Test, 单点区间返回定值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(7);
+	SilverEngine::Random_Generator<int64_t> generator(7);
 	//重复抽样一百次
 	for (int i = 0; i < 100; ++i)
 		EXPECT_EQ(generator(7, 7), 7);
@@ -118,7 +118,7 @@ TEST_F(Random_Generator_Test, 单点区间返回定值)
 TEST_F(Random_Generator_Test, 区间颠倒自动交换)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(11);
+	SilverEngine::Random_Generator<int64_t> generator(11);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{
@@ -135,7 +135,7 @@ TEST_F(Random_Generator_Test, 区间颠倒自动交换)
 TEST_F(Random_Generator_Test, 小范围抽样覆盖全部取值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(99);
+	SilverEngine::Random_Generator<int64_t> generator(99);
 	//取值命中标记
 	std::set<int64_t> hit;
 	//抽样一万次
@@ -149,7 +149,7 @@ TEST_F(Random_Generator_Test, 小范围抽样覆盖全部取值)
 TEST_F(Random_Generator_Test, 全范围生成不重复)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(1234);
+	SilverEngine::Random_Generator<int64_t> generator(1234);
 	//记录首批取值
 	std::set<int64_t> values;
 	//连续生成一百个全范围随机数
@@ -163,7 +163,7 @@ TEST_F(Random_Generator_Test, 全范围生成不重复)
 TEST_F(Random_Generator_Test, 极值区间不溢出)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(555);
+	SilverEngine::Random_Generator<int64_t> generator(555);
 	//在最小值与临近区间抽样
 	for (int i = 0; i < 100; ++i)
 	{
@@ -180,7 +180,7 @@ TEST_F(Random_Generator_Test, 极值区间不溢出)
 TEST_F(Random_Generator_Test, 无种子构造可用)
 {
 	//缺省构造生成器
-	engine::Random_Generator<int64_t> generator;
+	SilverEngine::Random_Generator<int64_t> generator;
 	//连续两次取值
 	const int64_t first = generator();
 	const int64_t second = generator();
@@ -192,7 +192,7 @@ TEST_F(Random_Generator_Test, 无种子构造可用)
 TEST_F(Random_Generator_Test, 同种子重置多次序列一致)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(12345);
+	SilverEngine::Random_Generator<int64_t> generator(12345);
 	//记录基准序列
 	std::vector<int64_t> baseline;
 	for (int i = 0; i < 30; ++i)
@@ -212,8 +212,8 @@ TEST_F(Random_Generator_Test, 同种子重置多次序列一致)
 TEST_F(Random_Generator_Test, 邻近种子序列差异)
 {
 	//相邻种子生成器
-	engine::Random_Generator<int64_t> first(100);
-	engine::Random_Generator<int64_t> second(101);
+	SilverEngine::Random_Generator<int64_t> first(100);
+	SilverEngine::Random_Generator<int64_t> second(101);
 	//差异标记
 	bool different = false;
 	//比较前二十个取值
@@ -230,7 +230,7 @@ TEST_F(Random_Generator_Test, 邻近种子序列差异)
 TEST_F(Random_Generator_Test, 小区间端点均可达)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(321);
+	SilverEngine::Random_Generator<int64_t> generator(321);
 	//取值命中标记
 	std::set<int64_t> hit;
 	//抽样五百次
@@ -245,7 +245,7 @@ TEST_F(Random_Generator_Test, 小区间端点均可达)
 TEST_F(Random_Generator_Test, 负数单点区间返回定值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(322);
+	SilverEngine::Random_Generator<int64_t> generator(322);
 	//重复抽样一百次
 	for (int i = 0; i < 100; ++i)
 		EXPECT_EQ(generator(-3, -3), -3);
@@ -255,7 +255,7 @@ TEST_F(Random_Generator_Test, 负数单点区间返回定值)
 TEST_F(Random_Generator_Test, 全负大区间受约束)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(323);
+	SilverEngine::Random_Generator<int64_t> generator(323);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{
@@ -272,7 +272,7 @@ TEST_F(Random_Generator_Test, 全负大区间受约束)
 TEST_F(Random_Generator_Test, 大跨度区间受约束)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(324);
+	SilverEngine::Random_Generator<int64_t> generator(324);
 	//大跨度下界
 	const int64_t low = -4000000000000000000LL;
 	//大跨度上界
@@ -293,7 +293,7 @@ TEST_F(Random_Generator_Test, 大跨度区间受约束)
 TEST_F(Random_Generator_Test, 小范围直方覆盖全部取值)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(325);
+	SilverEngine::Random_Generator<int64_t> generator(325);
 	//取值命中标记
 	std::set<int64_t> hit;
 	//抽样五千次
@@ -307,7 +307,7 @@ TEST_F(Random_Generator_Test, 小范围直方覆盖全部取值)
 TEST_F(Random_Generator_Test, 种子切换后原种子重现)
 {
 	//原种子生成器
-	engine::Random_Generator<int64_t> generator(8080);
+	SilverEngine::Random_Generator<int64_t> generator(8080);
 	//记录原种子首批取值
 	std::vector<int64_t> origin_values;
 	for (int i = 0; i < 20; ++i)
@@ -327,7 +327,7 @@ TEST_F(Random_Generator_Test, 种子切换后原种子重现)
 TEST_F(Random_Generator_Test, 三十二位整型区间受约束)
 {
 	//固定种子生成器
-	engine::Random_Generator<int32_t> generator(326);
+	SilverEngine::Random_Generator<int32_t> generator(326);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{
@@ -344,7 +344,7 @@ TEST_F(Random_Generator_Test, 三十二位整型区间受约束)
 TEST_F(Random_Generator_Test, 大区间颠倒自动交换)
 {
 	//固定种子生成器
-	engine::Random_Generator<int64_t> generator(327);
+	SilverEngine::Random_Generator<int64_t> generator(327);
 	//重复抽样一千次
 	for (int i = 0; i < 1000; ++i)
 	{

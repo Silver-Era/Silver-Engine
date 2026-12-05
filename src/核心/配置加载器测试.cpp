@@ -20,11 +20,11 @@ protected:
 	static constexpr uint64_t object_key = 1;
 
 	//事件中转器
-	engine::Event_Broker broker{};
+	SilverEngine::Event_Broker broker{};
 	//被测配置加载器
-	engine::Config_Loader loader{};
+	SilverEngine::Config_Loader loader{};
 	//投递到的配置事件
-	std::vector<std::shared_ptr<engine::Event>> delivered{};
+	std::vector<std::shared_ptr<SilverEngine::Event>> delivered{};
 
 	//条目事件类别（缺省回落 Config；置空表示条目不写该字段）
 	std::string entry_category = "Config";
@@ -53,15 +53,15 @@ protected:
 	{
 		//清除本次用例产生的测试根目录
 		if (!root_name.empty())
-			std::filesystem::remove_all(engine::detail::exe_dir_get() /
-				engine::detail::string_to_path(root_name));
+			std::filesystem::remove_all(SilverEngine::detail::exe_dir_get() /
+				SilverEngine::detail::string_to_path(root_name));
 	}
 
 	//绝对路径获取
 	static std::filesystem::path absolute_get(const std::string& text)
 	{
 		//以可执行文件目录为基准拼接
-		return engine::detail::exe_dir_get() / engine::detail::string_to_path(text);
+		return SilverEngine::detail::exe_dir_get() / SilverEngine::detail::string_to_path(text);
 	}
 
 	//可信根目录准备（nest 为真时把对象目录下探一层，用于区分可信根目录与对象自身目录）
@@ -120,17 +120,17 @@ protected:
 	void loader_attach(void)
 	{
 		//绑定中转站接入端口
-		loader.event_terminal->bind(engine::Port_ID::Broker_Attacher,
+		loader.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 			[this](const std::string& name, const uint64_t& acl_key,
-				std::function<void(std::shared_ptr<engine::Event>)> entry)
+				std::function<void(std::shared_ptr<SilverEngine::Event>)> entry)
 			{ broker.attach(name, acl_key, entry); });
 		//绑定单事件发送端口
-		loader.event_terminal->bind(engine::Port_ID::Evt_Sender,
-			[this](std::shared_ptr<engine::Event> evt)
+		loader.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+			[this](std::shared_ptr<SilverEngine::Event> evt)
 			{ broker.receive(evt); });
 		//绑定多事件发送端口
-		loader.event_terminal->bind(engine::Port_ID::Evts_Sender,
-			[this](std::vector<std::shared_ptr<engine::Event>> events)
+		loader.event_terminal->bind(SilverEngine::Port_ID::Evts_Sender,
+			[this](std::vector<std::shared_ptr<SilverEngine::Event>> events)
 			{ broker.receive(events); });
 		//接入中转站
 		loader.attach();
@@ -141,7 +141,7 @@ protected:
 	{
 		//登记订阅对象并留存投递的配置事件
 		broker.attach(object_name, object_key,
-			[this](std::shared_ptr<engine::Event> evt) { delivered.push_back(evt); });
+			[this](std::shared_ptr<SilverEngine::Event> evt) { delivered.push_back(evt); });
 
 		//构造订阅事件清单
 		nlohmann::json subscribed_events = nlohmann::json::array();
@@ -157,7 +157,7 @@ protected:
 		payload["acl_key"] = object_key;
 		payload["subscribed_events"] = subscribed_events;
 		//送交中转站（由中转站自身登记该订阅清单）
-		broker.receive(std::make_shared<engine::Event>("", "", "Subscribed_Events", "Add", payload));
+		broker.receive(std::make_shared<SilverEngine::Event>("", "", "Subscribed_Events", "Add", payload));
 	}
 
 	//事件发送（定向到配置加载器）

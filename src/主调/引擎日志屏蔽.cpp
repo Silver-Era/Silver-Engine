@@ -9,7 +9,7 @@
 #include "Engine/EngineFoundation/src/detail/methods/路径字符串转换.h"
 
 //引擎命名空间
-namespace engine
+namespace SilverEngine
 {
     //屏蔽日志文件在「可执行文件目录」下的相对位置：落在同目录的 out/ 子目录，不污染层根
     static const char* 屏蔽日志相对路径 = "out/引擎运行日志.txt";

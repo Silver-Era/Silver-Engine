@@ -31,9 +31,9 @@ static std::string log_test_dir()
 static std::string log_read(const std::string& file_name)
 {
 	//先把日志系统缓冲落盘（文件输出目标按阈值批量落盘，读取前需显式刷新）
-	engine::logger.stream_flush();
+	SilverEngine::logger.stream_flush();
 	//以字符串路径打开文件（兼容中文路径）
-	std::ifstream reader(engine::detail::string_to_path(file_name));
+	std::ifstream reader(SilverEngine::detail::string_to_path(file_name));
 	//拼接各行内容
 	std::string content;
 	std::string line;
@@ -47,7 +47,7 @@ static void log_remove(const std::string& file_name)
 {
 	//删除残留探针文件
 	std::error_code remove_info;
-	std::filesystem::remove(engine::detail::string_to_path(file_name), remove_info);
+	std::filesystem::remove(SilverEngine::detail::string_to_path(file_name), remove_info);
 }
 //全部探针日志文件名（用例前后统一清理，避免残留文件）
 static const char* const log_probe_files[] =
@@ -112,15 +112,15 @@ protected:
 	void SetUp() override
 	{
 		//关闭引擎日志屏蔽：本套件要验证「未绑定 → 走控制台」的兜底行为
-		engine::日志屏蔽_关闭();
+		SilverEngine::日志屏蔽_关闭();
 		//设置日志根目录为整个项目，使本套件的输出流绑定获准
-		engine::logger.root_set("");
+		SilverEngine::logger.root_set("");
 		//清空三张输出许可表，避免用例之间互相影响
-		engine::logger.rule_clear();
+		SilverEngine::logger.rule_clear();
 		//清除本文件路径节点自有流
-		engine::logger.stream_clear(log_test_path());
+		SilverEngine::logger.stream_clear(log_test_path());
 		//清除本文件目录节点自有流
-		engine::logger.stream_clear(log_test_dir());
+		SilverEngine::logger.stream_clear(log_test_dir());
 		//清理上次运行可能残留的探针文件
 		log_remove_all();
 	}
@@ -128,18 +128,18 @@ protected:
 	void TearDown() override
 	{
 		//清除本文件路径节点自有流
-		engine::logger.stream_clear(log_test_path());
+		SilverEngine::logger.stream_clear(log_test_path());
 		//清除本文件目录节点自有流
-		engine::logger.stream_clear(log_test_dir());
+		SilverEngine::logger.stream_clear(log_test_dir());
 		//清除根节点自有流
-		engine::logger.stream_clear("");
+		SilverEngine::logger.stream_clear("");
 		//绑定清除后文件流已释放，此时清理探针文件
 		log_remove_all();
 		//清除日志根目录与三张输出许可表，恢复初始态
-		engine::logger.root_clear();
-		engine::logger.rule_clear();
+		SilverEngine::logger.root_clear();
+		SilverEngine::logger.rule_clear();
 		//恢复引擎日志屏蔽：其余套件不应把引擎日志混进 googletest 的输出
-		engine::日志屏蔽_开启();
+		SilverEngine::日志屏蔽_开启();
 	}
 };
 
@@ -152,7 +152,7 @@ TEST_F(Log_Test, 信息输出带类型前缀)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条信息日志
-		engine::logger.info("数值={}", 42);
+		SilverEngine::logger.info("数值={}", 42);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -171,7 +171,7 @@ TEST_F(Log_Test, 警告输出带类型前缀)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条警告日志
-		engine::logger.warn("资源缺失：{}", "贴图");
+		SilverEngine::logger.warn("资源缺失：{}", "贴图");
 		//取回输出内容
 		output = capture.text();
 	}
@@ -190,7 +190,7 @@ TEST_F(Log_Test, 错误输出带类型前缀)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条错误日志
-		engine::logger.error("初始化失败：{}", 3);
+		SilverEngine::logger.error("初始化失败：{}", 3);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -209,7 +209,7 @@ TEST_F(Log_Test, 调试输出带类型前缀)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条调试日志
-		engine::logger.debug("帧耗时：{}", 16.6);
+		SilverEngine::logger.debug("帧耗时：{}", 16.6);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -228,7 +228,7 @@ TEST_F(Log_Test, 多参数格式化)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出含两个占位符的日志
-		engine::logger.info("{}与{}", "甲", 5);
+		SilverEngine::logger.info("{}与{}", "甲", 5);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -245,7 +245,7 @@ TEST_F(Log_Test, 无占位符输出原文)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出不含占位符的日志
-		engine::logger.info("启动完成");
+		SilverEngine::logger.info("启动完成");
 		//取回输出内容
 		output = capture.text();
 	}
@@ -264,7 +264,7 @@ TEST_F(Log_Test, 错误码格式化特化)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//以错误码为参数输出日志
-		engine::logger.info("系统调用失败：{}", error_info);
+		SilverEngine::logger.info("系统调用失败：{}", error_info);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -281,12 +281,12 @@ TEST_F(Log_Test, 文件节点绑定后日志落文件)
 	const std::string file_name = "engine_log_probe.txt";
 
 	//把本文件路径节点绑定到该文件
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), file_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), file_name));
 	//此时输出一条信息日志
-	engine::logger.info("落盘探针 {}", 7);
+	SilverEngine::logger.info("落盘探针 {}", 7);
 
 	//文件应被创建
-	ASSERT_TRUE(std::filesystem::exists(engine::detail::string_to_path(file_name)));
+	ASSERT_TRUE(std::filesystem::exists(SilverEngine::detail::string_to_path(file_name)));
 
 	//读回文件内容
 	const std::string content = log_read(file_name);
@@ -305,7 +305,7 @@ TEST_F(Log_Test, 未绑定路径时走控制台)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条信息日志
-		engine::logger.info("控制台落点 {}", 1);
+		SilverEngine::logger.info("控制台落点 {}", 1);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -322,10 +322,10 @@ TEST_F(Log_Test, 四级日志连续写出)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//依次输出四个等级的日志
-		engine::logger.info("信息 {}", 1);
-		engine::logger.warn("警告 {}", 2);
-		engine::logger.error("错误 {}", 3);
-		engine::logger.debug("调试 {}", 4);
+		SilverEngine::logger.info("信息 {}", 1);
+		SilverEngine::logger.warn("警告 {}", 2);
+		SilverEngine::logger.error("错误 {}", 3);
+		SilverEngine::logger.debug("调试 {}", 4);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -348,7 +348,7 @@ TEST_F(Log_Test, 混合类型参数替换)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出含三种类型占位符的日志
-		engine::logger.info("整数{}浮点{}文本{}", 7, 2.5, std::string("甲"));
+		SilverEngine::logger.info("整数{}浮点{}文本{}", 7, 2.5, std::string("甲"));
 		//取回输出内容
 		output = capture.text();
 	}
@@ -365,7 +365,7 @@ TEST_F(Log_Test, 空字符串消息可写出)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条空消息
-		engine::logger.info("");
+		SilverEngine::logger.info("");
 		//取回输出内容
 		output = capture.text();
 	}
@@ -382,7 +382,7 @@ TEST_F(Log_Test, 含中文消息完整输出)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//输出一条中文消息
-		engine::logger.info("中文消息：{}", "测试");
+		SilverEngine::logger.info("中文消息：{}", "测试");
 		//取回输出内容
 		output = capture.text();
 	}
@@ -401,7 +401,7 @@ TEST_F(Log_Test, 超长消息可完整输出)
 		//开始捕获控制台输出
 		Console_Capture capture;
 		//以超长文本为参数输出日志
-		engine::logger.info("{}", long_text);
+		SilverEngine::logger.info("{}", long_text);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -421,7 +421,7 @@ TEST_F(Log_Test, 连续大量写出稳定)
 		Console_Capture capture;
 		//连续写出两千条日志
 		for (int index = 0; index < 2000; ++index)
-			engine::logger.info("批量日志 {}", index);
+			SilverEngine::logger.info("批量日志 {}", index);
 		//取回输出内容
 		output = capture.text();
 	}
@@ -438,9 +438,9 @@ TEST_F(Log_Test, 目录节点绑定后后代继承)
 	const std::string file_name = "engine_log_dir_probe.txt";
 
 	//把本文件所在目录节点绑定到该文件
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_dir(), file_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_dir(), file_name));
 	//此时输出一条信息日志
-	engine::logger.info("目录继承 {}", 1);
+	SilverEngine::logger.info("目录继承 {}", 1);
 
 	//日志应经目录节点继承落到文件
 	const std::string content = log_read(file_name);
@@ -454,10 +454,10 @@ TEST_F(Log_Test, 子节点自有流覆盖父节点流)
 	const std::string parent_name = "engine_log_parent.txt";
 	const std::string child_name = "engine_log_child.txt";
 	//先绑定目录节点，再绑定文件节点
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_dir(), parent_name));
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), child_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_dir(), parent_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), child_name));
 	//此时输出一条信息日志
-	engine::logger.info("子节点覆盖 {}", 2);
+	SilverEngine::logger.info("子节点覆盖 {}", 2);
 
 	//日志应落到文件节点自有输出流
 	EXPECT_NE(log_read(child_name).find("[INFO]子节点覆盖 2"), std::string::npos);
@@ -472,12 +472,12 @@ TEST_F(Log_Test, 清空子节点后回落父节点流)
 	const std::string parent_name = "engine_log_fall_parent.txt";
 	const std::string child_name = "engine_log_fall_child.txt";
 	//绑定目录节点与文件节点
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_dir(), parent_name));
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), child_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_dir(), parent_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), child_name));
 	//清空文件节点自有输出流
-	ASSERT_TRUE(engine::logger.stream_clear(log_test_path()));
+	ASSERT_TRUE(SilverEngine::logger.stream_clear(log_test_path()));
 	//此时输出一条信息日志
-	engine::logger.info("回落父流 {}", 3);
+	SilverEngine::logger.info("回落父流 {}", 3);
 
 	//日志应回落到目录节点输出流
 	EXPECT_NE(log_read(parent_name).find("[INFO]回落父流 3"), std::string::npos);
@@ -492,10 +492,10 @@ TEST_F(Log_Test, 同节点多流全量输出)
 	const std::string first_name = "engine_log_multi_one.txt";
 	const std::string second_name = "engine_log_multi_two.txt";
 	//对同一路径节点连续绑定两个输出流
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), first_name));
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), second_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), first_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), second_name));
 	//此时输出一条信息日志
-	engine::logger.info("多流输出 {}", 4);
+	SilverEngine::logger.info("多流输出 {}", 4);
 
 	//两个文件都应收到同一条日志
 	EXPECT_NE(log_read(first_name).find("[INFO]多流输出 4"), std::string::npos);
@@ -509,21 +509,21 @@ TEST_F(Log_Test, 目录节点后绑定按公共前缀归并)
 	const std::string child_name = "engine_log_merge_child.txt";
 	const std::string parent_name = "engine_log_merge_parent.txt";
 	//先绑定文件节点（此时树上仅存在该文件路径节点）
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), child_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), child_name));
 	//输出一条日志，应落到文件节点输出流
-	engine::logger.info("先绑文件 {}", 5);
+	SilverEngine::logger.info("先绑文件 {}", 5);
 	EXPECT_NE(log_read(child_name).find("[INFO]先绑文件 5"), std::string::npos);
 
 	//后绑定目录节点（与既存文件节点共享公共前缀而成为其父节点）
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_dir(), parent_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_dir(), parent_name));
 	//文件节点自有输出流优先，日志仍落文件节点输出流
-	engine::logger.info("后绑目录 {}", 6);
+	SilverEngine::logger.info("后绑目录 {}", 6);
 	EXPECT_NE(log_read(child_name).find("[INFO]后绑目录 6"), std::string::npos);
 	EXPECT_EQ(log_read(parent_name).find("后绑目录"), std::string::npos);
 
 	//清空文件节点后日志回落目录节点输出流
-	ASSERT_TRUE(engine::logger.stream_clear(log_test_path()));
-	engine::logger.info("回落目录 {}", 7);
+	ASSERT_TRUE(SilverEngine::logger.stream_clear(log_test_path()));
+	SilverEngine::logger.info("回落目录 {}", 7);
 	EXPECT_NE(log_read(parent_name).find("[INFO]回落目录 7"), std::string::npos);
 }
 
@@ -534,9 +534,9 @@ TEST_F(Log_Test, 根节点绑定后全体继承)
 	const std::string file_name = "engine_log_root_probe.txt";
 
 	//把根路径节点绑定到该文件
-	ASSERT_TRUE(engine::logger.stream_bind("", file_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind("", file_name));
 	//此时输出一条信息日志
-	engine::logger.info("根流继承 {}", 8);
+	SilverEngine::logger.info("根流继承 {}", 8);
 
 	//日志应经根节点继承落到文件
 	EXPECT_NE(log_read(file_name).find("[INFO]根流继承 8"), std::string::npos);
@@ -549,9 +549,9 @@ TEST_F(Log_Test, 流对象重载绑定内存流)
 	std::shared_ptr<std::ostringstream> memory(new(std::nothrow) std::ostringstream());
 	ASSERT_TRUE(memory);
 	//把内存流绑定到本文件路径节点
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), memory));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), memory));
 	//此时输出一条信息日志
-	engine::logger.info("内存流输出 {}", 9);
+	SilverEngine::logger.info("内存流输出 {}", 9);
 
 	//内存流应收到该日志
 	EXPECT_NE(memory->str().find("[INFO]内存流输出 9"), std::string::npos);
@@ -561,14 +561,14 @@ TEST_F(Log_Test, 流对象重载绑定内存流)
 TEST_F(Log_Test, 空输出流绑定被拒绝)
 {
 	//绑定空输出流应返回失败
-	EXPECT_FALSE(engine::logger.stream_bind(log_test_path(), engine::Log::Stream()));
+	EXPECT_FALSE(SilverEngine::logger.stream_bind(log_test_path(), SilverEngine::Log::Stream()));
 }
 
 //清空失败：清空不存在路径节点应返回失败
 TEST_F(Log_Test, 清空不存在节点返回失败)
 {
 	//清空不存在的路径节点应返回失败
-	EXPECT_FALSE(engine::logger.stream_clear("不存在的路径/不存在的文件.hpp"));
+	EXPECT_FALSE(SilverEngine::logger.stream_clear("不存在的路径/不存在的文件.hpp"));
 }
 
 //多线程保护：多线程并发输出时日志行完整不交错
@@ -578,7 +578,7 @@ TEST_F(Log_Test, 多线程并发输出不交错)
 	std::shared_ptr<std::ostringstream> memory(new(std::nothrow) std::ostringstream());
 	ASSERT_TRUE(memory);
 	//把内存流绑定到本文件路径节点
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), memory));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), memory));
 
 	//四个线程各写一百条带序号的日志
 	std::vector<std::thread> workers;
@@ -587,7 +587,7 @@ TEST_F(Log_Test, 多线程并发输出不交错)
 			{
 				//逐条写出带线程号与序号的日志
 				for (int seq = 0; seq < 100; ++seq)
-					engine::logger.info("并发标记 {}:{}", index, seq);
+					SilverEngine::logger.info("并发标记 {}:{}", index, seq);
 			});
 	//等待全部线程结束
 	for (std::thread& worker : workers)
@@ -616,11 +616,11 @@ TEST_F(Log_Test, 多线程并发输出不交错)
 TEST_F(Log_Test, 根目录未设置时绑定被拒绝)
 {
 	//清除夹具设置的日志根目录，回到未设置状态
-	engine::logger.root_clear();
+	SilverEngine::logger.root_clear();
 	//开始捕获控制台输出
 	Console_Capture capture;
 	//未设根目录时绑定应被拒绝
-	EXPECT_FALSE(engine::logger.stream_bind(log_test_path(), "engine_log_probe.txt"));
+	EXPECT_FALSE(SilverEngine::logger.stream_bind(log_test_path(), "engine_log_probe.txt"));
 	//应打印告警日志
 	EXPECT_NE(capture.text().find("根目录未设置"), std::string::npos);
 }
@@ -631,18 +631,18 @@ TEST_F(Log_Test, 根目录之外日志被截断)
 	//日志文件名
 	const std::string file_name = "engine_log_dir_probe.txt";
 	//把日志根目录设为本文件所在目录（本文件恰在其内）
-	engine::logger.root_set(log_test_dir());
+	SilverEngine::logger.root_set(log_test_dir());
 	//绑定本文件目录节点到该文件
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_dir(), file_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_dir(), file_name));
 	//域内输出一条日志
-	engine::logger.info("域内输出 {}", 21);
+	SilverEngine::logger.info("域内输出 {}", 21);
 	//域内日志应正常落盘
 	EXPECT_NE(log_read(file_name).find("[INFO]域内输出 21"), std::string::npos);
 
 	//把日志根目录改到一个不含本文件的目录（本用例位于 Engine/EngineFoundation 下）
-	engine::logger.root_set("Engine/EngineSystem");
+	SilverEngine::logger.root_set("Engine/EngineSystem");
 	//域外再输出一条日志
-	engine::logger.info("域外输出 {}", 22);
+	SilverEngine::logger.info("域外输出 {}", 22);
 	//域外日志应被越界截断，不落盘
 	EXPECT_EQ(log_read(file_name).find("域外输出 22"), std::string::npos);
 }
@@ -653,12 +653,12 @@ TEST_F(Log_Test, 级别不可输出被截断)
 	//日志文件名
 	const std::string file_name = "engine_log_probe.txt";
 	//绑定本文件路径节点到该文件
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), file_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), file_name));
 	//把 DEBUG 级别设为不可输出
-	engine::logger.level_rule_set("DEBUG", false);
+	SilverEngine::logger.level_rule_set("DEBUG", false);
 	//分别输出一条 DEBUG 与一条 INFO
-	engine::logger.debug("调试丢弃 {}", 31);
-	engine::logger.info("信息保留 {}", 32);
+	SilverEngine::logger.debug("调试丢弃 {}", 31);
+	SilverEngine::logger.info("信息保留 {}", 32);
 	//DEBUG 被截断
 	EXPECT_EQ(log_read(file_name).find("调试丢弃 31"), std::string::npos);
 	//INFO 正常保留
@@ -671,20 +671,20 @@ TEST_F(Log_Test, 文件与目录许可过滤)
 	//日志文件名
 	const std::string file_name = "engine_log_probe.txt";
 	//绑定本文件路径节点到该文件
-	ASSERT_TRUE(engine::logger.stream_bind(log_test_path(), file_name));
+	ASSERT_TRUE(SilverEngine::logger.stream_bind(log_test_path(), file_name));
 
 	//目录设为不可输出：本文件日志被截断
-	engine::logger.dir_rule_set(log_test_dir(), false);
-	engine::logger.info("目录拦截 {}", 41);
+	SilverEngine::logger.dir_rule_set(log_test_dir(), false);
+	SilverEngine::logger.info("目录拦截 {}", 41);
 	EXPECT_EQ(log_read(file_name).find("目录拦截 41"), std::string::npos);
 
 	//文件设为可输出（比目录更具体）：日志恢复输出
-	engine::logger.file_rule_set(log_test_path(), true);
-	engine::logger.info("文件放行 {}", 42);
+	SilverEngine::logger.file_rule_set(log_test_path(), true);
+	SilverEngine::logger.info("文件放行 {}", 42);
 	EXPECT_NE(log_read(file_name).find("[INFO]文件放行 42"), std::string::npos);
 
 	//文件设为不可输出：再次被截断
-	engine::logger.file_rule_set(log_test_path(), false);
-	engine::logger.info("文件拦截 {}", 43);
+	SilverEngine::logger.file_rule_set(log_test_path(), false);
+	SilverEngine::logger.info("文件拦截 {}", 43);
 	EXPECT_EQ(log_read(file_name).find("文件拦截 43"), std::string::npos);
 }

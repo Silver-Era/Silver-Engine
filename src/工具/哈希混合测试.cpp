@@ -11,7 +11,7 @@ public:
 	//以同一种子同一种输入执行一次混合
 	static size_t combine_once(size_t seed, size_t value)
 	{
-		engine::detail::hash_combine(seed, value);
+		SilverEngine::detail::hash_combine(seed, value);
 		return seed;
 	}
 };
@@ -42,7 +42,7 @@ TEST_F(Hash_Combine_Test, 混合就地改写种子)
 	//初始种子
 	size_t seed = 0u;
 	//混合一个非零输入
-	engine::detail::hash_combine(seed, 1u);
+	SilverEngine::detail::hash_combine(seed, 1u);
 	//种子应已被改写
 	EXPECT_NE(seed, 0u);
 }
@@ -78,7 +78,7 @@ TEST_F(Hash_Combine_Test, 零值输入仍改写种子)
 	//记录混合前取值
 	const size_t before = seed;
 	//混入零值
-	engine::detail::hash_combine(seed, 0u);
+	SilverEngine::detail::hash_combine(seed, 0u);
 	//种子被改写
 	EXPECT_NE(seed, before);
 }
@@ -88,15 +88,15 @@ TEST_F(Hash_Combine_Test, 连续混合序列确定)
 {
 	//第一段序列的累积结果
 	size_t first = 0u;
-	engine::detail::hash_combine(first, 3u);
-	engine::detail::hash_combine(first, 5u);
-	engine::detail::hash_combine(first, 7u);
+	SilverEngine::detail::hash_combine(first, 3u);
+	SilverEngine::detail::hash_combine(first, 5u);
+	SilverEngine::detail::hash_combine(first, 7u);
 
 	//第二段序列的累积结果（与第一段顺序相同）
 	size_t second = 0u;
-	engine::detail::hash_combine(second, 3u);
-	engine::detail::hash_combine(second, 5u);
-	engine::detail::hash_combine(second, 7u);
+	SilverEngine::detail::hash_combine(second, 3u);
+	SilverEngine::detail::hash_combine(second, 5u);
+	SilverEngine::detail::hash_combine(second, 7u);
 
 	//相同序列应得到相同累积值
 	EXPECT_EQ(first, second);
@@ -107,13 +107,13 @@ TEST_F(Hash_Combine_Test, 交换顺序结果不同)
 {
 	//先混三再混五
 	size_t first = 0u;
-	engine::detail::hash_combine(first, 3u);
-	engine::detail::hash_combine(first, 5u);
+	SilverEngine::detail::hash_combine(first, 3u);
+	SilverEngine::detail::hash_combine(first, 5u);
 
 	//先混五再混三
 	size_t second = 0u;
-	engine::detail::hash_combine(second, 5u);
-	engine::detail::hash_combine(second, 3u);
+	SilverEngine::detail::hash_combine(second, 5u);
+	SilverEngine::detail::hash_combine(second, 3u);
 
 	//顺序不同则结果不同
 	EXPECT_NE(first, second);
@@ -136,7 +136,7 @@ TEST_F(Hash_Combine_Test, 高位输入不崩溃)
 	//混合不产生未定义行为
 	EXPECT_NO_THROW({
 		size_t seed = 0u;
-		engine::detail::hash_combine(seed, high_bit);
+		SilverEngine::detail::hash_combine(seed, high_bit);
 	});
 }
 
@@ -144,6 +144,6 @@ TEST_F(Hash_Combine_Test, 高位输入不崩溃)
 TEST_F(Hash_Combine_Test, 混合函数不抛出)
 {
 	//编译期即可判定为 noexcept
-	EXPECT_TRUE(noexcept(engine::detail::hash_combine(
+	EXPECT_TRUE(noexcept(SilverEngine::detail::hash_combine(
 		std::declval<size_t&>(), std::declval<size_t>())));
 }

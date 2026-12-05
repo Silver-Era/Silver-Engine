@@ -17,8 +17,8 @@ static std::string mtl_write(const std::string& file_name, const std::string& co
 	//相对路径
 	const std::string relative_path = mtl_temp_dir + file_name;
 	//写入文件
-	std::ofstream file(engine::detail::exe_dir_get() /
-		engine::detail::string_to_path(relative_path));
+	std::ofstream file(SilverEngine::detail::exe_dir_get() /
+		SilverEngine::detail::string_to_path(relative_path));
 	file << content;
 	file.close();
 	return relative_path;
@@ -30,8 +30,8 @@ static void mtl_remove(const std::string& relative_path)
 	//异常信息记录
 	std::error_code ec;
 	//删除文件
-	std::filesystem::remove(engine::detail::exe_dir_get() /
-		engine::detail::string_to_path(relative_path), ec);
+	std::filesystem::remove(SilverEngine::detail::exe_dir_get() /
+		SilverEngine::detail::string_to_path(relative_path), ec);
 }
 
 //材质加载器测试夹具
@@ -54,9 +54,9 @@ TEST_F(Mtl_Loader_Test, 完整字段解析)
 		"map_Bump 法线.png\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 
 	//只应有一个材质
 	ASSERT_EQ(materials.size(), 1u);
@@ -89,9 +89,9 @@ TEST_F(Mtl_Loader_Test, 缺省值正确)
 	const std::string mtl_path = mtl_write("缺省值.mtl", "newmtl 默认材质\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 
 	//只应有一个材质
 	ASSERT_EQ(materials.size(), 1u);
@@ -122,9 +122,9 @@ TEST_F(Mtl_Loader_Test, 透明度按反比换算)
 		"newmtl 半透明\nTr 0.25\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 
 	//不透明度应为 1 − 0.25
 	ASSERT_EQ(materials.size(), 1u);
@@ -142,9 +142,9 @@ TEST_F(Mtl_Loader_Test, 数值越界被钳位)
 		"newmtl 越界\nKd 1.5 -0.2 0.3\nKs 2.0 2.0 2.0\nNs 2000\nd -0.5\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 
 	ASSERT_EQ(materials.size(), 1u);
 	//Kd 钳到 [0,1]
@@ -170,9 +170,9 @@ TEST_F(Mtl_Loader_Test, 贴图选项参数被跳过)
 		"newmtl 带选项\nmap_Bump -bm 1.0 法线.png\nmap_Kd -s 1.0 1.0 漫反射.png\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 
 	ASSERT_EQ(materials.size(), 1u);
 	EXPECT_EQ(materials[0].normal_map, "法线.png");
@@ -191,9 +191,9 @@ TEST_F(Mtl_Loader_Test, 多材质字段独立)
 		"newmtl 乙\nKd 0.0 1.0 0.0\nNs 32\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 
 	//两个材质
 	ASSERT_EQ(materials.size(), 2u);
@@ -213,13 +213,13 @@ TEST_F(Mtl_Loader_Test, 多材质字段独立)
 TEST_F(Mtl_Loader_Test, 路径非法时加载失败)
 {
 	//材质库（先写入脏数据，验证失败时被清空）
-	std::vector<engine::Mtl_Material> materials;
-	materials.push_back(engine::Mtl_Material{});
+	std::vector<SilverEngine::Mtl_Material> materials;
+	materials.push_back(SilverEngine::Mtl_Material{});
 	//不存在的文件
-	EXPECT_FALSE(engine::Mtl_Loader::load_file("src/工具/不存在的材质.mtl", materials));
+	EXPECT_FALSE(SilverEngine::Mtl_Loader::load_file("src/工具/不存在的材质.mtl", materials));
 	EXPECT_TRUE(materials.empty());
 	//空路径
-	EXPECT_FALSE(engine::Mtl_Loader::load_file("", materials));
+	EXPECT_FALSE(SilverEngine::Mtl_Loader::load_file("", materials));
 	EXPECT_TRUE(materials.empty());
 }
 
@@ -230,9 +230,9 @@ TEST_F(Mtl_Loader_Test, 空文件加载失败)
 	const std::string mtl_path = mtl_write("空材质.mtl", "");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库应失败
-	EXPECT_FALSE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	EXPECT_FALSE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 	//失败后输出为空
 	EXPECT_TRUE(materials.empty());
 
@@ -248,9 +248,9 @@ TEST_F(Mtl_Loader_Test, 无材质声明时加载失败)
 		"# 只有注释\nKd 1.0 1.0 1.0\n");
 
 	//材质库
-	std::vector<engine::Mtl_Material> materials;
+	std::vector<SilverEngine::Mtl_Material> materials;
 	//加载材质库应失败
-	EXPECT_FALSE(engine::Mtl_Loader::load_file(mtl_path, materials));
+	EXPECT_FALSE(SilverEngine::Mtl_Loader::load_file(mtl_path, materials));
 	EXPECT_TRUE(materials.empty());
 
 	//清理临时材质文件
@@ -265,12 +265,12 @@ TEST_F(Mtl_Loader_Test, 重复加载同一文件结果一致)
 		"newmtl 甲\nKd 0.5 0.6 0.7\nNs 10\nmap_Kd 贴图.png\n");
 
 	//第一次加载结果
-	std::vector<engine::Mtl_Material> first;
+	std::vector<SilverEngine::Mtl_Material> first;
 	//第二次加载结果
-	std::vector<engine::Mtl_Material> second;
+	std::vector<SilverEngine::Mtl_Material> second;
 	//两次加载均应成功
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, first));
-	ASSERT_TRUE(engine::Mtl_Loader::load_file(mtl_path, second));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, first));
+	ASSERT_TRUE(SilverEngine::Mtl_Loader::load_file(mtl_path, second));
 
 	//两次结果数量一致
 	ASSERT_EQ(first.size(), second.size());

@@ -17,8 +17,8 @@ static std::string gltf_text_write(const std::string& file_name, const std::stri
 	//相对路径
 	const std::string relative_path = gltf_temp_dir + file_name;
 	//写入文件
-	std::ofstream file(engine::detail::exe_dir_get() /
-		engine::detail::string_to_path(relative_path), std::ios::binary);
+	std::ofstream file(SilverEngine::detail::exe_dir_get() /
+		SilverEngine::detail::string_to_path(relative_path), std::ios::binary);
 	file.write(content.data(), static_cast<std::streamsize>(content.size()));
 	file.close();
 	return relative_path;
@@ -31,8 +31,8 @@ static std::string gltf_bin_write(const std::string& file_name,
 	//相对路径
 	const std::string relative_path = gltf_temp_dir + file_name;
 	//写入文件
-	std::ofstream file(engine::detail::exe_dir_get() /
-		engine::detail::string_to_path(relative_path), std::ios::binary);
+	std::ofstream file(SilverEngine::detail::exe_dir_get() /
+		SilverEngine::detail::string_to_path(relative_path), std::ios::binary);
 	file.write(reinterpret_cast<const char*>(bytes.data()),
 		static_cast<std::streamsize>(bytes.size()));
 	file.close();
@@ -45,8 +45,8 @@ static void gltf_remove(const std::string& relative_path)
 	//异常信息记录
 	std::error_code ec;
 	//删除文件
-	std::filesystem::remove(engine::detail::exe_dir_get() /
-		engine::detail::string_to_path(relative_path), ec);
+	std::filesystem::remove(SilverEngine::detail::exe_dir_get() /
+		SilverEngine::detail::string_to_path(relative_path), ec);
 }
 
 //追加一个 float
@@ -129,8 +129,8 @@ TEST_F(Gltf_Loader_Test, 三角网格与材质解析)
 		"{\"bufferView\":3,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 
 	//场景与默认场景
 	ASSERT_EQ(asset.scenes.size(), 1u);
@@ -152,7 +152,7 @@ TEST_F(Gltf_Loader_Test, 三角网格与材质解析)
 	//网格与图元
 	ASSERT_EQ(asset.meshes.size(), 1u);
 	ASSERT_EQ(asset.meshes[0].primitives.size(), 1u);
-	const engine::Mesh_Data& mesh = asset.meshes[0].primitives[0].data;
+	const SilverEngine::Mesh_Data& mesh = asset.meshes[0].primitives[0].data;
 	ASSERT_EQ(mesh.vertices.size(), 3u);
 	ASSERT_EQ(mesh.indices.size(), 3u);
 	EXPECT_EQ(mesh.indices[0], 0u);
@@ -212,8 +212,8 @@ TEST_F(Gltf_Loader_Test, 节点层级与旋转矩阵)
 		"\"buffers\":[],\"bufferViews\":[],\"accessors\":[]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 
 	ASSERT_EQ(asset.nodes.size(), 2u);
 	//父节点下标
@@ -246,8 +246,8 @@ TEST_F(Gltf_Loader_Test, 材质缺省值)
 		"\"buffers\":[],\"bufferViews\":[],\"accessors\":[]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 
 	ASSERT_EQ(asset.materials.size(), 1u);
 	//基础颜色缺省白
@@ -288,8 +288,8 @@ TEST_F(Gltf_Loader_Test, 无索引自动生成)
 		"\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"}]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 
 	ASSERT_EQ(asset.meshes.size(), 1u);
 	ASSERT_EQ(asset.meshes[0].primitives.size(), 1u);
@@ -322,8 +322,8 @@ TEST_F(Gltf_Loader_Test, 非三角面图元被跳过)
 		"\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":2,\"type\":\"VEC3\"}]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 
 	ASSERT_EQ(asset.meshes.size(), 1u);
 	EXPECT_TRUE(asset.meshes[0].primitives.empty());
@@ -363,12 +363,12 @@ TEST_F(Gltf_Loader_Test, 交错顶点布局)
 		"{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 
 	ASSERT_EQ(asset.meshes.size(), 1u);
 	ASSERT_EQ(asset.meshes[0].primitives.size(), 1u);
-	const engine::Mesh_Data& mesh = asset.meshes[0].primitives[0].data;
+	const SilverEngine::Mesh_Data& mesh = asset.meshes[0].primitives[0].data;
 	ASSERT_EQ(mesh.vertices.size(), 3u);
 	//第二个顶点的位置与纹理坐标
 	EXPECT_FLOAT_EQ(mesh.vertices[1].position[0], 1.0f);
@@ -405,9 +405,9 @@ TEST_F(Gltf_Loader_Test, 索引越界时加载失败)
 		"{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}]}");
 
 	//加载结果（先写入脏数据，验证失败时被清空）
-	engine::Gltf_Asset asset;
-	asset.nodes.push_back(engine::Gltf_Node{});
-	EXPECT_FALSE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	asset.nodes.push_back(SilverEngine::Gltf_Node{});
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 	EXPECT_TRUE(asset.nodes.empty());
 	EXPECT_TRUE(asset.meshes.empty());
 
@@ -433,8 +433,8 @@ TEST_F(Gltf_Loader_Test, 访问器越界时加载失败)
 		"\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\"}]}");
 
 	//加载结果
-	engine::Gltf_Asset asset;
-	EXPECT_FALSE(engine::Gltf_Loader::load_file(gltf_path, asset));
+	SilverEngine::Gltf_Asset asset;
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(gltf_path, asset));
 	EXPECT_TRUE(asset.meshes.empty());
 
 	//清理临时文件
@@ -446,21 +446,21 @@ TEST_F(Gltf_Loader_Test, 访问器越界时加载失败)
 TEST_F(Gltf_Loader_Test, 非法输入加载失败)
 {
 	//加载结果
-	engine::Gltf_Asset asset;
+	SilverEngine::Gltf_Asset asset;
 	//空路径
-	EXPECT_FALSE(engine::Gltf_Loader::load_file("", asset));
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file("", asset));
 	EXPECT_TRUE(asset.nodes.empty());
 	//不存在的文件
-	EXPECT_FALSE(engine::Gltf_Loader::load_file(
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(
 		"src/工具/不存在的模型.gltf", asset));
 	EXPECT_TRUE(asset.nodes.empty());
 	//空文件
 	const std::string empty_path = gltf_text_write("空模型.gltf", "");
-	EXPECT_FALSE(engine::Gltf_Loader::load_file(empty_path, asset));
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(empty_path, asset));
 	EXPECT_TRUE(asset.nodes.empty());
 	//非 JSON 内容
 	const std::string bad_path = gltf_text_write("非法模型.gltf", "not a gltf");
-	EXPECT_FALSE(engine::Gltf_Loader::load_file(bad_path, asset));
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(bad_path, asset));
 	EXPECT_TRUE(asset.nodes.empty());
 
 	//清理临时文件
@@ -493,16 +493,16 @@ TEST_F(Gltf_Loader_Test, 重复加载结果一致)
 		"{\"bufferView\":1,\"componentType\":5123,\"count\":3,\"type\":\"SCALAR\"}]}");
 
 	//两次加载结果
-	engine::Gltf_Asset first;
-	engine::Gltf_Asset second;
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, first));
-	ASSERT_TRUE(engine::Gltf_Loader::load_file(gltf_path, second));
+	SilverEngine::Gltf_Asset first;
+	SilverEngine::Gltf_Asset second;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, first));
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(gltf_path, second));
 
 	//网格数量与顶点 / 索引一致
 	ASSERT_EQ(first.meshes.size(), second.meshes.size());
 	ASSERT_EQ(first.meshes[0].primitives.size(), second.meshes[0].primitives.size());
-	const engine::Mesh_Data& first_mesh = first.meshes[0].primitives[0].data;
-	const engine::Mesh_Data& second_mesh = second.meshes[0].primitives[0].data;
+	const SilverEngine::Mesh_Data& first_mesh = first.meshes[0].primitives[0].data;
+	const SilverEngine::Mesh_Data& second_mesh = second.meshes[0].primitives[0].data;
 	ASSERT_EQ(first_mesh.vertices.size(), second_mesh.vertices.size());
 	ASSERT_EQ(first_mesh.indices, second_mesh.indices);
 	//逐个顶点按位置分量比对

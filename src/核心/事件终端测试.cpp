@@ -5,13 +5,13 @@
 #include "Engine/EngineFoundation/src/event/Event_Terminal/事件终端.h"
 
 //构造测试事件
-static std::shared_ptr<engine::Event> make_event(const std::string& category,
+static std::shared_ptr<SilverEngine::Event> make_event(const std::string& category,
 	const std::string& tag)
 {
 	//空配置包
 	const nlohmann::json config = nlohmann::json::object();
 	//返回共享事件
-	return std::make_shared<engine::Event>("", "", category, tag, config);
+	return std::make_shared<SilverEngine::Event>("", "", category, tag, config);
 }
 
 //事件终端测试夹具
@@ -19,7 +19,7 @@ class Event_Terminal_Test : public ::testing::Test
 {
 protected:
 	//被测终端
-	engine::Event_Terminal terminal;
+	SilverEngine::Event_Terminal terminal;
 };
 
 //权限密钥：首次生成返回有效非零值
@@ -50,7 +50,7 @@ TEST_F(Event_Terminal_Test, 错误密钥发送失败)
 	//生成权限密钥
 	const int64_t key = terminal.key().value();
 	//注册发送通道
-	terminal->bind(engine::Port_ID::Evt_Sender, [](std::shared_ptr<engine::Event>) {});
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender, [](std::shared_ptr<SilverEngine::Event>) {});
 	//以错误密钥发送
 	EXPECT_FALSE(terminal.send(make_event("输入", "按键"), key + 1));
 }
@@ -72,8 +72,8 @@ TEST_F(Event_Terminal_Test, 注册后发送成功)
 	//送出次数
 	int sent = 0;
 	//注册发送通道（注册接口返回 Terminal_Port&，仅注册）
-	terminal->bind(engine::Port_ID::Evt_Sender,
-		[&sent](std::shared_ptr<engine::Event>) { ++sent; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event>) { ++sent; });
 	//发送事件
 	EXPECT_TRUE(terminal.send(make_event("输入", "按键"), key));
 	//事件应被送出一次
@@ -88,11 +88,11 @@ TEST_F(Event_Terminal_Test, 批量发送重载可用)
 	//送出事件数
 	size_t sent_count = 0;
 	//注册批量发送通道（多事件重载，仅注册）
-	terminal->bind(engine::Port_ID::Evts_Sender,
-		[&sent_count](std::vector<std::shared_ptr<engine::Event>> events)
+	terminal->bind(SilverEngine::Port_ID::Evts_Sender,
+		[&sent_count](std::vector<std::shared_ptr<SilverEngine::Event>> events)
 		{ sent_count = events.size(); });
 	//批量发送两条事件
-	std::vector<std::shared_ptr<engine::Event>> events{
+	std::vector<std::shared_ptr<SilverEngine::Event>> events{
 		make_event("输入", "按键"), make_event("输入", "松开")
 	};
 	EXPECT_TRUE(terminal.send(events, key));
@@ -119,8 +119,8 @@ TEST_F(Event_Terminal_Test, 注册接收通道后事件被转发)
 	//接收次数
 	int received = 0;
 	//注册接收通道（仅注册）
-	terminal->bind(engine::Port_ID::Evt_Receiver,
-		[&received](std::shared_ptr<engine::Event>) { ++received; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver,
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
 	//接收一条事件
 	terminal.receive(make_event("输入", "按键"));
 	//事件应被转发
@@ -137,11 +137,11 @@ TEST_F(Event_Terminal_Test, 批量接收入口可用)
 	//接收事件数
 	size_t received_count = 0;
 	//注册批量接收通道（多事件重载，仅注册）
-	terminal->bind(engine::Port_ID::Evts_Receiver,
-		[&received_count](std::vector<std::shared_ptr<engine::Event>> events)
+	terminal->bind(SilverEngine::Port_ID::Evts_Receiver,
+		[&received_count](std::vector<std::shared_ptr<SilverEngine::Event>> events)
 		{ received_count = events.size(); });
 	//批量接收两条事件
-	std::vector<std::shared_ptr<engine::Event>> events{
+	std::vector<std::shared_ptr<SilverEngine::Event>> events{
 		make_event("输入", "按键"), make_event("输入", "松开")
 	};
 	terminal.receive(events);
@@ -188,7 +188,7 @@ TEST_F(Event_Terminal_Test, 发送走通道且接收落入原生集合)
 	//送出次数
 	int sent = 0;
 	//注册发送通道
-	terminal->bind(engine::Port_ID::Evt_Sender, [&sent](std::shared_ptr<engine::Event>) { ++sent; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender, [&sent](std::shared_ptr<SilverEngine::Event>) { ++sent; });
 	//发送：走发送通道，计数应增加
 	EXPECT_TRUE(terminal.send(make_event("输入", "按键"), key));
 	EXPECT_EQ(sent, 1);
@@ -216,13 +216,13 @@ TEST_F(Event_Terminal_Test, 接入信息被传递给接入入口)
 	//接入入口收到的权限密钥
 	uint64_t received_key = 0;
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> received_entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> received_entry;
 
 	//先注册单事件接收入口，避免接入时解引用未初始化的入口指针
-	terminal->bind(engine::Port_ID::Evt_Receiver,
-		[](std::shared_ptr<engine::Event>) {});
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver,
+		[](std::shared_ptr<SilverEngine::Event>) {});
 	//注册中转站接入入口
-	terminal->bind(engine::Port_ID::Broker_Attacher,
+	terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&](auto&& module_name, auto&& acl_key, auto&& entry)
 		{
 			//留存模块名
@@ -249,15 +249,15 @@ TEST_F(Event_Terminal_Test, 接入后经通道送入事件)
 	//生成权限密钥
 	const int64_t key = terminal.key().value();
 	//接入入口接到的接收通道
-	std::function<void(std::shared_ptr<engine::Event>)> received_entry;
+	std::function<void(std::shared_ptr<SilverEngine::Event>)> received_entry;
 	//已注册接收通道的转发次数
 	int forwarded = 0;
 
 	//注册单事件接收入口
-	terminal->bind(engine::Port_ID::Evt_Receiver,
-		[&forwarded](std::shared_ptr<engine::Event>) { ++forwarded; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver,
+		[&forwarded](std::shared_ptr<SilverEngine::Event>) { ++forwarded; });
 	//注册中转站接入入口
-	terminal->bind(engine::Port_ID::Broker_Attacher,
+	terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&received_entry](auto&&, auto&&, auto&& entry) { received_entry = entry; });
 
 	//接入中转站
@@ -276,7 +276,7 @@ TEST_F(Event_Terminal_Test, 接入后经通道送入事件)
 TEST_F(Event_Terminal_Test, 密钥未生成时接口全部锁定)
 {
 	//注册发送通道（仅注册，不涉及权限校验）
-	terminal->bind(engine::Port_ID::Evt_Sender, [](std::shared_ptr<engine::Event>) {});
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender, [](std::shared_ptr<SilverEngine::Event>) {});
 	//未生成密钥时发送被拒绝
 	EXPECT_FALSE(terminal.send(make_event("输入", "按键"), 0));
 	//未生成密钥时清空被拒绝
@@ -307,7 +307,7 @@ TEST_F(Event_Terminal_Test, 零密钥访问被拒绝)
 	//密钥应为非零
 	EXPECT_NE(key, 0);
 	//注册发送通道
-	terminal->bind(engine::Port_ID::Evt_Sender, [](std::shared_ptr<engine::Event>) {});
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender, [](std::shared_ptr<SilverEngine::Event>) {});
 	//以零密钥发送被拒绝
 	EXPECT_FALSE(terminal.send(make_event("输入", "按键"), 0));
 	//以零密钥清空被拒绝
@@ -326,11 +326,11 @@ TEST_F(Event_Terminal_Test, 空事件批量发送成功)
 	//批量送出事件数（初值设为他值以确认被刷新）
 	size_t sent_count = 999;
 	//注册批量发送通道
-	terminal->bind(engine::Port_ID::Evts_Sender,
-		[&sent_count](std::vector<std::shared_ptr<engine::Event>> events)
+	terminal->bind(SilverEngine::Port_ID::Evts_Sender,
+		[&sent_count](std::vector<std::shared_ptr<SilverEngine::Event>> events)
 		{ sent_count = events.size(); });
 	//空事件集合
-	std::vector<std::shared_ptr<engine::Event>> events;
+	std::vector<std::shared_ptr<SilverEngine::Event>> events;
 	//空集合也应发送成功
 	EXPECT_TRUE(terminal.send(events, key));
 	//统计到的数量应为零
@@ -343,7 +343,7 @@ TEST_F(Event_Terminal_Test, 大批量接收落入原生集合)
 	//生成权限密钥
 	const int64_t key = terminal.key().value();
 	//构造大批量事件
-	std::vector<std::shared_ptr<engine::Event>> events;
+	std::vector<std::shared_ptr<SilverEngine::Event>> events;
 	for (int index = 0; index < 128; index++)
 		events.push_back(make_event("输入", "按键"));
 	//批量接收
@@ -362,11 +362,11 @@ TEST_F(Event_Terminal_Test, 重复注册接收通道以最新为准)
 	//新通道转发次数
 	int new_received = 0;
 	//注册旧接收通道
-	terminal->bind(engine::Port_ID::Evt_Receiver,
-		[&old_received](std::shared_ptr<engine::Event>) { ++old_received; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver,
+		[&old_received](std::shared_ptr<SilverEngine::Event>) { ++old_received; });
 	//注册新接收通道覆盖旧通道
-	terminal->bind(engine::Port_ID::Evt_Receiver,
-		[&new_received](std::shared_ptr<engine::Event>) { ++new_received; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver,
+		[&new_received](std::shared_ptr<SilverEngine::Event>) { ++new_received; });
 	//接收一条事件
 	terminal.receive(make_event("输入", "按键"));
 	//旧通道不应被调用
@@ -385,11 +385,11 @@ TEST_F(Event_Terminal_Test, 接入后多次发送累计)
 	//送出次数
 	int sent = 0;
 	//注册接收通道（接入时使用）
-	terminal->bind(engine::Port_ID::Evt_Receiver, [](std::shared_ptr<engine::Event>) {});
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver, [](std::shared_ptr<SilverEngine::Event>) {});
 	//注册接入入口
-	terminal->bind(engine::Port_ID::Broker_Attacher,[](auto&&, auto&&, auto&&) {});
+	terminal->bind(SilverEngine::Port_ID::Broker_Attacher,[](auto&&, auto&&, auto&&) {});
 	//注册发送通道
-	terminal->bind(engine::Port_ID::Evt_Sender, [&sent](std::shared_ptr<engine::Event>) { ++sent; });
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender, [&sent](std::shared_ptr<SilverEngine::Event>) { ++sent; });
 	//接入中转站
 	EXPECT_TRUE(terminal.attach("模块", key));
 	//连续发送三条事件
@@ -408,9 +408,9 @@ TEST_F(Event_Terminal_Test, 错误密钥接入信息不落地)
 	//接入入口收到的模块名
 	std::string received_name;
 	//注册接收通道（避免接入时使用未初始化的入口）
-	terminal->bind(engine::Port_ID::Evt_Receiver, [](std::shared_ptr<engine::Event>) {});
+	terminal->bind(SilverEngine::Port_ID::Evt_Receiver, [](std::shared_ptr<SilverEngine::Event>) {});
 	//注册接入入口
-	terminal->bind(engine::Port_ID::Broker_Attacher,
+	terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
 		[&received_name](auto&& name, auto&&, auto&&) { received_name = name; });
 	//以错误密钥接入
 	EXPECT_FALSE(terminal.attach("模块", key + 1));

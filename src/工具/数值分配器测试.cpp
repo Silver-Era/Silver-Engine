@@ -5,7 +5,7 @@
 #include "Engine/EngineFoundation/src/detail/class/Number_Pool/数值池.h"
 
 //取值并断言有效
-static uint64_t value_take(engine::Number_Pool<uint64_t>& pool)
+static uint64_t value_take(SilverEngine::Number_Pool<uint64_t>& pool)
 {
 	//获取可用数值
 	std::optional<uint64_t> value = pool.get();
@@ -19,7 +19,7 @@ class Number_Pool_Test : public ::testing::Test
 {
 protected:
 	//被测数值池
-	engine::Number_Pool<uint64_t> pool;
+	SilverEngine::Number_Pool<uint64_t> pool;
 };
 
 //默认分配：从零开始逐个递增
@@ -79,7 +79,7 @@ TEST_F(Number_Pool_Test, 回收后进先出)
 TEST_F(Number_Pool_Test, 回收先进先出)
 {
 	//切换复用顺序
-	pool.set(engine::Num_Reuse_Order::FIFO);
+	pool.set(SilverEngine::Num_Reuse_Order::FIFO);
 	//先取出再回收
 	const uint64_t first = value_take(pool);
 	const uint64_t second = value_take(pool);
@@ -170,7 +170,7 @@ TEST_F(Number_Pool_Test, 解禁后可分配)
 TEST_F(Number_Pool_Test, 容量随禁用与重置变化)
 {
 	//八位数值池容量为类型最大值
-	engine::Number_Pool<uint8_t> byte_pool;
+	SilverEngine::Number_Pool<uint8_t> byte_pool;
 	EXPECT_EQ(byte_pool.capacity(), 255u);
 	//禁用后容量减一
 	EXPECT_TRUE(byte_pool.ban(static_cast<uint8_t>(5)));
@@ -179,7 +179,7 @@ TEST_F(Number_Pool_Test, 容量随禁用与重置变化)
 	EXPECT_TRUE(byte_pool.unban(static_cast<uint8_t>(5)));
 	EXPECT_EQ(byte_pool.capacity(), 255u);
 	//重置后容量保持初始值
-	engine::Number_Pool<uint8_t> reset_pool;
+	SilverEngine::Number_Pool<uint8_t> reset_pool;
 	reset_pool.ban(static_cast<uint8_t>(5));
 	reset_pool.reset();
 	EXPECT_EQ(reset_pool.capacity(), 255u);
@@ -207,7 +207,7 @@ TEST_F(Number_Pool_Test, 重置清空分配记录)
 TEST_F(Number_Pool_Test, 升序游标回绕)
 {
 	//八位数值池
-	engine::Number_Pool<uint8_t> byte_pool;
+	SilverEngine::Number_Pool<uint8_t> byte_pool;
 	//游标定位到 254
 	byte_pool.set(static_cast<uint8_t>(254));
 	//依次取出
@@ -220,10 +220,10 @@ TEST_F(Number_Pool_Test, 升序游标回绕)
 TEST_F(Number_Pool_Test, 降序负起点递减)
 {
 	//有符号数值池
-	engine::Number_Pool<int32_t> signed_pool;
+	SilverEngine::Number_Pool<int32_t> signed_pool;
 	//设置负起点并切换降序
 	signed_pool.set(-5);
-	signed_pool.set(engine::Num_Allocate_Order::Greater);
+	signed_pool.set(SilverEngine::Num_Allocate_Order::Greater);
 	//按降序递减
 	EXPECT_EQ(signed_pool.get().value_or(0), -5);
 	EXPECT_EQ(signed_pool.get().value_or(0), -6);
@@ -233,10 +233,10 @@ TEST_F(Number_Pool_Test, 降序负起点递减)
 TEST_F(Number_Pool_Test, 降序游标回绕)
 {
 	//八位有符号数值池
-	engine::Number_Pool<int8_t> signed_pool;
+	SilverEngine::Number_Pool<int8_t> signed_pool;
 	//游标定位到最小值
 	signed_pool.set((std::numeric_limits<int8_t>::min)());
-	signed_pool.set(engine::Num_Allocate_Order::Greater);
+	signed_pool.set(SilverEngine::Num_Allocate_Order::Greater);
 	//最小值之后回到最大值
 	EXPECT_EQ(signed_pool.get().value_or(0), -128);
 	EXPECT_EQ(signed_pool.get().value_or(0), 127);
@@ -246,7 +246,7 @@ TEST_F(Number_Pool_Test, 降序游标回绕)
 TEST_F(Number_Pool_Test, 随机分配跳过禁用值)
 {
 	//切换随机分配
-	pool.set(engine::Num_Allocate_Order::Random);
+	pool.set(SilverEngine::Num_Allocate_Order::Random);
 	//禁用数值 5
 	pool.ban(5);
 	//连续抽取六十四次
@@ -261,7 +261,7 @@ TEST_F(Number_Pool_Test, 随机分配跳过禁用值)
 TEST_F(Number_Pool_Test, 八位数值池耗尽返回空值)
 {
 	//八位数值池
-	engine::Number_Pool<uint8_t> byte_pool;
+	SilverEngine::Number_Pool<uint8_t> byte_pool;
 	//容量为 255，连续分配 255 个
 	for (uint32_t time = 0; time < 255; time++)
 		EXPECT_TRUE(byte_pool.get().has_value());

@@ -5,12 +5,12 @@
 #include "Engine/EngineFoundation/src/event/Event/事件.h"
 
 //构造测试事件
-static engine::Event make_event(const std::string& sender,
+static SilverEngine::Event make_event(const std::string& sender,
 	const std::string& receiver, const std::string& category,
 	const std::string& tag, const nlohmann::json& config)
 {
 	//按含参构造生成事件
-	return engine::Event(sender, receiver, category, tag, config);
+	return SilverEngine::Event(sender, receiver, category, tag, config);
 }
 
 //事件测试夹具
@@ -22,7 +22,7 @@ class Event_Test : public ::testing::Test
 TEST_F(Event_Test, 默认构造各字段为空)
 {
 	//默认构造的事件
-	engine::Event evt;
+	SilverEngine::Event evt;
 	//发起者为空
 	EXPECT_TRUE(evt.sender.empty());
 	//目标为空
@@ -39,7 +39,7 @@ TEST_F(Event_Test, 默认构造各字段为空)
 TEST_F(Event_Test, 含参构造按序赋值)
 {
 	//带配置包的事件
-	const engine::Event evt = make_event("发送者", "接收者", "输入", "按键",
+	const SilverEngine::Event evt = make_event("发送者", "接收者", "输入", "按键",
 		nlohmann::json::object({ {"键码", 65} }));
 	//发起者被赋值
 	EXPECT_EQ(evt.sender, "发送者");
@@ -57,8 +57,8 @@ TEST_F(Event_Test, 含参构造按序赋值)
 TEST_F(Event_Test, 关键字段一致即相等)
 {
 	//两份同内容事件
-	const engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
-	const engine::Event second = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event second = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
 	//应判定相等
 	EXPECT_TRUE(first == second);
 }
@@ -67,8 +67,8 @@ TEST_F(Event_Test, 关键字段一致即相等)
 TEST_F(Event_Test, 发起者不参与相等比较)
 {
 	//仅发起者不同
-	const engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
-	const engine::Event second = make_event("丙", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event second = make_event("丙", "乙", "输入", "按键", nlohmann::json::object());
 	//仍判定相等
 	EXPECT_TRUE(first == second);
 }
@@ -77,8 +77,8 @@ TEST_F(Event_Test, 发起者不参与相等比较)
 TEST_F(Event_Test, 分类不同不相等)
 {
 	//分类不同
-	const engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
-	const engine::Event second = make_event("甲", "乙", "输出", "按键", nlohmann::json::object());
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event second = make_event("甲", "乙", "输出", "按键", nlohmann::json::object());
 	//应判定不相等
 	EXPECT_FALSE(first == second);
 }
@@ -87,8 +87,8 @@ TEST_F(Event_Test, 分类不同不相等)
 TEST_F(Event_Test, 标签不同不相等)
 {
 	//标签不同
-	const engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
-	const engine::Event second = make_event("甲", "乙", "输入", "松开", nlohmann::json::object());
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event second = make_event("甲", "乙", "输入", "松开", nlohmann::json::object());
 	//应判定不相等
 	EXPECT_FALSE(first == second);
 }
@@ -97,8 +97,8 @@ TEST_F(Event_Test, 标签不同不相等)
 TEST_F(Event_Test, 目标不同不相等)
 {
 	//目标不同
-	const engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
-	const engine::Event second = make_event("甲", "丙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event second = make_event("甲", "丙", "输入", "按键", nlohmann::json::object());
 	//应判定不相等
 	EXPECT_FALSE(first == second);
 }
@@ -107,9 +107,9 @@ TEST_F(Event_Test, 目标不同不相等)
 TEST_F(Event_Test, 配置包不同不相等)
 {
 	//配置包内容不同
-	const engine::Event first = make_event("甲", "乙", "输入", "按键",
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键",
 		nlohmann::json::object({ {"键码", 65} }));
-	const engine::Event second = make_event("甲", "乙", "输入", "按键",
+	const SilverEngine::Event second = make_event("甲", "乙", "输入", "按键",
 		nlohmann::json::object({ {"键码", 66} }));
 	//应判定不相等
 	EXPECT_FALSE(first == second);
@@ -119,29 +119,29 @@ TEST_F(Event_Test, 配置包不同不相等)
 TEST_F(Event_Test, 相等事件哈希一致)
 {
 	//两份同内容事件
-	const engine::Event first = make_event("甲", "乙", "输入", "按键",
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键",
 		nlohmann::json::object({ {"键码", 65} }));
-	const engine::Event second = make_event("甲", "乙", "输入", "按键",
+	const SilverEngine::Event second = make_event("甲", "乙", "输入", "按键",
 		nlohmann::json::object({ {"键码", 65} }));
 	//哈希值应一致
-	EXPECT_EQ(std::hash<engine::Event>{}(first), std::hash<engine::Event>{}(second));
+	EXPECT_EQ(std::hash<SilverEngine::Event>{}(first), std::hash<SilverEngine::Event>{}(second));
 }
 
 //哈希特化：哈希同样忽略发起者
 TEST_F(Event_Test, 哈希忽略发起者)
 {
 	//仅发起者不同
-	const engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
-	const engine::Event second = make_event("丙", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event second = make_event("丙", "乙", "输入", "按键", nlohmann::json::object());
 	//哈希值应一致
-	EXPECT_EQ(std::hash<engine::Event>{}(first), std::hash<engine::Event>{}(second));
+	EXPECT_EQ(std::hash<SilverEngine::Event>{}(first), std::hash<SilverEngine::Event>{}(second));
 }
 
 //哈希容器：相等事件在无序集合中只保留一份
 TEST_F(Event_Test, 无序集合去重)
 {
 	//以事件为键的无序集合
-	std::unordered_set<engine::Event> event_set;
+	std::unordered_set<SilverEngine::Event> event_set;
 	//插入两份同内容事件
 	event_set.insert(make_event("甲", "乙", "输入", "按键", nlohmann::json::object()));
 	event_set.insert(make_event("甲", "乙", "输入", "按键", nlohmann::json::object()));
@@ -153,7 +153,7 @@ TEST_F(Event_Test, 无序集合去重)
 TEST_F(Event_Test, 无序集合区分标签)
 {
 	//以事件为键的无序集合
-	std::unordered_set<engine::Event> event_set;
+	std::unordered_set<SilverEngine::Event> event_set;
 	//插入两份标签不同的事件
 	event_set.insert(make_event("甲", "乙", "输入", "按键", nlohmann::json::object()));
 	event_set.insert(make_event("甲", "乙", "输入", "松开", nlohmann::json::object()));
@@ -169,7 +169,7 @@ TEST_F(Event_Test, 配置包支持嵌套结构)
 	config["位置"] = nlohmann::json::object({ {"x", 1.5}, {"y", -2.5} });
 	config["路径"] = std::vector<std::string>{ "起点", "终点" };
 	//构造携带该配置包的事件
-	const engine::Event evt = make_event("甲", "乙", "移动", "寻路", config);
+	const SilverEngine::Event evt = make_event("甲", "乙", "移动", "寻路", config);
 	//嵌套数值应保留
 	EXPECT_DOUBLE_EQ(evt.config["位置"]["x"].get<double>(), 1.5);
 	//嵌套数组应保留
@@ -182,7 +182,7 @@ TEST_F(Event_Test, 配置包支持嵌套结构)
 TEST_F(Event_Test, 默认构造配置包为空语意)
 {
 	//默认构造的事件
-	engine::Event evt;
+	SilverEngine::Event evt;
 	//配置包应为 null
 	EXPECT_TRUE(evt.config.is_null());
 	//配置包不应为空对象
@@ -193,7 +193,7 @@ TEST_F(Event_Test, 默认构造配置包为空语意)
 TEST_F(Event_Test, 两参构造仅写入分类与标签)
 {
 	//仅传分类与标签构造
-	const engine::Event evt("输入", "按键");
+	const SilverEngine::Event evt("输入", "按键");
 	//分类被赋值
 	EXPECT_EQ(evt.category, "输入");
 	//标签被赋值
@@ -210,7 +210,7 @@ TEST_F(Event_Test, 两参构造仅写入分类与标签)
 TEST_F(Event_Test, 四参构造可传空源与空目标)
 {
 	//空源与空目标的构造
-	const engine::Event evt("", "", "输入", "按键");
+	const SilverEngine::Event evt("", "", "输入", "按键");
 	//发起者为空
 	EXPECT_TRUE(evt.sender.empty());
 	//目标为空
@@ -229,7 +229,7 @@ TEST_F(Event_Test, 五元构造各字段写入一致)
 	//入参配置包
 	const nlohmann::json config = nlohmann::json::object({ {"键码", 90} });
 	//五元构造事件
-	const engine::Event evt("发送者", "接收者", "输入", "按键", config);
+	const SilverEngine::Event evt("发送者", "接收者", "输入", "按键", config);
 	//发起者一致
 	EXPECT_EQ(evt.sender, "发送者");
 	//目标一致
@@ -248,7 +248,7 @@ TEST_F(Event_Test, 载荷为空对象时为对象且为空)
 	//空对象配置包
 	const nlohmann::json config = nlohmann::json::object();
 	//构造携带空对象的事件
-	const engine::Event evt("甲", "乙", "输入", "按键", config);
+	const SilverEngine::Event evt("甲", "乙", "输入", "按键", config);
 	//配置包应为对象
 	EXPECT_TRUE(evt.config.is_object());
 	//配置包内容应为空
@@ -265,7 +265,7 @@ TEST_F(Event_Test, 载荷含深层嵌套结构可读)
 	config["层一"]["层二"]["层三"] = 42;
 	config["序列"] = nlohmann::json::array({ 1, 2, 3 });
 	//构造携带深层嵌套的事件
-	const engine::Event evt("甲", "乙", "输入", "按键", config);
+	const SilverEngine::Event evt("甲", "乙", "输入", "按键", config);
 	//三层数值应保留
 	EXPECT_EQ(evt.config["层一"]["层二"]["层三"], 42);
 	//数组规模应保留
@@ -280,7 +280,7 @@ TEST_F(Event_Test, 超长标签可承载)
 	//千字节级长标签
 	const std::string long_tag(1024, 'L');
 	//构造携带长标签的事件
-	const engine::Event evt("甲", "乙", "输入", long_tag, nlohmann::json::object());
+	const SilverEngine::Event evt("甲", "乙", "输入", long_tag, nlohmann::json::object());
 	//标签长度应完整保留
 	EXPECT_EQ(evt.tag.size(), 1024u);
 	//标签内容应逐字一致
@@ -291,7 +291,7 @@ TEST_F(Event_Test, 超长标签可承载)
 TEST_F(Event_Test, 中文标签可承载并保留)
 {
 	//中文标签事件
-	const engine::Event evt("甲", "乙", "输入", "按键按下事件", nlohmann::json::object());
+	const SilverEngine::Event evt("甲", "乙", "输入", "按键按下事件", nlohmann::json::object());
 	//中文标签内容应保留
 	EXPECT_EQ(evt.tag, "按键按下事件");
 	//标签字节长度应与源串一致
@@ -302,9 +302,9 @@ TEST_F(Event_Test, 中文标签可承载并保留)
 TEST_F(Event_Test, 标签互不相同各自保留)
 {
 	//按键标签事件
-	const engine::Event first("甲", "乙", "输入", "按键", nlohmann::json::object());
+	const SilverEngine::Event first("甲", "乙", "输入", "按键", nlohmann::json::object());
 	//松开标签事件
-	const engine::Event second("甲", "乙", "输入", "松开", nlohmann::json::object());
+	const SilverEngine::Event second("甲", "乙", "输入", "松开", nlohmann::json::object());
 	//首个标签应保留
 	EXPECT_EQ(first.tag, "按键");
 	//次个标签应保留
@@ -317,10 +317,10 @@ TEST_F(Event_Test, 标签互不相同各自保留)
 TEST_F(Event_Test, 拷贝构造后字段一致)
 {
 	//原始事件
-	const engine::Event origin("甲", "乙", "输入", "按键",
+	const SilverEngine::Event origin("甲", "乙", "输入", "按键",
 		nlohmann::json::object({ {"键码", 65} }));
 	//拷贝构造副本
-	engine::Event copy = origin;
+	SilverEngine::Event copy = origin;
 	//发起者一致
 	EXPECT_EQ(copy.sender, origin.sender);
 	//目标一致
@@ -339,10 +339,10 @@ TEST_F(Event_Test, 拷贝构造后字段一致)
 TEST_F(Event_Test, 载荷改写后两份事件独立)
 {
 	//原始事件
-	engine::Event origin("甲", "乙", "输入", "按键",
+	SilverEngine::Event origin("甲", "乙", "输入", "按键",
 		nlohmann::json::object({ {"键码", 65} }));
 	//拷贝构造副本
-	engine::Event copy = origin;
+	SilverEngine::Event copy = origin;
 	//改写原件配置包
 	origin.config["键码"] = 99;
 	//原件应反映改写
@@ -355,9 +355,9 @@ TEST_F(Event_Test, 载荷改写后两份事件独立)
 TEST_F(Event_Test, 重复构造同名事件互相独立)
 {
 	//首份同名事件
-	engine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	SilverEngine::Event first = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
 	//次份同名事件
-	engine::Event second = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
+	SilverEngine::Event second = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
 	//改写首份的标签
 	first.tag = "松开";
 	//首份应反映改写

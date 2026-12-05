@@ -9,7 +9,7 @@ class Quadtree_Test : public ::testing::Test
 {
 public:
 	//释放检索结果，避免用例内内存泄漏
-	static void chunk_clean(std::vector<engine::Tree_Chunk_Data<int>>& receiver)
+	static void chunk_clean(std::vector<SilverEngine::Tree_Chunk_Data<int>>& receiver)
 	{
 		receiver.clear();
 	}
@@ -17,12 +17,12 @@ public:
 	//构造一棵已完成外部配置的四叉树
 	//区块单元大小与边长上限不再由结构体给出缺省值(缺省为 0 不可直接使用)，
 	//须由外部显式设置后方可进行建树与检索
-	static engine::Quadtree<int> make_tree(uint64_t size = 256,
-		engine::Point2d root = { 0.5, 0.5 },
+	static SilverEngine::Quadtree<int> make_tree(uint64_t size = 256,
+		SilverEngine::Point2d root = { 0.5, 0.5 },
 		uint64_t block_size = 16,
 		uint64_t max_size = 9223372036854775808ull)
 	{
-		engine::Quadtree<int> tree(size, root);
+		SilverEngine::Quadtree<int> tree(size, root);
 		tree.set_block_size(block_size);
 		tree.set_max_size(max_size);
 		return tree;
@@ -35,9 +35,9 @@ public:
 TEST_F(Quadtree_Test, 默认构造的初始状态)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//读取状态
-	const engine::Tree_State& state = tree.tree_state_get();
+	const SilverEngine::Tree_State& state = tree.tree_state_get();
 	//边长取构造缺省值
 	EXPECT_EQ(state.size, 256u);
 	//区块单元缺省为 0，须由外部显式设置
@@ -45,20 +45,20 @@ TEST_F(Quadtree_Test, 默认构造的初始状态)
 	//边长上限缺省为 2^63（引擎结构体缺省值），须由外部显式设置
 	EXPECT_EQ(state.max_size, 9223372036854775808ull);
 	//根坐标取默认的小数偏移
-	EXPECT_EQ(state.root, (engine::Point2d(0.5, 0.5)));
+	EXPECT_EQ(state.root, (SilverEngine::Point2d(0.5, 0.5)));
 }
 
 //自定义构造：尺寸与根坐标写入状态，区块单元与上限仍须外部设置
 TEST_F(Quadtree_Test, 自定义构造写入状态)
 {
 	//指定边长与根坐标构造
-	engine::Quadtree<int> tree(64, { 0.0, 0.0 });
+	SilverEngine::Quadtree<int> tree(64, { 0.0, 0.0 });
 	//读取状态
-	const engine::Tree_State& state = tree.tree_state_get();
+	const SilverEngine::Tree_State& state = tree.tree_state_get();
 	//边长被写入
 	EXPECT_EQ(state.size, 64u);
 	//根坐标被写入
-	EXPECT_EQ(state.root, (engine::Point2d(0.0, 0.0)));
+	EXPECT_EQ(state.root, (SilverEngine::Point2d(0.0, 0.0)));
 	//区块单元仍为结构体缺省
 	EXPECT_EQ(state.block_size, 0u);
 }
@@ -67,7 +67,7 @@ TEST_F(Quadtree_Test, 自定义构造写入状态)
 TEST_F(Quadtree_Test, 设置区块与上限)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//改写区块单元大小
 	tree.set_block_size(8);
 	//改写边长上限
@@ -81,9 +81,9 @@ TEST_F(Quadtree_Test, 设置区块与上限)
 TEST_F(Quadtree_Test, 状态获取为内部引用)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//取得状态引用
-	const engine::Tree_State& state = tree.tree_state_get();
+	const SilverEngine::Tree_State& state = tree.tree_state_get();
 	//设置区块大小
 	tree.set_block_size(32);
 	//引用应反映新值
@@ -96,9 +96,9 @@ TEST_F(Quadtree_Test, 状态获取为内部引用)
 TEST_F(Quadtree_Test, 管理范围计算256)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//范围接收器
-	engine::Rect2l range{};
+	SilverEngine::Rect2l range{};
 	//计算管理范围
 	range = tree.rect_range_calcu({ 0.5, 0.5 }, 256);
 	//左右边界覆盖 256 个整数单位
@@ -113,9 +113,9 @@ TEST_F(Quadtree_Test, 管理范围计算256)
 TEST_F(Quadtree_Test, 管理范围计算16)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//范围接收器
-	engine::Rect2l range{};
+	SilverEngine::Rect2l range{};
 	//计算管理范围
 	range = tree.rect_range_calcu({ 0.5, 0.5 }, 16);
 	//四个边界
@@ -129,9 +129,9 @@ TEST_F(Quadtree_Test, 管理范围计算16)
 TEST_F(Quadtree_Test, 管理范围随根坐标平移)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//范围接收器
-	engine::Rect2l range{};
+	SilverEngine::Rect2l range{};
 	//以根坐标 8.5 计算管理范围
 	range = tree.rect_range_calcu({ 8.5, 8.5 }, 16);
 	//四个边界
@@ -145,19 +145,19 @@ TEST_F(Quadtree_Test, 管理范围随根坐标平移)
 TEST_F(Quadtree_Test, Point2l与Rect2l边界值承载)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//64 位点坐标边界值
-	engine::Point2l point(1LL << 40, -(1LL << 40));
+	SilverEngine::Point2l point(1LL << 40, -(1LL << 40));
 	//点坐标按 64 位整数原样保存
 	EXPECT_EQ(point.X, 1LL << 40);
 	EXPECT_EQ(point.Y, -(1LL << 40));
 	//64 位矩形边界值
-	engine::Rect2l rect(-(1LL << 40), 1LL << 40, 1LL << 40, -(1LL << 40));
+	SilverEngine::Rect2l rect(-(1LL << 40), 1LL << 40, 1LL << 40, -(1LL << 40));
 	//矩形边界按 64 位整数原样保存
 	EXPECT_EQ(rect.left, -(1LL << 40));
 	EXPECT_EQ(rect.right, 1LL << 40);
 	//超大边长的管理范围计算
-	engine::Rect2l range{};
+	SilverEngine::Rect2l range{};
 	range = tree.rect_range_calcu({ 0.5, 0.5 }, 1ull << 40);
 	//半跨度取 2 的 39 次方减一，边界不溢出
 	EXPECT_EQ(range.left, -(1LL << 39) + 1);
@@ -170,9 +170,9 @@ TEST_F(Quadtree_Test, Point2l与Rect2l边界值承载)
 TEST_F(Quadtree_Test, 待查询范围向外对齐)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//待对齐的范围
-	engine::Rect2l range{ -1, 6, 6, -1 };
+	SilverEngine::Rect2l range{ -1, 6, 6, -1 };
 	//执行格式化
 	tree.range_align(range, { 0.5, 0.5 }, 16);
 	//左边界向下对齐至 16 的倍数
@@ -189,9 +189,9 @@ TEST_F(Quadtree_Test, 待查询范围向外对齐)
 TEST_F(Quadtree_Test, 已对齐范围保持不变)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//恰好落在区块边界上的范围
-	engine::Rect2l range{ -15, 0, 0, -15 };
+	SilverEngine::Rect2l range{ -15, 0, 0, -15 };
 	//执行格式化
 	tree.range_align(range, { 0.5, 0.5 }, 16);
 	//四个边界均保持原值
@@ -205,17 +205,17 @@ TEST_F(Quadtree_Test, 已对齐范围保持不变)
 TEST_F(Quadtree_Test, 可查询范围无需扩大)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//可查询范围接收器
-	engine::Rect2l seekable{};
+	SilverEngine::Rect2l seekable{};
 	//初始化为树的管理范围
 	seekable = tree.rect_range_calcu({ 0.5, 0.5 }, 256);
 	//待查询范围完全落在树内
-	engine::Rect2l target{ -15, 0, 0, -15 };
+	SilverEngine::Rect2l target{ -15, 0, 0, -15 };
 	//求交集
-	engine::Point2d register_coord = tree.range_intersect(target, seekable);
+	SilverEngine::Point2d register_coord = tree.range_intersect(target, seekable);
 	//返回树根坐标表示无需扩大
-	EXPECT_EQ(register_coord, (engine::Point2d(0.5, 0.5)));
+	EXPECT_EQ(register_coord, (SilverEngine::Point2d(0.5, 0.5)));
 	//可查询范围被收窄为待查询范围
 	EXPECT_EQ(seekable.left, -15);
 	EXPECT_EQ(seekable.right, 0);
@@ -227,17 +227,17 @@ TEST_F(Quadtree_Test, 可查询范围无需扩大)
 TEST_F(Quadtree_Test, 可查询范围请求扩大)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//可查询范围接收器
-	engine::Rect2l seekable{};
+	SilverEngine::Rect2l seekable{};
 	//初始化为树的管理范围
 	seekable = tree.rect_range_calcu({ 0.5, 0.5 }, 256);
 	//待查询范围向右越界
-	engine::Rect2l target{ 100, 200, 0, -15 };
+	SilverEngine::Rect2l target{ 100, 200, 0, -15 };
 	//求交集
-	engine::Point2d register_coord = tree.range_intersect(target, seekable);
+	SilverEngine::Point2d register_coord = tree.range_intersect(target, seekable);
 	//返回坐标非树根坐标
-	EXPECT_NE(register_coord, (engine::Point2d(0.5, 0.5)));
+	EXPECT_NE(register_coord, (SilverEngine::Point2d(0.5, 0.5)));
 	//标记值取自原可查询范围的右边界
 	EXPECT_DOUBLE_EQ(register_coord.X, 128.0);
 	//未越界的轴保持树根坐标
@@ -252,7 +252,7 @@ TEST_F(Quadtree_Test, 可查询范围请求扩大)
 TEST_F(Quadtree_Test, 扩大使边长翻倍)
 {
 	//默认构造的四叉树
-	engine::Quadtree<int> tree;
+	SilverEngine::Quadtree<int> tree;
 	//第一次扩大
 	EXPECT_TRUE(tree.tree_expand());
 	//边长翻倍
@@ -267,9 +267,9 @@ TEST_F(Quadtree_Test, 扩大使边长翻倍)
 TEST_F(Quadtree_Test, 扩大保留原有区块)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//先建立一条区块路径
-	engine::Tree_Chunk_Data<int> before;
+	SilverEngine::Tree_Chunk_Data<int> before;
 	tree.get({ 0, 0 }, before);
 	ASSERT_NE(before.data, nullptr);
 	//记录扩展前命中的区块存储
@@ -277,7 +277,7 @@ TEST_F(Quadtree_Test, 扩大保留原有区块)
 	//手动扩大一次
 	ASSERT_TRUE(tree.tree_expand());
 	//同一坐标再次获取
-	engine::Tree_Chunk_Data<int> after;
+	SilverEngine::Tree_Chunk_Data<int> after;
 	tree.get({ 0, 0 }, after);
 	ASSERT_NE(after.data, nullptr);
 	//仍落在同一块区块存储上
@@ -290,11 +290,11 @@ TEST_F(Quadtree_Test, 扩大保留原有区块)
 TEST_F(Quadtree_Test, build单点创建叶子后可seek取回)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//按单点建出区块
 	tree.build({ 0, 0 });
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//只读取回同一区块
 	tree.seek({ 0, 0 }, receiver);
 	ASSERT_NE(receiver.data, nullptr);
@@ -309,14 +309,14 @@ TEST_F(Quadtree_Test, build单点创建叶子后可seek取回)
 TEST_F(Quadtree_Test, build挂载自定义数据可原样取回)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//自定义区块数据
 	std::shared_ptr<int> data(new(std::nothrow) int(42));
 	ASSERT_NE(data, nullptr);
 	//按单点建出区块并挂载数据
 	tree.build({ 0, 0 }, data);
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	tree.seek({ 0, 0 }, receiver);
 	ASSERT_NE(receiver.data, nullptr);
 	//取回的是同一区块数据对象
@@ -329,18 +329,18 @@ TEST_F(Quadtree_Test, build挂载自定义数据可原样取回)
 TEST_F(Quadtree_Test, build范围创建后单点与范围均可取回)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//按范围建出区块
-	tree.build(engine::Rect2l(-15, 0, 0, -15));
+	tree.build(SilverEngine::Rect2l(-15, 0, 0, -15));
 	//单点取回该区块
-	engine::Tree_Chunk_Data<int> point;
-	tree.seek(engine::Point2l(0, 0), point);
+	SilverEngine::Tree_Chunk_Data<int> point;
+	tree.seek(SilverEngine::Point2l(0, 0), point);
 	ASSERT_NE(point.data, nullptr);
 	//区块数据已随范围构建分配
 	EXPECT_NE(point.data, nullptr);
 	//范围取回同一区块
-	std::vector<engine::Tree_Chunk_Data<int>> range_receiver{};
-	tree.seek(engine::Rect2l(-15, 0, 0, -15), range_receiver);
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> range_receiver{};
+	tree.seek(SilverEngine::Rect2l(-15, 0, 0, -15), range_receiver);
 	ASSERT_EQ(range_receiver.size(), 1u);
 	//两条路径指向同一区块数据
 	EXPECT_EQ(range_receiver[0].data, point.data);
@@ -353,14 +353,14 @@ TEST_F(Quadtree_Test, build范围创建后单点与范围均可取回)
 TEST_F(Quadtree_Test, get不存在时创建存在时取回同一叶子)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//首次获取创建区块
-	engine::Tree_Chunk_Data<int> first;
+	SilverEngine::Tree_Chunk_Data<int> first;
 	tree.get({ 0, 0 }, first);
 	ASSERT_NE(first.data, nullptr);
 	ASSERT_NE(first.data, nullptr);
 	//再次获取命中已有叶子
-	engine::Tree_Chunk_Data<int> second;
+	SilverEngine::Tree_Chunk_Data<int> second;
 	tree.get({ 0, 0 }, second);
 	ASSERT_NE(second.data, nullptr);
 	//两次指向同一区块数据
@@ -371,15 +371,15 @@ TEST_F(Quadtree_Test, get不存在时创建存在时取回同一叶子)
 TEST_F(Quadtree_Test, seek不创建区块而get会创建)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//只读查找结果
-	engine::Tree_Chunk_Data<int> seek_receiver;
+	SilverEngine::Tree_Chunk_Data<int> seek_receiver;
 	//只读查找尚未建立的区块
 	tree.seek({ 0, 0 }, seek_receiver);
 	//只读查找不创建区块
 	EXPECT_EQ(seek_receiver.data, nullptr);
 	//获取结果
-	engine::Tree_Chunk_Data<int> get_receiver;
+	SilverEngine::Tree_Chunk_Data<int> get_receiver;
 	//获取模式在同一坐标创建区块
 	tree.get({ 0, 0 }, get_receiver);
 	//获取模式建出并取回区块
@@ -391,10 +391,10 @@ TEST_F(Quadtree_Test, seek不创建区块而get会创建)
 TEST_F(Quadtree_Test, 稳定模式重复查询命中同一存储)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//两次检索结果
-	engine::Tree_Chunk_Data<int> first;
-	engine::Tree_Chunk_Data<int> second;
+	SilverEngine::Tree_Chunk_Data<int> first;
+	SilverEngine::Tree_Chunk_Data<int> second;
 	//同一坐标获取两次
 	tree.get({ 0, 0 }, first);
 	tree.get({ 0, 0 }, second);
@@ -408,10 +408,10 @@ TEST_F(Quadtree_Test, 稳定模式重复查询命中同一存储)
 TEST_F(Quadtree_Test, 不同区块相互独立)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//两个不同区块的检索结果
-	engine::Tree_Chunk_Data<int> west;
-	engine::Tree_Chunk_Data<int> east;
+	SilverEngine::Tree_Chunk_Data<int> west;
+	SilverEngine::Tree_Chunk_Data<int> east;
 	//原点与 (10,10) 分属不同区块
 	tree.get({ 0, 0 }, west);
 	tree.get({ 10, 10 }, east);
@@ -428,10 +428,10 @@ TEST_F(Quadtree_Test, 不同区块相互独立)
 TEST_F(Quadtree_Test, 同区块坐标命中同一叶子)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//同一区块内的两个检索结果
-	engine::Tree_Chunk_Data<int> origin;
-	engine::Tree_Chunk_Data<int> corner;
+	SilverEngine::Tree_Chunk_Data<int> origin;
+	SilverEngine::Tree_Chunk_Data<int> corner;
 	//(0,0) 与 (-15,-15) 同属 [-15,0] 区块
 	tree.get({ 0, 0 }, origin);
 	tree.get({ -15, -15 }, corner);
@@ -447,10 +447,10 @@ TEST_F(Quadtree_Test, 同区块坐标命中同一叶子)
 TEST_F(Quadtree_Test, 区块边界两侧分属不同叶子)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//边界两侧的检索结果
-	engine::Tree_Chunk_Data<int> inside;
-	engine::Tree_Chunk_Data<int> outside;
+	SilverEngine::Tree_Chunk_Data<int> inside;
+	SilverEngine::Tree_Chunk_Data<int> outside;
 	//(0,0) 在 [-15,0] 内，(-16,-16) 已跨到相邻区块
 	tree.get({ 0, 0 }, inside);
 	tree.get({ -16, -16 }, outside);
@@ -464,9 +464,9 @@ TEST_F(Quadtree_Test, 区块边界两侧分属不同叶子)
 TEST_F(Quadtree_Test, 非稳定模式不建立路径)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//只读查询未建立过的坐标
 	tree.seek({ 0, 0 }, receiver);
 	//路径不存在，取不到区块
@@ -477,13 +477,13 @@ TEST_F(Quadtree_Test, 非稳定模式不建立路径)
 TEST_F(Quadtree_Test, 非稳定模式命中已建立路径)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//先用获取模式建立路径
-	engine::Tree_Chunk_Data<int> created;
+	SilverEngine::Tree_Chunk_Data<int> created;
 	tree.get({ 0, 0 }, created);
 	ASSERT_NE(created.data, nullptr);
 	//同区块的另一坐标走只读查找
-	engine::Tree_Chunk_Data<int> hit;
+	SilverEngine::Tree_Chunk_Data<int> hit;
 	tree.seek({ -15, -15 }, hit);
 	ASSERT_NE(hit.data, nullptr);
 	//命中同一叶子存储
@@ -496,11 +496,11 @@ TEST_F(Quadtree_Test, 非稳定模式命中已建立路径)
 TEST_F(Quadtree_Test, 退化树范围查询不产出结果)
 {
 	//构造递归级数为零的退化树
-	engine::Quadtree<int> tree = make_tree(16, { 0.5, 0.5 }, 9);
+	SilverEngine::Quadtree<int> tree = make_tree(16, { 0.5, 0.5 }, 9);
 	//范围检索结果集合
-	std::vector<engine::Tree_Chunk_Data<int>> receiver{};
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> receiver{};
 	//范围只读查找
-	tree.seek(engine::Rect2l(-7, 8, 8, -7), receiver);
+	tree.seek(SilverEngine::Rect2l(-7, 8, 8, -7), receiver);
 	//无可寻址叶子，结果为空
 	EXPECT_TRUE(receiver.empty());
 	chunk_clean(receiver);
@@ -512,11 +512,11 @@ TEST_F(Quadtree_Test, 退化树范围查询不产出结果)
 TEST_F(Quadtree_Test, 退化树单点查询安全返回空)
 {
 	//构造区块单元非法的四叉树
-	engine::Quadtree<int> tree = make_tree(16, { 0.5, 0.5 }, 9);
+	SilverEngine::Quadtree<int> tree = make_tree(16, { 0.5, 0.5 }, 9);
 	//非法区块单元未被写入
 	EXPECT_EQ(tree.tree_state_get().block_size, 0u);
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//单点只读查找安全返回未命中
 	EXPECT_FALSE(tree.seek({ 0, 0 }, receiver));
 	EXPECT_EQ(receiver.data, nullptr);
@@ -529,18 +529,18 @@ TEST_F(Quadtree_Test, 退化树单点查询安全返回空)
 TEST_F(Quadtree_Test, unload单点后叶子被移除)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//先建出区块
 	tree.build({ 0, 0 });
 	//卸载前确认区块数据存在
-	engine::Tree_Chunk_Data<int> before;
+	SilverEngine::Tree_Chunk_Data<int> before;
 	tree.seek({ 0, 0 }, before);
 	ASSERT_NE(before.data, nullptr);
 	ASSERT_NE(before.data, nullptr);
 	//卸载该区块
 	tree.unload({ 0, 0 });
 	//卸载后只读取回
-	engine::Tree_Chunk_Data<int> after;
+	SilverEngine::Tree_Chunk_Data<int> after;
 	tree.seek({ 0, 0 }, after);
 	//叶子节点已被移除，查找不再返回结果
 	EXPECT_EQ(after.data, nullptr);
@@ -550,19 +550,19 @@ TEST_F(Quadtree_Test, unload单点后叶子被移除)
 TEST_F(Quadtree_Test, unload范围后叶子被移除)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//按范围建出区块
-	tree.build(engine::Rect2l(-15, 0, 0, -15));
+	tree.build(SilverEngine::Rect2l(-15, 0, 0, -15));
 	//卸载前确认区块数据存在
-	engine::Tree_Chunk_Data<int> before;
-	tree.seek(engine::Point2l(0, 0), before);
+	SilverEngine::Tree_Chunk_Data<int> before;
+	tree.seek(SilverEngine::Point2l(0, 0), before);
 	ASSERT_NE(before.data, nullptr);
 	ASSERT_NE(before.data, nullptr);
 	//按范围卸载该区块
-	tree.unload(engine::Rect2l(-15, 0, 0, -15));
+	tree.unload(SilverEngine::Rect2l(-15, 0, 0, -15));
 	//卸载后只读取回
-	engine::Tree_Chunk_Data<int> after;
-	tree.seek(engine::Point2l(0, 0), after);
+	SilverEngine::Tree_Chunk_Data<int> after;
+	tree.seek(SilverEngine::Point2l(0, 0), after);
 	//叶子节点已被移除，查找不再返回结果
 	EXPECT_EQ(after.data, nullptr);
 }
@@ -575,17 +575,17 @@ TEST_F(Quadtree_Test, unload范围后叶子被移除)
 TEST_F(Quadtree_Test, 64位坐标可建出并取回区块)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//64 位大坐标
 	const int64_t big = 1LL << 40;
 	//按大坐标建出区块
-	tree.build(engine::Point2l(big, big));
+	tree.build(SilverEngine::Point2l(big, big));
 	//边长被逐级翻倍至 2 的 41 次方
 	EXPECT_EQ(tree.tree_state_get().size, (1ull << 41));
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//按同一大坐标只读取回区块
-	tree.seek(engine::Point2l(big, big), receiver);
+	tree.seek(SilverEngine::Point2l(big, big), receiver);
 	ASSERT_NE(receiver.data, nullptr);
 	EXPECT_NE(receiver.data, nullptr);
 	//区块中心落在目标坐标半个区块边长以内
@@ -599,11 +599,11 @@ TEST_F(Quadtree_Test, 64位坐标可建出并取回区块)
 TEST_F(Quadtree_Test, 越界检索经回调放行后扩大)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//回调一律放行
-	tree.set_callback_manage([](engine::Point2d, engine::Point2l) { return true; });
+	tree.set_callback_manage([](SilverEngine::Point2d, SilverEngine::Point2l) { return true; });
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//获取超出当前管理范围的坐标
 	tree.get({ 200, 200 }, receiver);
 	//边长被扩大一次
@@ -618,11 +618,11 @@ TEST_F(Quadtree_Test, 越界检索经回调放行后扩大)
 TEST_F(Quadtree_Test, 越界检索被回调拒绝)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//回调一律拒绝
-	tree.set_callback_manage([](engine::Point2d, engine::Point2l) { return false; });
+	tree.set_callback_manage([](SilverEngine::Point2d, SilverEngine::Point2l) { return false; });
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//获取超出当前管理范围的坐标
 	tree.get({ 200, 200 }, receiver);
 	//边长未变
@@ -635,9 +635,9 @@ TEST_F(Quadtree_Test, 越界检索被回调拒绝)
 TEST_F(Quadtree_Test, 越界检索无回调时扩大)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//不注册回调直接获取越界坐标
 	tree.get({ 200, 200 }, receiver);
 	//边长被扩大一次
@@ -649,15 +649,15 @@ TEST_F(Quadtree_Test, 越界检索无回调时扩大)
 TEST_F(Quadtree_Test, 达到边长上限不再扩大)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//把上限设为 512（须严格大于当前边长 256）
 	ASSERT_TRUE(tree.set_max_size(512));
 	//首次越界获取把边长撑到上限
-	engine::Tree_Chunk_Data<int> first;
+	SilverEngine::Tree_Chunk_Data<int> first;
 	tree.get({ 200, 200 }, first);
 	ASSERT_EQ(tree.tree_state_get().size, 512u);
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//获取远超管理范围的坐标
 	tree.get({ 100000, 100000 }, receiver);
 	//边长保持在上限
@@ -671,23 +671,23 @@ TEST_F(Quadtree_Test, 达到边长上限不再扩大)
 TEST_F(Quadtree_Test, 达到上限时回调收到通报)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//把上限设为 512
 	ASSERT_TRUE(tree.set_max_size(512));
 	//无回调地把边长撑到上限
-	engine::Tree_Chunk_Data<int> warm;
+	SilverEngine::Tree_Chunk_Data<int> warm;
 	tree.get({ 200, 200 }, warm);
 	ASSERT_EQ(tree.tree_state_get().size, 512u);
 	//记录回调次数
 	int call_count = 0;
 	//注册计数回调（一律拒绝）
-	tree.set_callback_manage([&call_count](engine::Point2d, engine::Point2l)
+	tree.set_callback_manage([&call_count](SilverEngine::Point2d, SilverEngine::Point2l)
 		{
 			call_count++;
 			return false;
 		});
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//获取远超管理范围的坐标
 	tree.get({ 100000, 100000 }, receiver);
 	//上限分支下回调被调用一次，仅作通报
@@ -704,9 +704,9 @@ TEST_F(Quadtree_Test, 达到上限时回调收到通报)
 TEST_F(Quadtree_Test, 越界检索连续扩大直至容纳目标)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//检索结果
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//获取远超出管理范围的坐标
 	tree.get({ 100000, 100000 }, receiver);
 	//边长被逐级翻倍至足以覆盖 (100000,100000) 的 262144
@@ -719,11 +719,11 @@ TEST_F(Quadtree_Test, 越界检索连续扩大直至容纳目标)
 TEST_F(Quadtree_Test, 范围检索单区块)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//检索结果集合
-	std::vector<engine::Tree_Chunk_Data<int>> receiver;
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> receiver;
 	//获取原点所在区块
-	engine::Rect2l range{ -15, 0, 0, -15 };
+	SilverEngine::Rect2l range{ -15, 0, 0, -15 };
 	tree.get(range, receiver);
 	//恰好命中一个区块
 	ASSERT_EQ(receiver.size(), 1u);
@@ -737,11 +737,11 @@ TEST_F(Quadtree_Test, 范围检索单区块)
 TEST_F(Quadtree_Test, 范围检索跨区块)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//检索结果集合
-	std::vector<engine::Tree_Chunk_Data<int>> receiver;
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> receiver;
 	//获取横跨四块区块的范围
-	engine::Rect2l range{ -15, 16, 16, -15 };
+	SilverEngine::Rect2l range{ -15, 16, 16, -15 };
 	tree.get(range, receiver);
 	//应取回四个区块
 	ASSERT_EQ(receiver.size(), 4u);
@@ -773,14 +773,14 @@ TEST_F(Quadtree_Test, 范围检索跨区块)
 TEST_F(Quadtree_Test, 范围检索与单点检索一致)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//先做一次单点获取
-	engine::Tree_Chunk_Data<int> point;
+	SilverEngine::Tree_Chunk_Data<int> point;
 	tree.get({ 0, 0 }, point);
 	ASSERT_NE(point.data, nullptr);
 	//再做同区块的范围获取
-	std::vector<engine::Tree_Chunk_Data<int>> receiver;
-	engine::Rect2l range{ -15, 0, 0, -15 };
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> receiver;
+	SilverEngine::Rect2l range{ -15, 0, 0, -15 };
 	tree.get(range, receiver);
 	ASSERT_EQ(receiver.size(), 1u);
 	//两条路径指向同一叶子存储
@@ -792,11 +792,11 @@ TEST_F(Quadtree_Test, 范围检索与单点检索一致)
 TEST_F(Quadtree_Test, 范围检索非稳定模式)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//检索结果集合
-	std::vector<engine::Tree_Chunk_Data<int>> receiver;
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> receiver;
 	//只读模式查询新区块
-	engine::Rect2l range{ -15, 0, 0, -15 };
+	SilverEngine::Rect2l range{ -15, 0, 0, -15 };
 	tree.seek(range, receiver);
 	//节点尚未建立，无区块可取
 	EXPECT_TRUE(receiver.empty());
@@ -807,13 +807,13 @@ TEST_F(Quadtree_Test, 范围检索非稳定模式)
 TEST_F(Quadtree_Test, 范围检索越界触发扩大)
 {
 	//已配置的四叉树
-	engine::Quadtree<int> tree = make_tree();
+	SilverEngine::Quadtree<int> tree = make_tree();
 	//回调一律放行
-	tree.set_callback_manage([](engine::Point2d, engine::Point2l) { return true; });
+	tree.set_callback_manage([](SilverEngine::Point2d, SilverEngine::Point2l) { return true; });
 	//检索结果集合
-	std::vector<engine::Tree_Chunk_Data<int>> receiver;
+	std::vector<SilverEngine::Tree_Chunk_Data<int>> receiver;
 	//获取向右越界的范围
-	engine::Rect2l range{ 100, 200, 16, -15 };
+	SilverEngine::Rect2l range{ 100, 200, 16, -15 };
 	tree.get(range, receiver);
 	//边长被扩大
 	EXPECT_GT(tree.tree_state_get().size, 256u);
@@ -829,7 +829,7 @@ TEST_F(Quadtree_Test, 空树析构)
 {
 	//作用域内构造并立即离开
 	{
-		engine::Quadtree<int> tree = make_tree();
+		SilverEngine::Quadtree<int> tree = make_tree();
 	}
 	//执行至此说明析构未崩溃
 	SUCCEED();
@@ -839,10 +839,10 @@ TEST_F(Quadtree_Test, 空树析构)
 TEST_F(Quadtree_Test, 建立路径后析构)
 {
 	//检索结果在作用域外持有
-	engine::Tree_Chunk_Data<int> receiver;
+	SilverEngine::Tree_Chunk_Data<int> receiver;
 	//作用域内获取后离开
 	{
-		engine::Quadtree<int> tree = make_tree();
+		SilverEngine::Quadtree<int> tree = make_tree();
 		tree.get({ 0, 0 }, receiver);
 	}
 	//执行至此说明回收路径未崩溃
@@ -854,7 +854,7 @@ TEST_F(Quadtree_Test, 反复扩大后析构)
 {
 	//作用域内构造
 	{
-		engine::Quadtree<int> tree = make_tree();
+		SilverEngine::Quadtree<int> tree = make_tree();
 		//连续扩大两次
 		tree.tree_expand();
 		tree.tree_expand();

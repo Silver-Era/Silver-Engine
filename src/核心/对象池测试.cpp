@@ -39,7 +39,7 @@ class Object_Pool_Test : public ::testing::Test
 {
 protected:
 	//整数键对象池
-	engine::Object_Pool<Test_Object> pool{ int_key_projector() };
+	SilverEngine::Object_Pool<Test_Object> pool{ int_key_projector() };
 };
 
 //构建：键写入对象且可按键查找
@@ -243,7 +243,7 @@ TEST_F(Object_Pool_Test, 排序模式按键升序迭代)
 	pool.build(1);
 	pool.build(2);
 	//切换排序模式
-	pool.mode_set(engine::Object_Order::Sorted, std::ranges::less{});
+	pool.mode_set(SilverEngine::Object_Order::Sorted, std::ranges::less{});
 	//有效区应按键升序排列
 	std::vector<uint64_t> keys{};
 	for (const Test_Object& object : pool)
@@ -262,7 +262,7 @@ TEST_F(Object_Pool_Test, 排序模式按键降序迭代)
 	pool.build(1);
 	pool.build(2);
 	//切换排序模式并指定降序
-	pool.mode_set(engine::Object_Order::Sorted, std::ranges::greater{});
+	pool.mode_set(SilverEngine::Object_Order::Sorted, std::ranges::greater{});
 	//有效区应按键降序排列
 	std::vector<uint64_t> keys{};
 	for (const Test_Object& object : pool)
@@ -280,7 +280,7 @@ TEST_F(Object_Pool_Test, 排序模式查找与新建)
 	pool.build(2);
 	pool.build(4);
 	//切换排序模式
-	pool.mode_set(engine::Object_Order::Sorted, std::ranges::less{});
+	pool.mode_set(SilverEngine::Object_Order::Sorted, std::ranges::less{});
 	//原有键可查找
 	EXPECT_NE(pool.find(2), pool.end());
 	//排序模式下新建对象
@@ -297,7 +297,7 @@ TEST_F(Object_Pool_Test, 排序模式卸载后不可查找)
 	//构建三个对象
 	pool.build(std::vector<uint64_t>{ 1, 2, 3 });
 	//切换排序模式
-	pool.mode_set(engine::Object_Order::Sorted, std::ranges::less{});
+	pool.mode_set(SilverEngine::Object_Order::Sorted, std::ranges::less{});
 	//卸载中间对象
 	pool.unload(2);
 	//已卸载对象不可查找
@@ -314,9 +314,9 @@ TEST_F(Object_Pool_Test, 排序切回哈希后可查找)
 	pool.build(1);
 	pool.build(2);
 	//切换排序模式
-	pool.mode_set(engine::Object_Order::Sorted, std::ranges::less{});
+	pool.mode_set(SilverEngine::Object_Order::Sorted, std::ranges::less{});
 	//切回哈希模式
-	pool.mode_set(engine::Object_Order::Unorder);
+	pool.mode_set(SilverEngine::Object_Order::Unorder);
 	//两个键均可查找
 	EXPECT_NE(pool.find(1), pool.end());
 	EXPECT_NE(pool.find(2), pool.end());
@@ -326,7 +326,7 @@ TEST_F(Object_Pool_Test, 排序切回哈希后可查找)
 TEST_F(Object_Pool_Test, 字符串键可用)
 {
 	//字符串键对象池
-	engine::Object_Pool<Tagged_Object, std::string> tagged_pool{ string_key_projector() };
+	SilverEngine::Object_Pool<Tagged_Object, std::string> tagged_pool{ string_key_projector() };
 	//构建两个对象
 	tagged_pool.build("alpha");
 	tagged_pool.build("beta");
