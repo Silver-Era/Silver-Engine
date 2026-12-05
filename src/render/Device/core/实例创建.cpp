@@ -6,7 +6,7 @@
 namespace engine
 {
 	//创建实例
-	bool Device_Context::build_instance(const vector<const char*>& instance_extensions, bool enable_validation)
+	bool Device_Core::build_instance(const vector<const char*>& required_extensions, bool enable_validation)
 	{
 		/*
 		校验层开关折算
@@ -37,7 +37,7 @@ namespace engine
 		app_info.apiVersion = api_version;
 
 		//实例扩展清单（调用方要求的扩展 ＋ 校验层调试扩展）
-		vector<const char*> extensions = instance_extensions_assemble(instance_extensions, use_validation);
+		vector<const char*> extensions = instance_extensions_assemble(required_extensions, use_validation);
 
 		/*
 		校验层名称
@@ -81,6 +81,16 @@ namespace engine
 			VK_API_VERSION_MAJOR(api_version),
 			VK_API_VERSION_MINOR(api_version),
 			VK_API_VERSION_PATCH(api_version));
+		/*
+		记录启用的扩展名
+		供共享复用前的兼容性校验：后续请求的扩展必须是此处集合的子集，
+		否则语义上应另建实例（退回独占模式）。
+		*/
+		instance_extensions.clear();
+		for (const char* name : extensions)
+			//仅记录非空项
+			if (name != nullptr)
+				instance_extensions.emplace_back(name);
 
 		//若校验层已启用
 		if (use_validation)

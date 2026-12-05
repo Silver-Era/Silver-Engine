@@ -11,6 +11,16 @@ namespace engine
 	struct Frame_Dispatch_Input;
 	struct Frame_Render_Item;
 
+	/*
+	进程级共享设备控制（供测试套件 / 多渲染器宿主使用）
+	钉住期间即使没有渲染器持有设备，进程级共享核心也保持存活；
+	取消钉住后若无其他持有者则立即销毁。未钉住时，最后一个渲染器关闭即销毁设备。
+	*/
+	bool device_shared_pin(void);
+	void device_shared_unpin(void);
+	//设备核心创建次数（共享与独占合计；用于验证共享是否生效）
+	uint32_t device_shared_create_count(void);
+
 	//设备域（核心模块、帧编排、离屏目标、输出与后处理）
 	class Render_Device
 	{

@@ -55,21 +55,23 @@ namespace engine
 			owner->device().shutdown();
 			return false;
 		}
-		//③ 设备：实例与调试信使
+		//③ 设备：所有权模式（须先于实例创建；共享可复用进程级核心）
+		state.device.share_mode_set(effective.device_shared);
+		//④ 设备：实例与调试信使
 		if (!state.device.build_instance(instance_extensions, effective.validation))
 		{
 			logger.error("渲染器:: 实例创建失败");
 			owner->device().shutdown();
 			return false;
 		}
-		//④ 平台：表面（必须先于设备创建，供呈现队列族查询）
+		//⑤ 平台：表面（必须先于设备创建，供呈现队列族查询）
 		if (!state.platform.surface_build(state.device.instance_get()))
 		{
 			logger.error("渲染器:: 表面创建失败");
 			owner->device().shutdown();
 			return false;
 		}
-		//⑤ 设备：物理设备与逻辑设备
+		//⑥ 设备：物理设备与逻辑设备
 		if (!state.device.build_device(state.platform.surface_get()))
 		{
 			logger.error("渲染器:: 逻辑设备创建失败");

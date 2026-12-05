@@ -217,7 +217,7 @@ namespace engine
 
 	//构建图形管线基础设施
 	bool Render_Resource::scene_pipeline_infrastructure_build(uint32_t color_format, uint32_t depth_format,
-		uint32_t frame_overlap, uint32_t sample_count, uint32_t max_push_constant_size)
+		uint32_t frame_overlap, uint32_t sample_count, uint32_t max_push_constant_size, uint64_t pipeline_cache)
 	{
 		Pipeline_Config pipeline_config{};
 		pipeline_config.color_format = static_cast<VkFormat>(color_format);
@@ -225,7 +225,8 @@ namespace engine
 		pipeline_config.frame_overlap = frame_overlap;
 		pipeline_config.sample_count = sample_count;
 		pipeline_config.max_push_constant_size = max_push_constant_size;
-		return (*state_ptr).pipeline.build(core->device.device_get(), pipeline_config);
+		return (*state_ptr).pipeline.build(core->device.device_get(), pipeline_config,
+			reinterpret_cast<VkPipelineCache>(pipeline_cache));
 	}
 
 	//构建默认场景管线
@@ -981,12 +982,7 @@ namespace engine
 		return true;
 	}
 
-	//注入与读取管线缓存
-	void Render_Resource::pipeline_cache_set(const uint8_t* data, std::size_t size)
-	{
-		(*state_ptr).pipeline.cache_set(data, size);
-	}
-
+	//读取管线缓存
 	bool Render_Resource::pipeline_cache_get(std::vector<uint8_t>& bytes_out) const
 	{
 		return (*state_ptr).pipeline.cache_get(bytes_out);

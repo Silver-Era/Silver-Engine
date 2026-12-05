@@ -1,127 +1,255 @@
 #include "../局部命名空间使用.h"
 #include "校验层配置.h"
+//进程级共享的公共入口声明
+#include "Engine/EngineRenderer/src/render/Renderer/渲染设备.h"
 //获取结果检查出口（含日志系统）
 #include "src/render/Renderer/core/结果检查.h"
+#include <atomic>
+#include <mutex>
+#include <string>
 
 namespace engine
 {
-	//析构
+	namespace
+	{
+		//进程级共享核心的互斥量
+		std::mutex shared_mutex;
+		//进程级共享核心（钉住期间或无其他持有者时回收）
+		std::shared_ptr<Device_Core> shared_core;
+		//钉住计数（测试套件 / 宿主显式保持设备存活）
+		uint32_t shared_pin_count = 0;
+		//设备核心创建次数（共享与独占合计；用于验证共享是否生效）
+		std::atomic<uint32_t> shared_create_count{ 0 };
+
+		/*
+		回收空闲的共享核心
+		仅当无人钉住、且注册表是唯一持有者时释放（释放即销毁 Vulkan 对象）。
+		*/
+		void shared_release_if_idle(void)
+		{
+			//若仍有钉住或仍有其他持有者
+			if (shared_pin_count != 0 || shared_core == nullptr || shared_core.use_count() > 1)
+				return;
+			//释放唯一引用（触发 Device_Core 析构）
+			shared_core.reset();
+		}
+	}
+
+	//钉住进程级共享设备（无渲染器持有时保持其存活）
+	bool device_shared_pin(void)
+	{
+		std::lock_guard<std::mutex> guard(shared_mutex);
+		++shared_pin_count;
+		return true;
+	}
+
+	//释放进程级共享设备的钉住
+	void device_shared_unpin(void)
+	{
+		std::lock_guard<std::mutex> guard(shared_mutex);
+		//若存在钉住则归还一次
+		if (shared_pin_count > 0)
+			--shared_pin_count;
+		shared_release_if_idle();
+	}
+
+	//设备核心创建次数
+	uint32_t device_shared_create_count(void)
+	{
+		return shared_create_count.load();
+	}
+
+	//析构（释放已创建的核心）
 	Device_Context::~Device_Context(void)
 	{
-		//释放已创建的 Vulkan 对象
 		destroy();
 	}
 
-	//销毁
-	void Device_Context::destroy(void)
+	//设置所有权模式
+	void Device_Context::share_mode_set(bool shared_mode)
 	{
-		//若逻辑设备已创建
-		if (device != VK_NULL_HANDLE)
+		this->shared_mode = shared_mode;
+	}
+
+	//当前是否为共享模式
+	bool Device_Context::share_mode_get(void) const
+	{
+		return shared_mode;
+	}
+
+	//构建实例
+	bool Device_Context::build_instance(const std::vector<const char*>& instance_extensions, bool enable_validation)
+	{
+		//若请求共享模式
+		if (shared_mode)
 		{
-			logger.debug("设备上下文:: 销毁逻辑设备");
-			vkDestroyDevice(device, nullptr);
-			//清除逻辑设备及其队列记录
-			device = VK_NULL_HANDLE;
-			graphics_queue = VK_NULL_HANDLE;
-			graphics_family = 0;
-			present_queue = VK_NULL_HANDLE;
-			present_family = 0;
-		}
-		//若调试信使已创建
-		if (debug_messenger != VK_NULL_HANDLE)
-		{
-			logger.debug("设备上下文:: 销毁调试信使");
-			debug_messenger_destroy(instance, debug_messenger);
-			debug_messenger = VK_NULL_HANDLE;
-		}
-		//若实例已创建
-		if (instance != VK_NULL_HANDLE)
-		{
-			logger.debug("设备上下文:: 销毁实例");
-			vkDestroyInstance(instance, nullptr);
-			instance = VK_NULL_HANDLE;
+			std::lock_guard<std::mutex> guard(shared_mutex);
+			//若已有核心但与本次请求不兼容
+			if (shared_core != nullptr && !shared_core->compatible(instance_extensions, enable_validation))
+			{
+				logger.warn("设备上下文:: 进程级共享核心与本次请求不兼容，退回实例级独占");
+				shared_mode = false;
+			}
+			//否则复用（必要时创建）
+			else
+			{
+				//若尚无共享核心
+				if (shared_core == nullptr)
+				{
+					//新建核心
+					std::shared_ptr<Device_Core> created(new(std::nothrow) Device_Core());
+					//若核心分配失败
+					if (created == nullptr)
+					{
+						logger.error("设备上下文:: 设备核心分配失败");
+						return false;
+					}
+					//若实例创建失败
+					if (!created->build_instance(instance_extensions, enable_validation))
+						return false;
+					//登记进程级共享核心并计数
+					shared_core = created;
+					++shared_create_count;
+				}
+				//取得共享核心引用
+				core = shared_core;
+				return true;
+			}
 		}
 
-		//清除物理设备记录
-		physical_device = VK_NULL_HANDLE;
-		//清除校验层记录
-		validation_enabled = false;
-		//清除采样器各向异性特性记录（R-DEV-04：destroy 须复位全部派生标志）
-		anisotropy_enabled = false;
-		//复位采样器最大各向异性倍数
-		max_sampler_anisotropy = 1.0f;
+		//独占模式：新建独立核心
+		core.reset(new(std::nothrow) Device_Core());
+		//若核心分配失败
+		if (core == nullptr)
+		{
+			logger.error("设备上下文:: 设备核心分配失败");
+			return false;
+		}
+		//若实例创建失败
+		if (!core->build_instance(instance_extensions, enable_validation))
+			return false;
+		++shared_create_count;
+		return true;
+	}
+
+	//构建设备
+	bool Device_Context::build_device(VkSurfaceKHR surface)
+	{
+		//若尚未构建实例
+		if (core == nullptr)
+		{
+			logger.error("设备上下文:: 尚未构建实例，无法创建设备");
+			return false;
+		}
+		//若核心已建立逻辑设备（共享复用）
+		if (core->device_ready())
+		{
+			//若既有呈现队列族无法呈现到本次表面
+			if (!core->surface_present_supported(surface))
+			{
+				logger.error("设备上下文:: 进程级共享设备无法呈现到本次窗口表面（宿主应改用实例级独占模式）");
+				return false;
+			}
+			return true;
+		}
+		//首次建立逻辑设备
+		return core->build_device(surface);
+	}
+
+	//销毁（释放对核心的引用）
+	void Device_Context::destroy(void)
+	{
+		//释放本上下文持有的核心引用
+		core.reset();
+		//若为共享模式则尝试回收空闲核心
+		if (shared_mode)
+		{
+			std::lock_guard<std::mutex> guard(shared_mutex);
+			shared_release_if_idle();
+		}
 	}
 
 	//是否已构建完成
 	bool Device_Context::valid(void) const
 	{
-		return instance != VK_NULL_HANDLE
-			&& device != VK_NULL_HANDLE;
+		return core != nullptr && core->valid();
 	}
 
 	//获取实例句柄
 	VkInstance Device_Context::instance_get(void) const
 	{
-		return instance;
+		return core == nullptr ? VK_NULL_HANDLE : core->instance_get();
 	}
 
 	//获取物理设备句柄
 	VkPhysicalDevice Device_Context::physical_device_get(void) const
 	{
-		return physical_device;
+		return core == nullptr ? VK_NULL_HANDLE : core->physical_device_get();
 	}
 
 	//获取逻辑设备句柄
 	VkDevice Device_Context::device_get(void) const
 	{
-		return device;
+		return core == nullptr ? VK_NULL_HANDLE : core->device_get();
 	}
 
 	//获取图形队列族索引
 	uint32_t Device_Context::graphics_family_get(void) const
 	{
-		return graphics_family;
+		return core == nullptr ? 0 : core->graphics_family_get();
 	}
 
 	//获取图形队列
 	VkQueue Device_Context::graphics_queue_get(void) const
 	{
-		return graphics_queue;
+		return core == nullptr ? VK_NULL_HANDLE : core->graphics_queue_get();
 	}
 
 	//获取呈现队列族索引
 	uint32_t Device_Context::present_family_get(void) const
 	{
-		return present_family;
+		return core == nullptr ? 0 : core->present_family_get();
 	}
 
 	//获取呈现队列
 	VkQueue Device_Context::present_queue_get(void) const
 	{
-		return present_queue;
+		return core == nullptr ? VK_NULL_HANDLE : core->present_queue_get();
 	}
 
 	//获取校验层是否已启用
 	bool Device_Context::validation_get(void) const
 	{
-		return validation_enabled;
+		return core != nullptr && core->validation_get();
 	}
 
 	//获取采样器各向异性特性是否已启用
 	bool Device_Context::anisotropy_enabled_get(void) const
 	{
-		return anisotropy_enabled;
+		return core != nullptr && core->anisotropy_enabled_get();
 	}
 
-	//获取采样器最大各向异性倍数（设备上限）
+	//获取采样器最大各向异性倍数
 	float Device_Context::max_anisotropy_get(void) const
 	{
-		return max_sampler_anisotropy;
+		return core == nullptr ? 1.0f : core->max_anisotropy_get();
 	}
 
-	//获取采样器最大 LOD 偏置绝对值（设备上限）
+	//获取采样器最大 LOD 偏置绝对值
 	float Device_Context::max_sampler_lod_bias_get(void) const
 	{
-		return max_sampler_lod_bias;
+		return core == nullptr ? 0.0f : core->max_sampler_lod_bias_get();
+	}
+
+	//以外部字节数据重建设备级管线缓存
+	bool Device_Context::pipeline_cache_ensure(const void* data, std::size_t size)
+	{
+		return core != nullptr && core->pipeline_cache_ensure(data, size);
+	}
+
+	//获取设备级管线缓存句柄
+	VkPipelineCache Device_Context::pipeline_cache_get(void) const
+	{
+		return core == nullptr ? VK_NULL_HANDLE : core->pipeline_cache_get();
 	}
 }

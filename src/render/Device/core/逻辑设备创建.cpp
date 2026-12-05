@@ -5,7 +5,7 @@
 namespace engine
 {
 	//创建设备：选取物理设备后建立逻辑设备与图形 / 呈现队列
-	bool Device_Context::build_device(VkSurfaceKHR surface)
+	bool Device_Core::build_device(VkSurfaceKHR surface)
 	{
 		//先选取物理设备并确定图形族与呈现族
 		if (!build_physical_device(surface))
@@ -136,6 +136,13 @@ namespace engine
 		vkGetDeviceQueue(device, graphics_family, 0, &graphics_queue);
 		//获取呈现队列（族内第 0 号队列）
 		vkGetDeviceQueue(device, present_family, 0, &present_queue);
+		/*
+		建立设备级管线缓存
+		随设备生命周期存续，同设备上的全部渲染器共用；外部缓存数据由 pipeline_cache_ensure 在
+		创建任何图形管线之前注入（文件缺失时保持空缓存）。
+		*/
+		if (!pipeline_cache_ensure(nullptr, 0))
+			logger.warn("逻辑设备创建:: 设备级管线缓存建立失败（后续管线创建将无缓存加速）");
 		logger.info("逻辑设备创建:: 逻辑设备已建立（图形队列族 {}，呈现队列族 {}，采样器各向异性 {}，上限 ×{}）",
 			graphics_family, present_family, anisotropy_enabled ? "开" : "关", max_sampler_anisotropy);
 		return true;

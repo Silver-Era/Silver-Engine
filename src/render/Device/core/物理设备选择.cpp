@@ -134,7 +134,7 @@ namespace engine
 	}
 
 	//选取物理设备并确定图形族与呈现族
-	bool Device_Context::build_physical_device(VkSurfaceKHR surface)
+	bool Device_Core::build_physical_device(VkSurfaceKHR surface)
 	{
 		//前置：表面必须已创建（呈现队列族查询依赖它）
 		if (surface == VK_NULL_HANDLE)

@@ -154,8 +154,11 @@ namespace engine
 		Pipeline_Context(const Pipeline_Context&) = delete;
 		Pipeline_Context& operator=(const Pipeline_Context&) = delete;
 
-		//构建（建立描述符集布局 set0=场景UBO / set1=采样器、管线布局、描述符池并分配每帧槽描述符集）
-		bool build(VkDevice device, const Pipeline_Config& config);
+		/*
+		构建（建立描述符集布局 set0=场景UBO / set1=采样器、管线布局、描述符池并分配每帧槽描述符集）
+		pipeline_cache：外部设备级管线缓存句柄；非空时借用（不拥有、不销毁），为空时自建独占缓存。
+		*/
+		bool build(VkDevice device, const Pipeline_Config& config, VkPipelineCache pipeline_cache = VK_NULL_HANDLE);
 		//销毁（幂等；销毁全部图形管线与基础设施）
 		void destroy(void);
 		//是否已构建完成
@@ -216,11 +219,10 @@ namespace engine
 		*/
 		uint32_t pipeline_sample_count(uint64_t handle) const;
 		/*
-		管线缓存（第一百零六轮）
-		cache_set 用外部字节数据重建缓存（须在创建图形管线之前调用）；cache_get 取回缓存字节。
-		缓存对象在 build 时创建、destroy 时销毁；图形管线创建均使用该缓存。
+		管线缓存读取
+		缓存对象由 build 决定归属（借用设备级缓存或自建）；cache_get 取回当前缓存字节。
+		共享设备下缓存为设备级、随设备销毁，故本上下文不提供替换入口。
 		*/
-		bool cache_set(const void* data, std::size_t size);
 		bool cache_get(std::vector<uint8_t>& bytes_out) const;
 		//获取管线布局（全管线共享）
 		VkPipelineLayout layout_get(void) const;
@@ -407,8 +409,10 @@ namespace engine
 		VkDescriptorSetLayout sampler_set_layout = VK_NULL_HANDLE;
 		//管线布局（全管线共享）
 		VkPipelineLayout pipeline_layout = VK_NULL_HANDLE;
-		//管线缓存（第一百零六轮；图形管线创建共用）
+		//管线缓存（第一百零六轮；图形管线创建共用；borrowed_cache 为真时所有权在设备核心、本上下文不销毁）
 		VkPipelineCache pipeline_cache = VK_NULL_HANDLE;
+		//管线缓存是否为借用（不拥有）
+		bool borrowed_cache = false;
 		//描述符池
 		VkDescriptorPool descriptor_pool = VK_NULL_HANDLE;
 		//场景 UBO 描述符集（长度 = frame_overlap）

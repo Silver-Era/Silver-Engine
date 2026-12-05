@@ -310,7 +310,8 @@ namespace engine
 		void frame_inputs_reserve(void);
 		bool scene_shaders_load(const std::string& shader_dir, uint32_t& vertex_input_locations);
 		bool scene_pipeline_infrastructure_build(uint32_t color_format, uint32_t depth_format,
-			uint32_t frame_overlap, uint32_t sample_count, uint32_t max_push_constant_size);
+			uint32_t frame_overlap, uint32_t sample_count, uint32_t max_push_constant_size,
+			uint64_t pipeline_cache = 0);
 		bool scene_pipeline_build(uint32_t vertex_input_locations);
 		//登记蒙皮场景管线（场景蒙皮.vert ＋ 场景.frag；失败仅告警，不阻断初始化）
 		bool scene_skinned_pipeline_build(void);
@@ -340,7 +341,6 @@ namespace engine
 		uint64_t default_sky_texture_handle(void) const;
 		uint64_t sky_pipeline_handle(void) const;
 		bool sky_pipeline_resource_ensure(void);
-		void pipeline_cache_set(const uint8_t* data, std::size_t size);
 		bool pipeline_cache_get(std::vector<uint8_t>& bytes_out) const;
 		void pipeline_shutdown(void);
 		//按句柄查询原生图形管线

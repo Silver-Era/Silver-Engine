@@ -172,35 +172,37 @@ namespace engine
 			if (!state.post_extra_supported)
 				logger.warn("渲染器:: 设备推送常量上限 {} 字节不足 144，后处理逐级 extra 参数已禁用",
 					device_props.limits.maxPushConstantsSize);
+			/*
+			载入管线缓存（第一百零六轮；可选）
+			设备级缓存须在创建任何图形管线之前注入；文件缺失或读取失败仅告警，不阻断初始化。
+			*/
+			if (!effective.pipeline_cache_path.empty())
+			{
+				std::ifstream cache_stream(path_from_utf8(effective.pipeline_cache_path), std::ios::binary | std::ios::ate);
+				//文件存在则读出全部字节
+				if (cache_stream.is_open())
+				{
+					std::streamsize cache_size = cache_stream.tellg();
+					if (cache_size > 0)
+					{
+						std::vector<uint8_t> cache_bytes(static_cast<std::size_t>(cache_size));
+						cache_stream.seekg(0);
+						cache_stream.read(reinterpret_cast<char*>(cache_bytes.data()), cache_size);
+						if (!cache_bytes.empty())
+							state.device.pipeline_cache_ensure(cache_bytes.data(), cache_bytes.size());
+					}
+					cache_stream.close();
+				}
+			}
+			//构建管线基础设施（借用设备级缓存，同设备上的渲染器共用已编译结果）
 			if (!owner->resource().scene_pipeline_infrastructure_build(
 				static_cast<uint32_t>(state.scene_color_format()), static_cast<uint32_t>(state.swapchain.depth_format_get()),
-				effective.frame_overlap, state.msaa_samples, pipeline_config.max_push_constant_size))
+				effective.frame_overlap, state.msaa_samples, pipeline_config.max_push_constant_size,
+				reinterpret_cast<uint64_t>(state.device.pipeline_cache_get())))
 			{
 				logger.error("渲染器:: 管线基础设施创建失败");
 				owner->device().shutdown();
 				return false;
-			}
-		}
-		/*
-		载入管线缓存（第一百零六轮；可选）
-		须在创建任何图形管线之前注入；文件缺失或读取失败仅告警，不阻断初始化。
-		*/
-		if (!effective.pipeline_cache_path.empty())
-		{
-			std::ifstream cache_stream(path_from_utf8(effective.pipeline_cache_path), std::ios::binary | std::ios::ate);
-			//文件存在则读出全部字节
-			if (cache_stream.is_open())
-			{
-				std::streamsize cache_size = cache_stream.tellg();
-				if (cache_size > 0)
-				{
-					std::vector<uint8_t> cache_bytes(static_cast<std::size_t>(cache_size));
-					cache_stream.seekg(0);
-					cache_stream.read(reinterpret_cast<char*>(cache_bytes.data()), cache_size);
-					if (!cache_bytes.empty())
-						owner->resource().pipeline_cache_set(cache_bytes.data(), cache_bytes.size());
-				}
-				cache_stream.close();
 			}
 		}
 		return true;

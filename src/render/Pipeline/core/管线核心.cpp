@@ -47,7 +47,7 @@ namespace engine
 		return true;
 	}
 
-	bool Pipeline_Context::build(VkDevice device, const Pipeline_Config& config)
+	bool Pipeline_Context::build(VkDevice device, const Pipeline_Config& config, VkPipelineCache external_cache)
 	{
 		//前置：逻辑设备必须齐备
 		if (device == VK_NULL_HANDLE)
@@ -66,14 +66,28 @@ namespace engine
 		this->device = device;
 		this->config = config;
 
-		//创建空管线缓存（第一百零六轮；外部数据由 cache_set 在创建管线前注入）
-		VkPipelineCacheCreateInfo cache_info{};
-		cache_info.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
-		if (!vk_result_check(vkCreatePipelineCache(device, &cache_info, nullptr, &pipeline_cache), "vkCreatePipelineCache"))
+		/*
+		管线缓存
+		外部提供设备级缓存时借用（同设备上的全部渲染器共用，避免重复编译同批管线）；
+		未提供时自建独占缓存，行为与引入共享前一致。
+		*/
+		if (external_cache != VK_NULL_HANDLE)
 		{
-			logger.error("管线:: 管线缓存创建失败，回退");
-			destroy();
-			return false;
+			pipeline_cache = external_cache;
+			borrowed_cache = true;
+		}
+		else
+		{
+			//创建空管线缓存
+			VkPipelineCacheCreateInfo cache_info{};
+			cache_info.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
+			if (!vk_result_check(vkCreatePipelineCache(device, &cache_info, nullptr, &pipeline_cache), "vkCreatePipelineCache"))
+			{
+				logger.error("管线:: 管线缓存创建失败，回退");
+				destroy();
+				return false;
+			}
+			borrowed_cache = false;
 		}
 
 		//创建描述符集布局（set0 / set1）
@@ -254,8 +268,8 @@ namespace engine
 			//销毁场景描述符集布局
 			if (scene_set_layout != VK_NULL_HANDLE)
 				vkDestroyDescriptorSetLayout(device, scene_set_layout, nullptr);
-			//销毁管线缓存（第一百零六轮；须在全部图形管线之后）
-			if (pipeline_cache != VK_NULL_HANDLE)
+			//销毁管线缓存（第一百零六轮；须在全部图形管线之后；借用设备级缓存时不销毁）
+			if (pipeline_cache != VK_NULL_HANDLE && !borrowed_cache)
 				vkDestroyPipelineCache(device, pipeline_cache, nullptr);
 		}
 
@@ -272,6 +286,7 @@ namespace engine
 		descriptor_pool = VK_NULL_HANDLE;
 		pipeline_layout = VK_NULL_HANDLE;
 		pipeline_cache = VK_NULL_HANDLE;
+		borrowed_cache = false;
 		sampler_set_layout = VK_NULL_HANDLE;
 		scene_set_layout = VK_NULL_HANDLE;
 		device = VK_NULL_HANDLE;
