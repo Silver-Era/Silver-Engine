@@ -1,39 +1,154 @@
-# SilverEra Renderer
+# SilverEra Renderer · 白银引擎渲染层
 
-> 所属：yuxingyuzhong/SilverEra-Renderer　分支：main
+> 个人仓库：`yuxingyuzhong/SilverEra-Renderer`　默认分支：`main`
+> 组织镜像：`Silver-Era/Silver-Engine` 的渲染层分支
 
-## 简介
-
-渲染器工程，包含渲染源码、公共组件、第三方依赖与资源，采用 CMake Presets 构建。
-
-## 目录结构
-
-- .gitignore — —
-- CMakeLists.txt — —
-- CMakePresets.json — —
-- assets — 资源文件
-- cmake — CMake 辅助脚本
-- common — 公共头与工具
-- external — 第三方依赖
-- src — 源代码
-- 源文件列表.cmake — —
-
-## 分支定位
-
-主分支（个人账户下的渲染器仓库）。
-
-## 使用说明
-
-执行 cmake --preset x64-Debug 与 cmake --build --preset build-Debug。
-
-## 相关仓库
-
-- 白银引擎：https://github.com/Silver-Era/Silver-Engine
-- 白银纪元：https://github.com/Silver-Era/Silver-Era
-- 星屑弹幕：https://github.com/Silver-Era/Stardust-Danmaku
-- 独立测试编排：https://github.com/Silver-Era/Silver-Tester
-- 个人渲染器仓库：https://github.com/yuxingyuzhong/SilverEra-Renderer
+白银引擎的渲染核心：基于 **Vulkan** 的通用 3D 渲染器，覆盖多物体写实、人物二次元与强光照表现，支持逐物体 / 逐材质风格配置（写实与二次元可同帧混用）。公共主头不暴露 SDL3 / Vulkan / VMA，三者均为私有依赖。
 
 ---
 
-> 本 README 由 Silver Era 仓库维护流程统一生成。
+## 一、核心能力
+
+### 1.1 生命周期与窗口
+- 幂等初始化 / 关闭、失败逆序回退；每帧推进（事件泵 → 取图 → 录制 → 提交 → 呈现）与像素回读
+- 窗口尺寸变更触发交换链重建；全屏切换、DPI 缩放查询
+- 帧统计：主机 / GPU 耗时分段、绘制量、上传字节、采样数、剔除数、合批命中
+- SSAA（1..4×）与 MSAA（2/4/8）可叠加
+- 管线缓存持久化（`pipeline_cache_path`）
+
+### 1.2 网格
+- 用户网格加载 / 卸载、实例化绘制、局部包围盒与顶点/索引数量查询
+- 12 种程序化图元：三角形、立方体、球体、二十面体球、圆柱、圆环、圆锥、四棱锥、胶囊、平面、圆盘、细分平面
+
+### 1.3 纹理与采样器
+- 像素上传 / 文件加载 / 棋盘格生成 / 卸载；整幅与子区域读回；动态贴图子区域更新自动重建 mip
+- 寻址（重复/钳边/镜像）、mip 过滤、LOD 范围与偏置、各向异性；绑定纹理或渲染目标
+
+### 1.4 材质与管线
+- 具名管线、材质（管线 + 纹理 + 混合档）、混合档（不透明 / 源 alpha / 加法）
+- 静态合批；逐物体 PBR（粗糙度 / 金属度）、反照率色调、自发光、AO、金属度贴图
+- UV 旋转、Alpha 裁剪；清漆层；二次元光照色阶量化、菲涅尔边缘光、暗部色调化、卡通高光、反向外扩描边
+- 材质位掩码控制的 PBR 特性：多重散射补偿、Fresnel-roughness、各向异性、皮肤 SSS、布料 sheen、光泽度映射
+- 逐材质色调算子（ACES / 胶片 / 指数 / 扩展 Reinhard / AgX，同帧可混用）
+- 场景管线变体（颜色格式 / 采样数 / 深度格式显式声明），支撑 16F 与多重采样场景
+
+### 1.5 光照与阴影
+- 方向光、点光源（最多 8 盏）、聚光灯、环境光（半球混合）、补光
+- 方向光阴影：分辨率 / 软度 / 强度 / 法线偏移 / 按需重绘 / 正交范围 / 1–3 级级联 / 接缝淡化
+- 视锥剔除与实例级剔除，剔除计数可观测
+
+### 1.6 场景效果
+- 距离雾（起止距离 / 边界 / 指数平方 / 高度衰减）
+- 3D LUT 色彩查找；SSAO；FXAA；深度描边与法线描边
+- 色调映射（ACES / 指数 / Reinhard 等）
+- 泛光（显式装配：3 个 16F 中间目标 + 提取 / 模糊 / 叠加三条管线）
+- N 级后处理链（≤ 8 级，目标轮转），预设覆盖反色、亮度阈值、灰度、模糊、对比度、饱和度、暗角、锐化、色差、色调分离、胶片颗粒、像素化、色相旋转、曝光、伽马校正等
+
+### 1.7 文字
+- TTF 字体加载、中文字形惰性补烘、文字描边
+- 文本测量与布局（对齐 / 换行宽度 / 行距 / 字距 / 首行缩进）
+- 文本网格 LRU 缓存与命中统计
+
+### 1.8 原生 UI（引擎自绘）
+- 控件树 + 域内事件总线 + 边界网关；控件：面板、按钮、标签、文本框、复选框、滑动条、进度条、单选、开关、下拉框、列表、图片九宫格
+- 布局：锚点、百分比、横纵流式、弹性权重、换行、交叉轴对齐、主轴分布、内边距 / 外边距、脏标记
+- 样式：主题色板、样式角色、不透明度、圆角、描边、嵌套裁剪、滚动容器与滚动条
+- 文本：多行、行高、水平 / 垂直对齐、省略、字号分级、按词换行、行内富文本区间、文本阴影与彩色阴影
+- 交互：焦点导航、长按、双击、工具提示、文本框编辑（光标 / 选区 / 复制粘贴 / 输入法组合文本 / 多行）
+
+### 1.9 粒子、动画与加速
+- 粒子：CPU/GPU 模拟与绘制、事件化粒子系统
+- 动画：片段 / 骨架 / 采样 / 姿态 / 混合 / 调色板池 / 门面，支持蒙皮
+- 计算：Compute 管线、GPU 驱动剔除
+- Cluster 光照分簇、HiZ 深度金字塔与遮挡测试
+- 多线程：实例剔除 / 扫描 / 缓存回写按块并行，阈值可配
+
+### 1.10 设备共享（2026-12-05）
+- `Device_Core` 进程级共享：实例 / 调试信使 / 物理设备 / 逻辑设备 / 队列 / 能力上限 / 设备级管线缓存
+- `Device_Context` 双所有权：共享注册表 + pin 计数；不兼容自动退回独占
+- 公共面 `device_shared_pin` / `device_shared_unpin` / `device_shared_create_count`
+- 最后一个持有者释放时按「管线缓存 → 逻辑设备 → 调试信使 → 实例」逆序销毁
+
+---
+
+## 二、目录结构
+
+```text
+EngineRenderer/
+├── CMakeLists.txt
+├── CMakePresets.json
+├── 源文件列表.cmake
+├── assets/
+│   └── shaders/            # GLSL → SPIR-V（约 84 份着色器）
+├── cmake/
+│   └── 对外接口.cmake      # 对外面（公共头 SDL/Vulkan-free）
+├── common/                 # 预编译头与公共工具
+├── external/               # SDL3 / Vulkan / VMA 等私有依赖
+├── src/render/             # 渲染源码
+│   ├── Renderer/           # 门面与六域容器（设备/资源/场景/计算/粒子/界面）
+│   ├── Device/             # Vulkan 实例/物理设备/逻辑设备/调试信使/设备核心
+│   ├── Platform/           # SDL3 窗口与事件
+│   ├── Swapchain/          # 交换链
+│   ├── Frame/              # 帧槽与命令录制
+│   ├── Memory/             # VMA 与资源句柄
+│   ├── Shader/             # 着色器加载与 SPIR-V 校验
+│   ├── Pipeline/           # 管线与描述符布局
+│   ├── Mesh/               # 网格
+│   ├── Texture/            # 纹理与采样器
+│   ├── RenderTarget/       # 离屏目标
+│   ├── Scene/              # 场景装配与相机
+│   ├── Text/               # 字体与文字
+│   ├── UI/                 # 原生控件树
+│   ├── Particle/           # 粒子
+│   ├── Compute/            # 计算与 GPU 驱动剔除
+│   ├── HiZ/                # 深度金字塔与遮挡
+│   ├── Cluster/            # 光照分簇
+│   ├── Animation/          # 动画运行时
+│   ├── Asset/              # 资产加载与缓存
+│   ├── Level/              # 关卡
+│   ├── GPU驱动/            # 实例包围体与剔除数据
+│   └── Thread/             # 作业分派
+├── tests/                  # 渲染层用例（独立测试工程，约 204 份源文件）
+└── out/build/x64-{Debug,Release}/
+```
+
+---
+
+## 三、依赖与构建
+
+| 项目 | 说明 |
+| --- | --- |
+| 下层依赖 | `EngineFoundation`、`EngineSystem` 的已构建静态库与头快照 |
+| 私有依赖 | SDL3、Vulkan、VMA（不对外暴露） |
+| 语言 | C++20 |
+| 生成器 | CMake Presets（Ninja 双预设 / Visual Studio 多配置） |
+
+构建前先完成 Foundation → System：
+
+```powershell
+cmake --preset x64-Debug
+cmake --build --preset build-Debug
+```
+
+产物：`out/build/x64-Debug/lib/EngineRenderer.lib`；头快照导出到构建树；着色器由 glslc 编译为 SPIR-V。
+
+**版本锁**：全链共享 `Engine/版本锁.cmake`；渲染层的锁值由工作站 `升级测试锁.ps1` 写入，2026-12-05 版次为 Debug `1c9ff0f2b28c` / Release `2d6d2d303551`（以文件为准）。
+
+---
+
+## 四、测试
+
+- 用例位于 `tests/`，独立 CMake 工程，链接本层与下层静态库。
+- 依赖着色器：配置期从本层构建树拷贝到测试工程根。
+- 规模：约 204 份用例源文件，Release / Debug 各 **1220 例全部通过**（单进程约 212s，3 分片约 94s）。
+- 设备共享后：`Shared_Device_Listener` 在套件开始 / 结束时 pin / unpin 同一设备，结束时打印设备核心创建次数。
+
+---
+
+## 五、文档
+
+完整模块架构（门面 / 六域 / 设备 / 管线 / 帧 / 场景 / 网格 / 纹理 / UI / 动画 / HiZ / Cluster 等）见工作站 `Doc` 分支 `项目导航合集/main/`；渲染能力逐轮清单见 `自主迭代合集/渲染核心/深研计划合集/参考/渲染层能力汇总.md`。
+
+## 六、许可
+
+见仓库 `LICENSE`。
