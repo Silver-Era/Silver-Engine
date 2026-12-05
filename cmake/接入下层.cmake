@@ -72,6 +72,8 @@ function(byjy_jieru_xiaceng interface_file prefix override_var)
     set(_name_def    "${prefix}_OUT_DEF")
     set(_name_link   "${prefix}_OUT_LINK")
     set(_name_sys    "${prefix}_OUT_SYS")
+    # 层内私有第三方静态库（相对已解析库目录，如 EngineBullet3.lib / EngineSDL3.lib）
+    set(_name_link_rel "${prefix}_OUT_LINK_REL")
 
     # OUT_LIBDIR 为可选扩展项，其余五项是契约必需项
     foreach(_name IN ITEMS "${_name_lib}" "${_name_inc}" "${_name_def}" "${_name_link}" "${_name_sys}")
@@ -87,6 +89,10 @@ function(byjy_jieru_xiaceng interface_file prefix override_var)
     set(_compile_defs "${${_name_def}}")
     set(_link_libs    "${${_name_link}}")
     set(_system_libs  "${${_name_sys}}")
+    set(_link_rel_libs "")
+    if(DEFINED ${_name_link_rel})
+        set(_link_rel_libs "${${_name_link_rel}}")
+    endif()
 
     # 下层目录：对外接口固定位于 <下层>/cmake/对外接口.cmake
     get_filename_component(_layer_dir "${interface_file}/../.." ABSOLUTE)
@@ -180,6 +186,14 @@ function(byjy_jieru_xiaceng interface_file prefix override_var)
                 "      cmake --build \"${_lib_dir}/out/build/x64-Debug\"\n"
                 "  或显式指定库路径：\n"
                 "      cmake -S <本层目录> -B <构建目录> -D${override_var}=<与库数等长的分号列表>")
+        endif()
+
+        # 层内私有第三方静态库：相对已解析库目录（构建树 lib/ 或缓存 lib/）
+        if(_link_rel_libs)
+            get_filename_component(_resolved_lib_dir "${_lib_file}" DIRECTORY)
+            foreach(_rel IN LISTS _link_rel_libs)
+                list(APPEND _link_libs "${_resolved_lib_dir}/${_rel}")
+            endforeach()
         endif()
 
         if(NOT TARGET ${_lib_name})
@@ -502,7 +516,7 @@ function(byjy_jieru_yigoujian _layer_name _layer_dir _prefix _lib_path)
     include("${_layer_dir}/cmake/对外接口.cmake")
 
     # 对外面的六个变量回传给调用方，供测试工程自身设置包含根
-    foreach(_suffix IN ITEMS OUT_LIB OUT_LIBDIR OUT_INC OUT_DEF OUT_LINK OUT_SYS)
+    foreach(_suffix IN ITEMS OUT_LIB OUT_LIBDIR OUT_INC OUT_DEF OUT_LINK OUT_LINK_REL OUT_SYS)
         set("${_prefix}_${_suffix}" "${${_prefix}_${_suffix}}" PARENT_SCOPE)
     endforeach()
 
@@ -514,8 +528,13 @@ function(byjy_jieru_yigoujian _layer_name _layer_dir _prefix _lib_path)
     if(NOT "${${_prefix}_OUT_DEF}" STREQUAL "")
         target_compile_definitions(${_layer_name} INTERFACE ${${_prefix}_OUT_DEF})
     endif()
-    if(NOT "${${_prefix}_OUT_LINK}" STREQUAL "")
-        target_link_libraries(${_layer_name} INTERFACE ${${_prefix}_OUT_LINK})
+    set(_byjy_link_list "${${_prefix}_OUT_LINK}")
+    get_filename_component(_byjy_lib_dir "${_lib_path}" DIRECTORY)
+    foreach(_rel IN LISTS ${_prefix}_OUT_LINK_REL)
+        list(APPEND _byjy_link_list "${_byjy_lib_dir}/${_rel}")
+    endforeach()
+    if(NOT "${_byjy_link_list}" STREQUAL "")
+        target_link_libraries(${_layer_name} INTERFACE ${_byjy_link_list})
     endif()
     if(NOT "${${_prefix}_OUT_SYS}" STREQUAL "")
         target_link_libraries(${_layer_name} INTERFACE ${${_prefix}_OUT_SYS})

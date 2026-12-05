@@ -236,6 +236,12 @@ target_include_directories(EngineFoundation PRIVATE "${BYJY_PROJECT_ROOT}" "${PR
 set(JSON_ROOT "${PROJECT_ROOT_DIR}/external/Json")
 target_include_directories(EngineFoundation PRIVATE "${JSON_ROOT}")
 
+# ---------- 预编译头 ----------
+# 仅对 C++ 源生效：本层 wrapper 汇总全部标准库头。
+# 用生成器表达式排除 C 源，避免把 C++ 标准库头强塞给 C 编译器。
+target_precompile_headers(EngineFoundation PRIVATE
+    "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/common/前置头文件包含.h>")
+
 # =============================================================================
 # 5.5 对外头快照导出（供上层按「与本层静态库同版次」的头编译，并携带版次锚点）
 # =============================================================================

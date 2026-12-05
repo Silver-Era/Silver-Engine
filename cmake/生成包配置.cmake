@@ -78,6 +78,10 @@ set(LINK_TARGETS "${DEP_TARGETS}")
 foreach(_item IN LISTS LINK_LIBS SYS_LIBS)
     list(APPEND LINK_TARGETS "${_item}")
 endforeach()
+# 层内私有第三方静态库（随包发布到 <包根>/lib/）
+foreach(_lib IN LISTS PRIVATE_LIBS)
+    list(APPEND LINK_TARGETS "\${_byjy_pkg_root}/lib/${_lib}")
+endforeach()
 
 set(_text "# =============================================================================
 # ${LAYER} 包配置（构建期生成物，勿手改）

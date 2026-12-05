@@ -14,6 +14,8 @@
 #     CACHE_ROOT     版本缓存根（Engine/版本缓存）
 #     PROJECT_ROOT   项目根（用于读取版本锁，保护被锁版本不被清理）
 #     KEEP           每个 <层>/<配置> 下保留的版本数（默认 8；被锁版本永不清理）
+#     PACKAGE_EXTRA_LIBS  层内私有第三方静态库的**文件路径**列表（如 $<TARGET_FILE:EngineBullet3>），
+#                         随本层库一并放入 <条目>/lib/，供包配置按 <包根>/lib/<名> 链接
 #
 # 幂等性
 #     头按「内容不同才覆盖」同步（保留未变文件的 mtime，避免上层无谓重编），并清理
@@ -89,6 +91,17 @@ endforeach()
 # ---------- 静态库 ----------
 file(COPY_FILE "${LIB_FILE}" "${_dest}/lib/${LAYER_NAME}.lib" ONLY_IF_DIFFERENT)
 
+# 层内私有第三方静态库（bullet3 / SDL3）一并进入缓存条目，
+# 使锁定版本时包配置能按 <包根>/lib/<名> 找到它们。
+if(PACKAGE_EXTRA_LIBS)
+    foreach(_extra_lib IN LISTS PACKAGE_EXTRA_LIBS)
+        if(EXISTS "${_extra_lib}")
+            get_filename_component(_extra_lib_name "${_extra_lib}" NAME)
+            file(COPY_FILE "${_extra_lib}" "${_dest}/lib/${_extra_lib_name}" ONLY_IF_DIFFERENT)
+        endif()
+    endforeach()
+endif()
+
 # ---------- 附属运行期目录（可选；如渲染层的 shaders/、各层的 lib/cmake/） ----------
 # 锁定版本时，上层只会从缓存取该版本；着色器、包配置等构建期产物必须一并进来。
 # EXTRA_DIRS 为分号列表；单目录写法 EXTRA_DIR 保留兼容。
@@ -146,6 +159,7 @@ if(PACKAGE_LAYER)
             "-DDEPS=${PACKAGE_DEPS}"
             "-DPKG_DEPS_CONFIG=${PACKAGE_PKG_DEPS_CONFIG}"
             "-DPKG_DEPS_MODULE=${PACKAGE_PKG_DEPS_MODULE}"
+            "-DPRIVATE_LIBS=${PACKAGE_PRIVATE_LIBS}"
             "-DINCLUDE_EXTRA=${PACKAGE_INCLUDE_EXTRA}"
             "-DLINK_LIBS=${PACKAGE_LINK_LIBS}"
             "-DSYS_LIBS=${PACKAGE_SYS_LIBS}"
