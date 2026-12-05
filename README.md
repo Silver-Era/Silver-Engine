@@ -217,6 +217,109 @@ Release 换 `x64-Release` / `build-Release`。
 - 渲染能力逐轮清单：`自主迭代合集/渲染核心/深研计划合集/参考/渲染层能力汇总.md`。
 - 测试用例说明：`模块架构/Test/单元测试-渲染.md`。
 
-## 九、许可
+
+---
+
+## 十、典型使用流程
+
+> 以下为示意，实际签名以 `src/render/Renderer/渲染器.h` 与各域公共头为准。
+
+### 10.1 初始化与配置
+
+```cpp
+Renderer_Config cfg;
+cfg.device_shared = true;          // 默认：进程级共享设备
+cfg.render_threads = 4;            // 实例剔除 / 扫描 / 回写并行线程数，0 = 单线程
+cfg.instance_capacity = 1024;      // 每帧实例存储容量
+cfg.pipeline_cache_path = "cache/renderer_pipeline.bin";  // 可选：管线缓存持久化
+
+Renderer renderer;
+renderer.init(window, cfg);
+```
+
+### 10.2 资源装配
+
+```cpp
+Mesh_Id      mesh  = renderer.mesh_load("assets/meshes/模型.obj");
+Texture_Id   tex   = renderer.texture_load_file("assets/textures/纹理.png");
+Pipeline_Id  pipe  = renderer.pipeline_load("基础.vert.spv", "基础.frag.spv");
+Material_Id  mat   = renderer.material_load(pipe, tex);
+
+renderer.material_pbr_set(mat, 0.6f, 0.0f);   // 粗糙度 / 金属度
+renderer.material_tint_set(mat, 1.0f, 0.95f, 0.9f);
+```
+
+### 10.3 场景与光照
+
+```cpp
+Camera_Data camera; /* 位置 / 朝向 / 投影 */
+Light_Data  lights; /* 方向光 + 点光数组 + 聚光 + 环境光 */
+Fog_Data    fog;
+renderer.scene_apply(camera, lights, fog);
+renderer.shadow_enabled_set(true);
+renderer.shadow_cascade_set(3);
+```
+
+### 10.4 每帧与后处理
+
+```cpp
+renderer.clear_color_set(0.05f, 0.06f, 0.08f, 1.0f);
+renderer.material_bind_set(mat);
+renderer.mesh_draw(mesh, model_matrix);
+
+Post_Stage_Id stages[3] = { 亮部提取, 模糊, 泛光叠加 };
+renderer.post_chain_set(stages, 3);
+renderer.post_stage_param_set(2, {0.5f, 0, 0, 0});
+
+renderer.frame_render(readback_pixels, /* ... */);
+```
+
+### 10.5 原生 UI
+
+```cpp
+auto& ui = renderer.ui().ui_context();
+Ui_Node_Id panel = ui.panel_create(nullptr);
+ui.label_create(panel, "生命值");
+Ui_Node_Id bar = ui.progress_create(panel);
+ui.progress_value_set(bar, 0.75f);
+// 每帧由渲染器在 UI 阶段绘制，无需外部 UI 通道
+```
+
+---
+
+## 十一、常见问题与排错
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| 用例 / 应用读到旧着色器 | `.spv` 是渲染层构建期产物；改 `.frag` 后需先构建渲染层，再重新配置测试工程或应用工程 |
+| `cl: 命令行 error D8050` | `TMP` / `TEMP` 指向含中文路径；改到 `C:\Temp` |
+| `LNK1104` / 中文对象名链接失败 | 未走 `link_rsp_bom.ps1` 包装，响应文件缺 UTF-8 BOM |
+| Debug / Release 产物混淆 | 双配置主工程同名输出；跑完 Release 后删除 exe 再链接 Debug |
+| 编号通道读数异常 | 编号解码采样器必须用最近邻 ＋ 夹取边缘（`tone_id_sampler_get`）；`R8_UINT` 不支持线性过滤 |
+| 逐材质色调不生效 | 必须经 `scene_pipeline_variant_load` 登记为场景管线变体，仅 `pipeline_load_ex` 会回落全局色调 |
+| 后处理参数无效 | `post_stage_param_set` 必须在 `post_chain_set` 之后调用，级序越界会被忽略 |
+| 设备创建频繁 | 确认 `device_shared` 未被关闭；测试入口应 pin 住共享设备 |
+| 管线缓存无明显收益 | 设备级缓存实测收益在噪声级；跨进程持久化默认未开启 |
+
+### 11.1 版本锁参考（2026-12-05 版次）
+
+| 配置 | 渲染层锁 |
+| --- | --- |
+| Debug | `1c9ff0f2b28c` |
+| Release | `2d6d2d303551` |
+
+> 以 `Engine/版本锁.cmake` 实际内容为准；由工作站 `升级测试锁.ps1` 成套写入。
+
+---
+
+## 十二、环境要求
+
+- Windows x64，支持 Vulkan 的 GPU 与驱动。
+- MSVC（C++20），CMake ≥ 3.24，Ninja 或 Visual Studio 多配置生成器。
+- 配置期使用 UTF-8 代码页（`chcp 65001`），且在进入 VS 开发人员环境之后执行。
+- `TMP` / `TEMP` 为纯 ASCII 路径。
+- 着色器编译需要 `glslc`（Vulkan SDK）。
+
+## 十三、许可
 
 见仓库 `LICENSE`。
