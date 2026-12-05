@@ -39,5 +39,8 @@ x86/
 # CMake 输出目录（构建产物不纳入版本管理）
 out/
 
+# 测试工程为独立 git 仓库（目录内含自身 .git），渲染仓不收录
+tests/
+
 # Cyrene agent
 .cyrene/
