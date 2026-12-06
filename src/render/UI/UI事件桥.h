@@ -20,7 +20,6 @@ namespace SilverEngine
 	渲染层/UI 与 EngineSystem 输入体系之间的唯一事件接触面：
 
 	出站（每帧）：
-	    Input/Raw            → 焦点系统（原始输入）
 	    Input/MouseFocus     → 焦点系统（UI 控件命中 / 点击 UI 外部）
 	    Input/ModalPush/Pop  → 焦点系统（UI 模态根切换，sender 固定为订阅者名）
 	    Input/TextSession    → 焦点系统（系统文本模式下 UI 文本框的提交 / 预编辑）
@@ -116,5 +115,9 @@ namespace SilverEngine
 		bool pending_active = false;
 		//待确认焦点的等待帧数（超限视为系统已拒绝）
 		uint32_t pending_age = 0;
+		//文本绑定自检：连续不匹配帧数
+		uint32_t text_bind_mismatch = 0;
+		//文本绑定自检：已告警标记
+		bool text_bind_warned = false;
 	};
 }

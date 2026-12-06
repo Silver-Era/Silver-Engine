@@ -260,7 +260,9 @@ namespace SilverEngine
 	{
 		auto& ui = state_ptr->ui;
 		auto& ui_event = state_ptr->ui_event;
-		//系统层平台窗口推进本帧输入快照（窗口尺寸 / DPI 由平台窗口内部取用）
+		//原始帧文本模式：UI 文本框获焦时系统侧挂起键位映射
+		core->platform_window->input_raw_text_mode_set(ui.text_focus_active());
+		//系统层平台窗口推进本帧输入快照（锁存后由采集器组播发布 Input/Raw）
 		core->platform_window->input_frame_advance(0.0);
 		ui_event.text_route_prepare(ui);
 		ui.frame_begin(core->platform_window->input_frame_get());

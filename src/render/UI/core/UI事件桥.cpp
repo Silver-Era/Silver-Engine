@@ -3,8 +3,6 @@
 #include "Engine/EngineRenderer/src/render/UI/UI事件桥.h"
 //UI 域内总线与协议（网关翻译）
 #include "UI本地总线.h"
-//系统输入桥（Raw 载荷构造）
-#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅登记 / 订阅者退出）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //日志
@@ -115,6 +113,8 @@ namespace SilverEngine
 		pending_focus.clear();
 		pending_active = false;
 		pending_age = 0;
+		text_bind_mismatch = 0;
+		text_bind_warned = false;
 		logger.info("UI 事件桥:: 已退出（订阅者 {}）", subscriber);
 	}
 
@@ -204,6 +204,9 @@ namespace SilverEngine
 		if (bound_ui != nullptr)
 			bound_ui->bus_get().unsubscribe("ui_gateway");
 		bound_ui = &ui;
+		//切换上下文后重新做文本绑定自检
+		text_bind_mismatch = 0;
+		text_bind_warned = false;
 		//注册网关翻译器（持久订阅域内事件）
 		ui.bus_get().subscribe("ui_gateway",
 			[this](const std::string& tag, const nlohmann::json& config)
@@ -252,6 +255,30 @@ namespace SilverEngine
 		ui.keyboard_gate_set(root.empty() || focus_main == root);
 		//仅当系统文本模式开启且焦点文本框已绑定系统输入名时走系统文本会话
 		ui.text_route_set(text_mode && !ui.text_focus_input_name().empty());
+
+		/*
+		文本绑定自检
+		文本框已绑定系统输入名、本地文本焦点为真且系统焦点停在 UI 主对象，
+		但系统未判为文本模式：通常表示该输入对象未标 text_sink。
+		焦点转移延后一帧，故连续 3 帧不匹配才告警，且只告警一次。
+		*/
+		const bool text_bind_missing = ui.text_focus_active() &&
+			!ui.text_focus_input_name().empty() && !text_mode &&
+			!root.empty() && focus_main == root;
+		if (text_bind_missing)
+		{
+			if (text_bind_mismatch < 3)
+				++text_bind_mismatch;
+			if (text_bind_mismatch >= 3 && !text_bind_warned)
+			{
+				logger.error("UI 事件桥::文本框 {} 未对应 text_sink 输入对象\n"
+					"系统键位映射不会挂起，可能出现文本输入与游戏操作同时响应",
+					ui.text_focus_input_name());
+				text_bind_warned = true;
+			}
+		}
+		else
+			text_bind_mismatch = 0;
 	}
 
 	//发布本帧事件
@@ -260,11 +287,6 @@ namespace SilverEngine
 		//未接入不发布
 		if (!attached_flag)
 			return;
-
-		//原始输入帧
-		nlohmann::json raw;
-		if (input_bridge::raw_build(frame, ui.text_focus_active(), raw))
-			event_send(input_event::raw, raw, "Focus_System");
 
 		//鼠标焦点：按下沿决定 UI 目标（控件 / UI 根 / UI 外部）
 		if (ui.press_any_get())
@@ -300,6 +322,9 @@ namespace SilverEngine
 			nlohmann::json config = nlohmann::json::object();
 			config["host"] = root;
 			config["child"] = local_focus;
+			//声明文本输入意图：焦点系统据此校验目标是否标记 text_sink
+			config[input_event::field_text_input] =
+				!local_focus.empty() && ui.text_focus_active();
 			//发送成功才登记待确认（系统在下一帧开头应用）
 			if (event_send(input_event::child_focus, config, "Focus_System"))
 			{
