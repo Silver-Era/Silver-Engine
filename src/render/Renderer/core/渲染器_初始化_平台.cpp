@@ -6,7 +6,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow
@@ -35,21 +35,24 @@ namespace SilverEngine
 
 	//初始化（任一环节失败即逆序回退）
 
-	//初始化阶段：平台 / 实例 / 设备 / 表面
+	//初始化阶段：系统层平台 / 实例 / 设备 / 表面
 	bool renderer_init_platform(Renderer* owner, Device_State& state, Renderer_Config& effective)
 	{
-		//① 平台：视频子系统与窗口
-		if (!state.platform.build(effective.width, effective.height, effective.title, effective.hidden))
+		//① 系统层平台：视频子系统与窗口（进程级唯一实例；本渲染器持有独立窗口对象）
+		state.platform_window = platform_context().window_create(effective.width, effective.height,
+			effective.title, effective.hidden);
+		if (state.platform_window == nullptr)
 		{
 			logger.error("渲染器:: 平台初始化失败");
 			owner->device().shutdown();
 			return false;
 		}
-		//② 平台：实例扩展清单
+		//回填核心窄上下文的窗口引用（供其余域按每窗口状态工作）
+		if (owner->device().core_context() != nullptr)
+			owner->device().core_context()->platform_window = state.platform_window;
+		//② 渲染层表面：实例扩展清单
 		vector<const char*> instance_extensions;
-		//输入聚合器绑定平台窗口（文本输入启停需要）
-		owner->ui().input_window_bind(state.platform.window_get());
-		if (!state.platform.instance_extensions_get(instance_extensions))
+		if (!state.surface.instance_extensions_get(instance_extensions))
 		{
 			logger.error("渲染器:: 实例扩展清单获取失败");
 			owner->device().shutdown();
@@ -64,15 +67,15 @@ namespace SilverEngine
 			owner->device().shutdown();
 			return false;
 		}
-		//⑤ 平台：表面（必须先于设备创建，供呈现队列族查询）
-		if (!state.platform.surface_build(state.device.instance_get()))
+		//⑤ 表面：必须先于设备创建，供呈现队列族查询（窗口句柄来自平台窗口对象）
+		if (!state.surface.build(state.device.instance_get(), state.platform_window->native_window()))
 		{
 			logger.error("渲染器:: 表面创建失败");
 			owner->device().shutdown();
 			return false;
 		}
 		//⑥ 设备：物理设备与逻辑设备
-		if (!state.device.build_device(state.platform.surface_get()))
+		if (!state.device.build_device(state.surface.get()))
 		{
 			logger.error("渲染器:: 逻辑设备创建失败");
 			owner->device().shutdown();

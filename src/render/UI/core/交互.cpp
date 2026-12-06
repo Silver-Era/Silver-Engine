@@ -1,12 +1,8 @@
 #include "../局部命名空间使用.h"
 //UI 域内总线（控件事件路由中心）
 #include "UI本地总线.h"
-/*
-SDL3 头
-本实现需要扫描码常量（退格 / 删除 / 左右移动）做文本框编辑；
-本层私有包含根已放开 SDL3 头，公共头不暴露。
-*/
-#include <SDL3/SDL.h>
+//系统层中立键位查询（SDL-free；文本框编辑 / 焦点导航 / 控件激活的键位入口）
+#include "Engine/EngineSystem/src/input/aggregator/输入查询.h"
 
 namespace SilverEngine
 {
@@ -320,30 +316,30 @@ namespace SilverEngine
 
 		//多行文本框：回车在光标处插入换行（第九百六十六轮）
 		if (node.multiline
-			&& (input.key_pressed_check(SDL_SCANCODE_RETURN) || input.key_pressed_check(SDL_SCANCODE_KP_ENTER)))
+			&& (input_frame_key_pressed(input, INPUT_KEY_ENTER) || input_frame_key_pressed(input, INPUT_KEY_KP_ENTER)))
 		{
 			node.text.insert(node.caret, "\n");
 			node.caret += 1;
 		}
 
 		//退格：删除光标前一码点
-		if (input.key_pressed_check(SDL_SCANCODE_BACKSPACE) && node.caret > 0)
+		if (input_frame_key_pressed(input, INPUT_KEY_BACKSPACE) && node.caret > 0)
 		{
 			const std::size_t begin = utf8_prev(node.text, node.caret);
 			node.text.erase(begin, node.caret - begin);
 			node.caret = begin;
 		}
 		//删除：删除光标后一码点
-		if (input.key_pressed_check(SDL_SCANCODE_DELETE) && node.caret < node.text.size())
+		if (input_frame_key_pressed(input, INPUT_KEY_DELETE) && node.caret < node.text.size())
 		{
 			const std::size_t end = utf8_next(node.text, node.caret);
 			node.text.erase(node.caret, end - node.caret);
 		}
 		//左移一个码点
-		if (input.key_pressed_check(SDL_SCANCODE_LEFT))
+		if (input_frame_key_pressed(input, INPUT_KEY_LEFT))
 			node.caret = utf8_prev(node.text, node.caret);
 		//右移一个码点
-		if (input.key_pressed_check(SDL_SCANCODE_RIGHT))
+		if (input_frame_key_pressed(input, INPUT_KEY_RIGHT))
 			node.caret = utf8_next(node.text, node.caret);
 
 		//光标越界兜底
@@ -443,7 +439,7 @@ namespace SilverEngine
 		}
 
 		//Tab 焦点导航（Shift+Tab 反向；键盘总闸关闭时不响应）
-		if (keyboard_gate && input.key_pressed_check(SDL_SCANCODE_TAB))
+		if (keyboard_gate && input_frame_key_pressed(input, INPUT_KEY_TAB))
 			focus_navigate(!input.modifiers.shift);
 
 		//方向键焦点导航（文本框编辑时不拦截；第九百六十轮）
@@ -458,13 +454,13 @@ namespace SilverEngine
 			{
 				int move_x = 0;
 				int move_y = 0;
-				if (input.key_pressed_check(SDL_SCANCODE_LEFT))
+				if (input_frame_key_pressed(input, INPUT_KEY_LEFT))
 					move_x = -1;
-				else if (input.key_pressed_check(SDL_SCANCODE_RIGHT))
+				else if (input_frame_key_pressed(input, INPUT_KEY_RIGHT))
 					move_x = 1;
-				else if (input.key_pressed_check(SDL_SCANCODE_UP))
+				else if (input_frame_key_pressed(input, INPUT_KEY_UP))
 					move_y = -1;
-				else if (input.key_pressed_check(SDL_SCANCODE_DOWN))
+				else if (input_frame_key_pressed(input, INPUT_KEY_DOWN))
 					move_y = 1;
 				//有方向则导航
 				if (move_x != 0 || move_y != 0)
@@ -727,9 +723,9 @@ namespace SilverEngine
 		if (focus_node != nullptr)
 		{
 			//回车（主键盘与小键盘）与空格
-			const bool activate = input.key_pressed_check(SDL_SCANCODE_RETURN)
-				|| input.key_pressed_check(SDL_SCANCODE_KP_ENTER)
-				|| input.key_pressed_check(SDL_SCANCODE_SPACE);
+			const bool activate = input_frame_key_pressed(input, INPUT_KEY_ENTER)
+				|| input_frame_key_pressed(input, INPUT_KEY_KP_ENTER)
+				|| input_frame_key_pressed(input, INPUT_KEY_SPACE);
 			if (activate && focus_node->type == Ui_Node_Type::Button)
 			{
 				focus_node->clicked = true;
@@ -764,24 +760,24 @@ namespace SilverEngine
 				{
 					//本帧是否发生选项移动
 					bool combo_moved = false;
-					if (input.key_pressed_check(SDL_SCANCODE_UP) && focus_node->combo_index > 0)
+					if (input_frame_key_pressed(input, INPUT_KEY_UP) && focus_node->combo_index > 0)
 					{
 						focus_node->combo_index -= 1;
 						combo_moved = true;
 					}
-					if (input.key_pressed_check(SDL_SCANCODE_DOWN)
+					if (input_frame_key_pressed(input, INPUT_KEY_DOWN)
 						&& focus_node->combo_index + 1 < focus_node->combo_items.size())
 					{
 						focus_node->combo_index += 1;
 						combo_moved = true;
 					}
-					if (input.key_pressed_check(SDL_SCANCODE_RETURN)
-						|| input.key_pressed_check(SDL_SCANCODE_KP_ENTER))
+					if (input_frame_key_pressed(input, INPUT_KEY_ENTER)
+						|| input_frame_key_pressed(input, INPUT_KEY_KP_ENTER))
 					{
 						focus_node->combo_open = false;
 						focus_node->clicked = true;
 					}
-					else if (input.key_pressed_check(SDL_SCANCODE_ESCAPE))
+					else if (input_frame_key_pressed(input, INPUT_KEY_ESCAPE))
 						focus_node->combo_open = false;
 					//仅在键盘移动时保持当前项可见（避免覆盖滚轮滚动；第九百八十轮）
 					constexpr std::size_t VISIBLE_ROWS = 8;

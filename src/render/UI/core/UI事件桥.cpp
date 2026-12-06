@@ -4,7 +4,7 @@
 //UI 域内总线与协议（网关翻译）
 #include "UI本地总线.h"
 //系统输入桥（Raw 载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅登记 / 订阅者退出）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //日志

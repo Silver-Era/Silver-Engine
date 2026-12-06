@@ -15,8 +15,9 @@ namespace SilverEngine
 		if (state_ptr != nullptr)
 		{
 			state_ptr->owner = owner;
+			//核心窄上下文先建立非平台模块；窗口对象在初始化阶段创建后再回填 platform_window
 			core_context_ptr.reset(new(std::nothrow) Render_Core_Context{
-				state_ptr->platform, state_ptr->device, state_ptr->memory,
+				nullptr, state_ptr->device, state_ptr->memory,
 				state_ptr->swapchain, state_ptr->frame, state_ptr->config });
 		}
 	}
@@ -30,6 +31,15 @@ namespace SilverEngine
 	Render_Core_Context* Render_Device::core_context(void)
 	{
 		return core_context_ptr.get();
+	}
+
+	//本渲染器持有的平台窗口（供测试与未来音频 / 工具取每渲染器窗口）
+	Platform_Window* Render_Device::platform_window(void) const
+	{
+		//若设备域状态未分配则无窗口
+		if (state_ptr == nullptr)
+			return nullptr;
+		return state_ptr->platform_window;
 	}
 
 	//复位输出与后处理状态

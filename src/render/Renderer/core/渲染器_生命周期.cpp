@@ -61,6 +61,8 @@ namespace SilverEngine
 
 	//初始化
 	bool Renderer::init(const Renderer_Config& config) { return device().init(config); }
+	//本渲染器持有的平台窗口
+	Platform_Window* Renderer::platform_window(void) const { return device().platform_window(); }
 	//关闭
 	void Renderer::shutdown(void) { device().shutdown(); }
 	//是否已初始化
@@ -94,7 +96,7 @@ namespace SilverEngine
 		//若尚未初始化
 		if (state_ptr == nullptr || !state_ptr->initialized)
 			return false;
-		return state_ptr->platform.fullscreen_set(fullscreen);
+		return state_ptr->platform_window->fullscreen_set(fullscreen);
 	}
 
 	//当前是否处于全屏
@@ -103,7 +105,9 @@ namespace SilverEngine
 		//若尚未初始化
 		if (state_ptr == nullptr || !state_ptr->initialized)
 			return false;
-		return state_ptr->platform.fullscreen_get();
+		if (state_ptr->platform_window == nullptr)
+			return false;
+		return state_ptr->platform_window->fullscreen_get();
 	}
 
 	//窗口显示缩放比例
@@ -112,7 +116,10 @@ namespace SilverEngine
 		//若尚未初始化
 		if (state_ptr == nullptr || !state_ptr->initialized)
 			return 1.0f;
-		return state_ptr->platform.display_scale_get();
+		//若窗口未创建则回落 1
+		if (state_ptr->platform_window == nullptr)
+			return 1.0f;
+		return state_ptr->platform_window->display_scale_get();
 	}
 
 	//是否已初始化

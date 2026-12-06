@@ -6,7 +6,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow
@@ -322,8 +322,8 @@ namespace SilverEngine
 			logger.error("渲染器:: 窗口尺寸设置失败：尚未初始化");
 			return false;
 		}
-		//转交平台层（成功即置「交换链待重建」标志，重建在下一次 frame_render 内完成）
-		return state_ptr->platform.window_size_set(width, height);
+		//转交平台窗口（成功即置「交换链待重建」标志，重建在下一次 frame_render 内完成）
+		return state_ptr->platform_window->window_size_set(width, height);
 	}
 
 }

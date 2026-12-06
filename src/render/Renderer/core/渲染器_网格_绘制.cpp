@@ -8,7 +8,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow

@@ -8,7 +8,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow
@@ -59,7 +59,7 @@ namespace SilverEngine
 		③ 若窗口最小化则挂起本帧（避免 0×0 交换链；K7）
 		两种挂起情形都不消费待绘制项，故一并清空，避免连续挂起期间无限累积。
 		*/
-		if (state_ptr->platform.close_requested() || state_ptr->platform.minimized())
+		if (state_ptr->platform_window->close_requested() || state_ptr->platform_window->minimized())
 		{
 			state_ptr->pending_items.clear();
 			state_ptr->pending_instances.clear();
@@ -69,12 +69,12 @@ namespace SilverEngine
 		//取当前窗口客户区尺寸
 		uint32_t width = 0;
 		uint32_t height = 0;
-		state_ptr->platform.window_size_get(width, height);
+		state_ptr->platform_window->window_size_get(width, height);
 
 		//本帧是否已重建交换链（K8：每帧最多一次）
 		bool rebuilt = false;
 		//④ 若窗口尺寸已变化则重建交换链
-		if (state_ptr->platform.resized_consume())
+		if (state_ptr->platform_window->resized_consume())
 		{
 			//尺寸为零则不重建
 			if (width != 0 && height != 0)

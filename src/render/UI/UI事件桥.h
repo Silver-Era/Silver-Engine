@@ -8,7 +8,7 @@
 #include "Engine/EngineSystem/src/input/common/输入事件.h"
 //UI 控件树与帧输入快照
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
-#include "Engine/EngineRenderer/src/render/Input/输入快照.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入快照.h"
 //JSON 载荷
 #include <nlohmann/json.hpp>
 

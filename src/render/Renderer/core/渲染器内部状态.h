@@ -2,7 +2,9 @@
 //预编译头
 #include "Engine/EngineRenderer/common/前置头文件包含.h"
 //各模块完整类型（仅渲染层内部使用）
-#include "Engine/EngineRenderer/src/render/Platform/平台上下文.h"
+#include "Engine/EngineSystem/src/platform/平台上下文.h"
+#include "Engine/EngineSystem/src/platform/平台窗口.h"
+#include "Engine/EngineRenderer/src/render/Platform/Vulkan表面.h"
 #include "Engine/EngineRenderer/src/render/Device/设备上下文.h"
 #include "Engine/EngineRenderer/src/render/Memory/内存上下文.h"
 #include "Engine/EngineRenderer/src/render/Swapchain/交换链.h"
@@ -22,7 +24,7 @@
 #include "Engine/EngineRenderer/src/render/Thread/线程池.h"
 #include "Engine/EngineRenderer/src/render/Text/字体.h"
 #include "Engine/EngineRenderer/src/render/Text/文字渲染.h"
-#include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入聚合.h"
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 #include "Engine/EngineRenderer/src/render/UI/UI渲染器.h"
 #include "Engine/EngineRenderer/src/render/UI/UI事件桥.h"

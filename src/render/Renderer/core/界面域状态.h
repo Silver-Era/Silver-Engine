@@ -41,10 +41,10 @@ namespace SilverEngine
 		Text_Renderer text;
 
 		/*
-		原生 UI 帧输入聚合器
-		input 为渲染层自持的帧输入聚合器；ui 为控件树与交互；ui_render 负责 UI 阶段的 GPU 绘制。
+		UI 控件树与绘制
+		ui 为控件树与交互；ui_render 负责 UI 阶段的 GPU 绘制；
+		帧输入聚合器归系统层平台所有，界面域不再自持。
 		*/
-		Input_Aggregator input;
 
 		/*
 		文字描边参数（第一百四十轮；经推送常量 offset 80 下发）

@@ -19,20 +19,16 @@ namespace SilverEngine
 		//门面缺失则跳过本阶段
 		if (owner == nullptr)
 			return;
-		//① 泵事件
-		state.platform.events_pump();
+		//① 泵事件（系统层平台：轮询 SDL 事件并按窗口路由给各窗口的输入聚合器）
+		platform_context().events_pump();
 		/*
 		①.5 帧输入锁存与原生 UI 交互
-		事件泵已把 SDL 事件喂入输入聚合器；此处推进为「本帧快照」，再交给 UI 做命中测试与文本编辑。
+		系统层平台已把 SDL 事件喂入输入聚合器；此处推进为「本帧快照」，再交给 UI 做命中测试与文本编辑。
 		原生 UI 与外部 UI 共用同一 UI 阶段回调（见下方 ui_callback）。
 		*/
 		{
-			//窗口客户区尺寸（UI 坐标与命中测试的基准）
-			uint32_t input_width = 0;
-			uint32_t input_height = 0;
-			state.platform.window_size_get(input_width, input_height);
-			//界面域按既定顺序推进输入、UI 交互与事件路由
-			owner->ui().input_frame_advance(input_width, input_height, state.platform.display_scale_get());
+			//界面域按既定顺序推进输入、UI 交互与事件路由（窗口尺寸 / DPI 由平台内部取用）
+			owner->ui().input_frame_advance();
 		}
 	}
 

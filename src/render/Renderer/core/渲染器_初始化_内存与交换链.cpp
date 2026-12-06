@@ -6,7 +6,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow
@@ -50,7 +50,7 @@ namespace SilverEngine
 		//取窗口客户区实际尺寸（HiDPI 下可能与配置不同）
 		uint32_t swapchain_width = 0;
 		uint32_t swapchain_height = 0;
-		state.platform.window_size_get(swapchain_width, swapchain_height);
+		state.platform_window->window_size_get(swapchain_width, swapchain_height);
 		//若窗口尺寸不可用则回退配置值
 		if (swapchain_width == 0 || swapchain_height == 0)
 		{
@@ -60,7 +60,7 @@ namespace SilverEngine
 		//⑦ 交换链（深度图像依赖内存模块，故传入 memory；首次建链固定单采样，待格式确定后再择定 MSAA）
 		state.swapchain.sample_count_set(1);
 		if (!state.swapchain.build(state.device.physical_device_get(), state.memory, state.device.device_get(),
-			state.platform.surface_get(), state.device.graphics_family_get(), state.device.present_family_get(),
+			state.surface.get(), state.device.graphics_family_get(), state.device.present_family_get(),
 			swapchain_width, swapchain_height, effective.vsync))
 		{
 			logger.error("渲染器:: 交换链创建失败");
@@ -89,7 +89,7 @@ namespace SilverEngine
 				state.swapchain.sample_count_set(chosen_samples);
 				state.swapchain.destroy();
 				if (!state.swapchain.build(state.device.physical_device_get(), state.memory, state.device.device_get(),
-					state.platform.surface_get(), state.device.graphics_family_get(), state.device.present_family_get(),
+					state.surface.get(), state.device.graphics_family_get(), state.device.present_family_get(),
 					swapchain_width, swapchain_height, effective.vsync))
 				{
 					logger.error("渲染器:: 交换链 MSAA 附件创建失败");

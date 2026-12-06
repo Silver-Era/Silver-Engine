@@ -6,7 +6,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow
@@ -187,14 +187,20 @@ namespace SilverEngine
 		state_ptr->swapchain.destroy();
 		state_ptr->memory.destroy();
 		/*
-		先平台后设备
-		平台持有「借用」的实例句柄，销毁表面（vkDestroySurfaceKHR）要求实例仍在途；
-		设备销毁会连带 vkDestroyInstance，故必须排在平台之后。
+		先表面后设备
+		表面借用设备实例，销毁表面（vkDestroySurfaceKHR）要求实例仍在途；
+		设备销毁会连带 vkDestroyInstance，故必须排在设备之前。
+		窗口与输入归系统层平台所有，渲染核心只消费、不销毁。
 		*/
-		//解除事件泵到 UI 通道的桥接（平台销毁后不应再有回调指向 UI 通道）
-		state_ptr->platform.event_forward_clear();
-		state_ptr->platform.destroy();
+		state_ptr->surface.destroy();
 		state_ptr->device.destroy();
+		//归还本渲染器在系统层平台中持有的窗口（平台实例本身归系统层，不销毁）
+		if (state_ptr->platform_window != nullptr)
+			platform_context().window_destroy(state_ptr->platform_window);
+		state_ptr->platform_window = nullptr;
+		//核心窄上下文的窗口引用同步清空
+		if (core_context_ptr != nullptr)
+			core_context_ptr->platform_window = nullptr;
 		//清空待绘制项与其推送常量存储
 		state_ptr->pending_items.clear();
 		state_ptr->pending_instances.clear();

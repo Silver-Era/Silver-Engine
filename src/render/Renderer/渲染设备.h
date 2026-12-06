@@ -10,6 +10,7 @@ namespace SilverEngine
 	struct Render_Core_Context;
 	struct Frame_Dispatch_Input;
 	struct Frame_Render_Item;
+	class Platform_Window;
 
 	/*
 	进程级共享设备控制（供测试套件 / 多渲染器宿主使用）
@@ -194,6 +195,8 @@ namespace SilverEngine
 
 		//其余域创建时注入的窄核心上下文
 		Render_Core_Context* core_context(void);
+		//本渲染器持有的平台窗口（未初始化时为 nullptr）
+		Platform_Window* platform_window(void) const;
 
 	private:
 		void frame_stage_input_events(Renderer* owner, Device_State& state);

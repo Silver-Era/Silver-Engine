@@ -21,6 +21,7 @@ namespace SilverEngine
 	class Render_Particle;
 	class Render_Ui;
 	class Render_Device;
+	class Platform_Window;
 
 	//渲染器根门面（六域容器与生命周期入口）
 	class Renderer
@@ -62,6 +63,8 @@ namespace SilverEngine
 		uint64_t instance_upload_bytes(void) const;
 		bool shadow_readback(uint8_t* pixels, uint32_t capacity, uint32_t* width_out, uint32_t* height_out);
 		void light_fill_set(const float direction[3], const float color[3], float intensity, float specular = 1.0f);
+		//本渲染器持有的平台窗口（供测试与未来音频 / 工具取每渲染器窗口；未初始化时为 nullptr）
+		Platform_Window* platform_window(void) const;
 
 	private:
 		std::unique_ptr<Render_Device> device_domain;

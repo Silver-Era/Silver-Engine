@@ -2,7 +2,7 @@
 //预编译头
 #include "Engine/EngineRenderer/common/前置头文件包含.h"
 //帧输入快照（SDL-free）
-#include "Engine/EngineRenderer/src/render/Input/输入快照.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入快照.h"
 
 //游戏引擎命名空间
 namespace SilverEngine

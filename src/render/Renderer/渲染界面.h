@@ -30,8 +30,6 @@ namespace SilverEngine
 		const Ui_Render_Stats& ui_render_stats(void) const;
 		//UI 文本几何 / 文本块布局缓存容量设置（钳到 [1,1024]，清空既有缓存；第九百一十二轮）
 		void ui_text_cache_limits_set(uint32_t text_capacity, uint32_t block_capacity);
-		//帧输入聚合器（渲染层自持原始输入；未初始化时返回空）
-		Input_Aggregator* input_aggregator(void);
 		//系统输入 / UI 事件终端（供应用层绑定中转站）
 		Event_Terminal* input_event_terminal(void);
 		//接入系统输入（端口未绑定时返回假）
@@ -100,12 +98,11 @@ namespace SilverEngine
 		bool text_drawing(void) const;
 		//文字推送块描边参数（半宽与 RGB）
 		void text_outline_get(float out[4]) const;
-		//推进一帧输入、原生 UI 交互与系统事件路由
-		void input_frame_advance(uint32_t width, uint32_t height, float display_scale);
+		//推进一帧输入、原生 UI 交互与系统事件路由（窗口尺寸 / DPI 由系统层平台内部取用）
+		void input_frame_advance(void);
 		//推进文字帧时钟并回收无在途引用的文字网格
 		void text_frame_advance(uint32_t frame_overlap);
-		//平台窗口与字体资源装配
-		void input_window_bind(void* window);
+		//字体资源装配
 		bool font_resource_build(void);
 		uint64_t font_resource_count(void) const;
 	private:

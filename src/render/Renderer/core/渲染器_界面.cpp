@@ -46,15 +46,6 @@ namespace SilverEngine
 		(*state_ptr).ui_render.cache_limits_set(text_capacity, block_capacity);
 	}
 
-	//帧输入聚合器
-	Input_Aggregator* Render_Ui::input_aggregator(void)
-	{
-		//若状态未分配
-		if (state_ptr == nullptr)
-			return nullptr;
-		return &(*state_ptr).input;
-	}
-
 	//系统输入终端
 	Event_Terminal* Render_Ui::input_event_terminal(void)
 	{
@@ -127,18 +118,6 @@ namespace SilverEngine
 		//界面域状态或门面缺失则无法装配
 		if (state_ptr == nullptr || owner == nullptr)
 			return;
-		/*
-		平台事件转发
-		事件泵每帧逐个事件转交输入聚合器（原生 UI 的唯一输入来源）。
-		渲染核心不再向外部 UI 框架转发事件。
-		*/
-		core->platform.event_forward_set(
-			[](const SDL_Event* event, void* user_data) {
-				//界面域输入聚合器
-				Render_Ui* self = static_cast<Render_Ui*>(user_data);
-				(*self->state_ptr).input.event_feed(event);
-			},
-			this);
 		/*
 		原生 UI 装配（保留模式控件树 + UI 阶段绘制）
 		管线惰性登记失败只告警（原生 UI 不绘制），不影响既有渲染路径；
@@ -223,13 +202,15 @@ namespace SilverEngine
 		if (state_ptr == nullptr)
 			return;
 		/*
-		原生 UI 与输入先于依赖模块销毁
-		ui_render 持有每帧槽缓冲（依赖内存模块）；ui / input 只持有主机侧状态，
-		但文本输入需在平台视频子系统仍存活时关闭。
+		原生 UI 先于依赖模块销毁
+		ui_render 持有每帧槽缓冲（依赖内存模块）；ui 只持有主机侧状态，
+		但文本输入需在平台视频子系统仍存活时关闭（系统层平台不随渲染器销毁）。
 		*/
 		(*state_ptr).ui_render.shutdown();
 		(*state_ptr).ui.shutdown();
-		(*state_ptr).input.reset();
+		//文本输入需在平台窗口仍存活时关闭
+		if (core->platform_window != nullptr)
+			core->platform_window->text_input_enable(false);
 		(*state_ptr).ui_solid_pipeline = 0;
 		(*state_ptr).ui_text_pipeline = 0;
 		(*state_ptr).ui_pipeline_ready = false;
@@ -275,16 +256,17 @@ namespace SilverEngine
 	UI 阶段绘制入口（帧模块以 C 函数指针调用）
 	先绘制原生 UI，再把同一命令缓冲交给外部 UI 回调（ImGui 等平台后端），最后一个绘制者在最上层。
 	*/
-	void Render_Ui::input_frame_advance(uint32_t width, uint32_t height, float display_scale)
+	void Render_Ui::input_frame_advance(void)
 	{
-		auto& input = state_ptr->input;
 		auto& ui = state_ptr->ui;
 		auto& ui_event = state_ptr->ui_event;
-		input.frame_advance(0.0, width, height, display_scale);
+		//系统层平台窗口推进本帧输入快照（窗口尺寸 / DPI 由平台窗口内部取用）
+		core->platform_window->input_frame_advance(0.0);
 		ui_event.text_route_prepare(ui);
-		ui.frame_begin(input.frame_get());
-		input.text_input_enable(ui.text_focus_active() || ui_event.system_text_mode());
-		ui_event.frame_publish(input.frame_get(), ui);
+		ui.frame_begin(core->platform_window->input_frame_get());
+		//平台文本输入按文本框焦点与系统文本模式启停
+		core->platform_window->text_input_enable(ui.text_focus_active() || ui_event.system_text_mode());
+		ui_event.frame_publish(core->platform_window->input_frame_get(), ui);
 		ui_event.frame_apply(ui);
 	}
 
@@ -305,11 +287,6 @@ namespace SilverEngine
 		out[0] = state_ptr->text_outline_uv_width;
 		for (std::size_t channel = 0; channel < 3; ++channel)
 			out[channel + 1] = state_ptr->text_outline_color[channel];
-	}
-
-	void Render_Ui::input_window_bind(void* window)
-	{
-		state_ptr->input.window_set(static_cast<SDL_Window*>(window));
 	}
 
 	bool Render_Ui::font_resource_build(void)

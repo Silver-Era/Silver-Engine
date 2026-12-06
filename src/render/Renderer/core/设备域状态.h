@@ -50,8 +50,10 @@ namespace SilverEngine
 			return hdr_targets ? VK_FORMAT_R16G16B16A16_SFLOAT : swapchain.format_get();
 		}
 
-		//平台模块
-		Platform_Context platform;
+		//本渲染器在系统层平台中持有的窗口对象（关闭时归还；渲染核心只消费，不销毁）
+		Platform_Window* platform_window = nullptr;
+		//渲染层 Vulkan 表面（实例扩展与表面创建保留在渲染层）
+		Vulkan_Surface surface;
 		//设备模块
 		Device_Context device;
 		//内存模块

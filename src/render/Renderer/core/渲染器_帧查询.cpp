@@ -6,7 +6,7 @@
 //OBJ 网格文件解析（第四百二十二轮；资产加载模块）
 #include "src/render/Asset/资产加载.h"
 //系统输入桥（原始输入载荷构造）
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //中转站协议（订阅者退出事件）
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 //std::nothrow
@@ -26,7 +26,10 @@ namespace SilverEngine
 		//若设备域状态未分配则视为未请求退出
 		if (state_ptr == nullptr)
 			return false;
-		return state_ptr->platform.close_requested();
+		//若窗口未创建则视为未请求退出
+		if (state_ptr->platform_window == nullptr)
+			return false;
+		return state_ptr->platform_window->close_requested();
 	}
 
 	//已呈现帧数
