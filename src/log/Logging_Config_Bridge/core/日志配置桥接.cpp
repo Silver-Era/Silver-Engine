@@ -40,8 +40,8 @@ namespace SilverEngine
         {
             //单条订阅事件标识
             json subscribed_event;
-            subscribed_event[event_protocol::field_category] = needed_event.category;
-            subscribed_event[event_protocol::field_tag] = needed_event.tag;
+            subscribed_event[event_protocol::field_category] = needed_event.identity.category;
+            subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
             subscribed_events.push_back(subscribed_event);
         }
 
@@ -266,7 +266,7 @@ namespace SilverEngine
     void Log_Config_Bridge::event_process(std::shared_ptr<Event> evt)
     {
         //日志配置加载
-        if (evt->category == log_event::category && evt->tag == event_protocol::load)
+        if (evt->identity.category == log_event::category && evt->identity.tag == event_protocol::load)
         {
             //应用根目录配置
             root_apply(evt->config);
@@ -286,7 +286,7 @@ namespace SilverEngine
         }
 
         //日志配置卸载
-        if (evt->category == log_event::category && evt->tag == event_protocol::unload)
+        if (evt->identity.category == log_event::category && evt->identity.tag == event_protocol::unload)
             config_unload();
     }
 }

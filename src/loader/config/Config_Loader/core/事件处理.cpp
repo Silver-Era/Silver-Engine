@@ -90,7 +90,7 @@ namespace SilverEngine
     void Config_Loader::event_process(std::shared_ptr<Event> evt)
     {
         //可信根目录修改
-        if (evt->category == config_event::believed_root)
+        if (evt->identity.category == config_event::believed_root)
         {
             //若载荷可信根目录字段无效(包含非空检查)
             if (!detail::field_check<string>(evt->config, config_event::field_route) ||
@@ -111,7 +111,7 @@ namespace SilverEngine
             }
 
             //若为可信根目录加载(增量加载)
-            if (evt->tag == event_protocol::load)
+            if (evt->identity.tag == event_protocol::load)
             {
                 //若该可信根目录已登记
                 if (believed_roots.count(root))
@@ -127,7 +127,7 @@ namespace SilverEngine
                 return;
             }
             //若为可信根目录卸载
-            else if (evt->tag == event_protocol::unload)
+            else if (evt->identity.tag == event_protocol::unload)
             {
                 //若该可信根目录未登记
                 if (!believed_roots.count(root))
@@ -144,7 +144,7 @@ namespace SilverEngine
         }
 
         //配置路由加载
-        if (evt->category == config_event::route && evt->tag == event_protocol::load)
+        if (evt->identity.category == config_event::route && evt->identity.tag == event_protocol::load)
         {
             //若配置路由加载对象未定义
             if (!detail::field_check<string>(evt->config, event_protocol::field_object))
@@ -186,7 +186,7 @@ namespace SilverEngine
         }
 
         //配置路由卸载
-        if (evt->category == config_event::route && evt->tag == event_protocol::unload)
+        if (evt->identity.category == config_event::route && evt->identity.tag == event_protocol::unload)
         {
             //若配置路由卸载对象未定义
             if (!detail::field_check<string>(evt->config, event_protocol::field_object))
@@ -228,7 +228,7 @@ namespace SilverEngine
         }
 
         //对象配置加载
-        if (evt->category == config_event::config_file && evt->tag == event_protocol::load)
+        if (evt->identity.category == config_event::config_file && evt->identity.tag == event_protocol::load)
         {
             //若载荷缺少对象字段
             if (!detail::field_check<string>(evt->config,event_protocol::field_object))
@@ -244,7 +244,7 @@ namespace SilverEngine
         }
 
         //对象配置卸载
-        if (evt->category == config_event::config_file && evt->tag == event_protocol::unload)
+        if (evt->identity.category == config_event::config_file && evt->identity.tag == event_protocol::unload)
         {
             //若载荷缺少对象字段
             if (!detail::field_check<string>(evt->config, event_protocol::field_object))

@@ -48,8 +48,13 @@ namespace SilverEngine
 		//事件构造
 		std::shared_ptr<Event> build(const std::string& category, const std::string& tag) const;
 		//事件构造
+		std::shared_ptr<Event> build(const Event_Identity& identity) const;
+		//事件构造
 		std::shared_ptr<Event> build(const std::string& sender, const std::string& receiver,
 			const std::string& category, const std::string& tag) const;
+		//事件构造
+		std::shared_ptr<Event> build(const std::string& sender, const std::string& receiver,
+			const Event_Identity& identity) const;
 
 		//中转站接入
 		bool attach(const std::string& subscriber,const int64_t& acl_key);

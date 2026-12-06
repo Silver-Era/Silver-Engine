@@ -1,60 +1,10 @@
 #pragma once
 //预编译头
 #include "Engine/EngineFoundation/common/前置头文件包含.h"
-//获取预定义事件类型
+//获取事件类型与事件标识
 #include "../Event/事件.h"
 //获取数据校验工具
 #include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
-
-namespace SilverEngine
-{
-    //事件标识
-    struct Event_Identity
-    {
-        //事件分类
-        std::string category{};
-        //事件标签
-        std::string tag{};
-
-        //默认构造函数
-        Event_Identity()
-        {
-
-        }
-        //含参构造函数 —— 构造事件标签
-        Event_Identity(const std::string& category, const std::string& tag)
-        {
-            this->category = category;
-            this->tag = tag;
-        }
-
-        //使用默认等于运算符
-        bool operator==(const Event_Identity& other) const
-        {
-            if (this->category == other.category &&
-                this->tag == other.tag)
-                return true;
-            else
-                return false;
-        }
-    };
-}
-
-//std 哈希特化 —— 必须先于 Event_Broker 内 unordered_map<Event_Identity,...> 的实例化
-namespace std
-{
-    template<>
-    struct hash<SilverEngine::Event_Identity>
-    {
-        size_t operator()(const SilverEngine::Event_Identity& acl) const noexcept
-        {
-            size_t seed = 0;
-            SilverEngine::detail::hash_combine(seed, hash<string>{}(acl.category));
-            SilverEngine::detail::hash_combine(seed, hash<string>{}(acl.tag));
-            return seed;
-        }
-    };
-}
 
 namespace SilverEngine
 {
@@ -68,6 +18,23 @@ namespace SilverEngine
         //事件转发入口集合
         std::unordered_map<uint64_t, std::function<void(std::shared_ptr<Event> evt)>>
             receivers;
+
+        //空事件警告
+        bool empty_event_warn(std::shared_ptr<Event> evt);
+        //事件载荷校验
+        bool event_payload_check(std::shared_ptr<Event> evt);
+        //事件对象查找
+        std::optional<uint64_t> event_object_find(std::shared_ptr<Event> evt, std::string object);
+        //权限密钥校验
+        bool acl_key_check(std::shared_ptr<Event> evt,const uint64_t& candidate_key);
+        //事件定向发送
+        bool event_unicast(std::shared_ptr<Event> evt);
+        //事件组播发送
+        bool event_multicast(std::shared_ptr<Event> evt);
+        //订阅者分支处理
+        void subscriber_branch_process(std::shared_ptr<Event> evt);
+        //订阅事件分支处理
+        void events_branch_process(std::shared_ptr<Event> evt);
 
     public:
         //构造函数

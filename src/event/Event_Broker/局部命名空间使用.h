@@ -5,6 +5,7 @@
 // ---------- 基础类型 ----------
 using std::string;
 using std::hash;
+using nlohmann::json;
 
 // ---------- 容器 ----------
 using std::unordered_map;

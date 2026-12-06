@@ -29,10 +29,23 @@ namespace SilverEngine
 	}
 
 	//事件构造
+	shared_ptr<Event> Event_Terminal::build(const Event_Identity& identity) const
+	{
+		return shared_ptr<Event>(new(nothrow)Event(identity));
+	}
+
+	//事件构造
 	shared_ptr<Event> Event_Terminal::build(const string& sender, const string& receiver,
 		const string& category, const string& tag) const
 	{
 		return shared_ptr<Event>(new(nothrow)Event(sender, receiver, category, tag));
+	}
+
+	//事件构造
+	shared_ptr<Event> Event_Terminal::build(const string& sender, const string& receiver,
+		const Event_Identity& identity) const
+	{
+		return shared_ptr<Event>(new(nothrow)Event(sender, receiver, identity));
 	}
 
 	//中转站接入
