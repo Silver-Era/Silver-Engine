@@ -100,3 +100,12 @@ cmake --build --preset build-Debug
 - 被测层：`Silver-Engine` 的 `EngineSystem` 分支
 - 引擎总仓：https://github.com/Silver-Era/Silver-Engine
 - 测试编排：https://github.com/Silver-Era/Silver-Tester
+
+---
+
+## 七、2026-12 变更
+
+- **命名空间**：`engine` → `SilverEngine`。
+- **用例规模**：**167 例**（原 168，清理关卡材质实例往返 1 例）。
+- **新增覆盖**：`系统输入桥测试.cpp`（平台输入聚合与系统侧输入发布链路）；骨骼 / 碰撞用例迁移到 `Event_Identity` 字段访问。
+- **仓库卫生**：忽略 `.vs` 临时目录。
