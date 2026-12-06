@@ -130,7 +130,7 @@ Engine/EngineFoundation/
 - Event_Identity { category, tag }：事件标识，按「分类 + 标签」具名组合。
 - Event：事件本体，由事件标识与 JSON 载荷组成。
 - `Event_Terminal`：事件终端，负责订阅登记、权限密钥与分发；对外通过 `终端端口.h` 暴露接口。
-- `Event_Broker`：事件中转器，按协议词汇完成订阅查询与定向投递。
+- `Event_Broker`：事件中转器，按协议词汇完成订阅查询与定向投递；对载荷做校验，支持单播与组播发送。
 - `Common/事件协议.h`：集中定义订阅登记与配置投递的协议字符串，避免发送侧与接收侧各写一份而漂移。
 
 ### 5.2 层内依赖方向
@@ -174,7 +174,8 @@ detail（无依赖）
 
 | 模块 | 路径 | 说明 |
 | --- | --- | --- |
-| 事件 | `src/event/Event/事件.h` | `Event` 结构体：类别、名称、载荷 |
+| 事件标识 | `src/event/Event/事件.h` | `Event_Identity { category, tag }`：按「分类 + 标签」具名组合 |
+| 事件 | `src/event/Event/事件.h` | `Event` 结构体：标识 + JSON 载荷 |
 | 协议词汇 | `src/event/Common/事件协议.h` | 订阅登记、订阅者查询、配置投递的协议常量 |
 | 事件终端 | `src/event/Event_Terminal/事件终端.h`、`终端端口.h` | 订阅、权限密钥、事件分发与终端接口 |
 | 事件中转器 | `src/event/Event_Broker/事件中转器.h` | 全局事件路由与定向投递 |
@@ -275,11 +276,15 @@ cmake --build out/build/x64-Debug
 
 产物：`out/build/<配置>/lib/EngineFoundation.lib`；头快照：`out/build/<配置>/include/Engine/EngineFoundation/...`。
 
+- 启用预编译头：`common/前置头文件包含.h` 作为 PCH 注入本层静态库（`target_precompile_headers`），源文件不再直接包含标准库头。
+
 ### 8.3 版本锁、版次锚点与头快照
 
 - 本层构建成功后把「头快照 ＋ 静态库 ＋ 依赖版本记录」发布到 `Engine/版本缓存/EngineFoundation/x64-<配置>/<版本哈希>/`。
+- 第三方 Json 以 PRIVATE 方式编入静态库，不对外传递；版本缓存同时产出包配置（`PKG_DEPS_CONFIG` / `PKG_DEPS_VERSION_nlohmann_json`）。
 - 上层读取全仓共享的 `Engine/版本锁.cmake`：留空 = 跟随本层最新构建树；填哈希 = 锁定到版本缓存中的冻结副本。锁值落后于当前构建树时，配置期打印 WARNING。
 - 每个构建产出都带**版次锚点**符号：头与库不同版次时，链接期直接报错，避免「新头配旧库」。
+- 版本锚点生成的 `HASH_DIRS` 以单个带引号参数传递，确保所有目录参与哈希。
 - 上层把本层头快照根排在项目根之前编译，确保引用的头与所链接的库同版次。
 
 ### 8.4 本机环境注意事项
@@ -297,6 +302,7 @@ cmake --build out/build/x64-Debug
 - 事件总线、对象池、四叉树族、配置加载器、日志系统、计时器、数值分配器、随机数生成器、路径与校验工具。
 - OBJ / MTL / glTF 三类资产解析（Vulkan-free）。
 - 版本锁、版本缓存、版次锚点、头快照、双配置（Debug / Release）与 Ninja / VS 双生成器支持。
+- 预编译头、`Event_Identity` 具名事件标识、事件中转器载荷校验与单播 / 组播发送。
 
 ### 9.2 已知边界
 
@@ -321,7 +327,7 @@ cmake --build out/build/x64-Debug
 | 工作区路径 | `Engine/EngineFoundation`（独立子仓库） |
 | 测试工程 | `tests/`，独立 CMake 工程，基于 googletest |
 | 测试产物 | `tests/EngineFoundationTests.exe` |
-| 用例规模 | 26 份源文件，覆盖 detail / event / object / loader / spatial / log |
+| 用例规模 | 26 份源文件 / **473 例**，覆盖 detail / event / object / loader / spatial / log |
 | 测试分支 | `EngineFoundationTest` |
 | 上层分支 | `EngineSystem`、`EngineRender`、`EngineRendererTest` |
 | 版本锁 | `Engine/版本锁.cmake` 六条，由工作站 `升级测试锁.ps1` 成套写入 |
