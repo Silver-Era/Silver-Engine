@@ -71,7 +71,7 @@ namespace SilverEngine
     }
 
     //事件对象查找
-    optional<uint64_t> Event_Broker::event_object_find(shared_ptr<Event> evt, string object)
+    optional<uint64_t> Event_Broker::event_object_find(string object)
     {
         //若查找对象为空
         if (object.empty())
@@ -115,7 +115,7 @@ namespace SilverEngine
         else
         {
             //获取目标权限密钥
-            optional<uint64_t> target_key = event_object_find(evt,evt->receiver);
+            optional<uint64_t> target_key = event_object_find(evt->receiver);
             //若目标存在
             if(target_key.has_value())
                 //使用密钥映射事件接收端口定向发送事件
@@ -130,7 +130,7 @@ namespace SilverEngine
     bool Event_Broker::event_multicast(std::shared_ptr<Event> evt)
     {
         //事件发起者权限密钥记录
-        std::optional<uint64_t> sender_key = event_object_find(evt, evt->sender);
+        std::optional<uint64_t> sender_key = event_object_find(evt->sender);
 
         //获取该事件标识订阅者列表
         vector<uint64_t> acl_keys = acl_set[evt->identity];
@@ -161,7 +161,7 @@ namespace SilverEngine
         //获取目标对象名
         string object = config[event_protocol::field_object];
         //获取目标对象权限密钥
-        optional<uint64_t> target_key = event_object_find(evt, object);
+        optional<uint64_t> target_key = event_object_find(object);
 
         //若为订阅者查看分支
         if (evt->identity.tag == event_protocol::check)
@@ -223,7 +223,7 @@ namespace SilverEngine
         //获取目标订阅者名称
         string object = config[event_protocol::field_object];
         //获取目标订阅者权限密钥
-        optional<uint64_t> subscriber_key = event_object_find(evt, object);
+        optional<uint64_t> subscriber_key = event_object_find(object);
         //若目标订阅者不存在
         if(!subscriber_key.has_value())
         {
@@ -401,211 +401,10 @@ namespace SilverEngine
 
         //若为订阅者分支
         if (evt->identity.category == event_protocol::subscriber)
-        {
-            //若为订阅者查看分支
-            if(evt->identity.tag == event_protocol::check)
-            {
-                //获取待查询对象名
-                string obejct = config[event_protocol::field_object];
-                //查询目标对象
-                auto it = mapping.find(obejct);
-                //若目标对象不存在
-                if (it == mapping.end())
-                    //设置目标对象不存在
-                    config[event_protocol::field_subscribed] = false;
-                else
-                    //设置目标对象存在
-                    config[event_protocol::field_subscribed] = true;
-            }
-            //若为订阅者退出分支
-            else if (evt->identity.tag == event_protocol::detach)
-            {
-                //获取待退出订阅者名称
-                string object = config[event_protocol::field_object];
-                //待退出订阅者权限密钥记录
-                uint64_t suscriber_key;
-                //查找待退出订阅者
-                auto it = mapping.find(object);
-                //若待退出订阅者存在
-                if (it != mapping.end())
-                    suscriber_key = it->second;
-                //若待退出订阅者不存在
-                else
-                {
-                    logger.warn("Event_Broker::目标订阅者不存在");
-                    logger.warn("Event_Broker::无法卸载其订阅记录");
-                    return;
-                }
-                
-                //若目标对象权限密钥字段无效
-                if (!detail::field_check<uint64_t>(config, event_protocol::field_acl_key))
-                {
-                    logger.warn("Event_Broker::目标对象权限密钥字段无效\n已略过该事件");
-                    return;
-                }
-                //检查密钥是否匹配
-                if (suscriber_key == config[event_protocol::field_acl_key])
-                {
-                    //取消订阅者编号映射
-                    mapping.erase(object);
-                    //卸载订阅者接收入口
-                    receivers.erase(suscriber_key);
-                    //清除订阅者接收权限
-                    for (auto& acl : acl_set)
-                    {
-                        //简化表示路径
-                        auto& subscribers = acl.second;
-                        for (uint64_t index = 0; index < subscribers.size(); index++)
-                        {
-                            //若ID匹配则清除该权限
-                            if (subscribers[index] == suscriber_key)
-                            {
-                                subscribers.erase(subscribers.begin() + index);
-                                break;
-                            }
-                        }
-                    }
-
-                    logger.info("事件中转站接入已下线");
-                }
-                else
-                {
-                    logger.error("Event_Broker::权限密钥不匹配");
-                    logger.error("Event_Broker::已驳回该违规操作");
-                } 
-            }
-        }
+            subscriber_branch_process(evt);
         //若为订阅事件分支
         if (evt->identity.category == event_protocol::subscribed_events)
-        {
-            //获取目标订阅者名称
-            string object = config[event_protocol::field_object];
-            //目标订阅者权限密钥记录
-            uint64_t suscriber_key;
-            //查找目标订阅者
-            auto it = mapping.find(object);
-            //若目标订阅者存在
-            if (it != mapping.end())
-                suscriber_key = it->second;
-            //若目标订阅者不存在
-            else
-            {
-                logger.warn("Event_Broker::目标订阅者不存在");
-                logger.warn("Event_Broker::无法更新其订阅记录");
-                return;
-            }
-
-            //若目标对象权限密钥字段无效
-            if (!detail::field_check<uint64_t>(config, event_protocol::field_acl_key))
-            {
-                logger.warn("Event_Broker::目标对象权限密钥字段无效\n已略过该事件");
-                return;
-            }
-            //检查密钥是否匹配
-            if (suscriber_key == config[event_protocol::field_acl_key])
-            {
-                //若为订阅事件添加分支
-                if (evt->identity.tag == event_protocol::add)
-                {
-                    //若订阅事件清单缺失或非数组
-                    if (!detail::field_check<nlohmann::json>(config, event_protocol::field_subscribed_events) ||
-                        !config[event_protocol::field_subscribed_events].is_array())
-                    {
-                        logger.warn("Event_Broker::订阅事件清单缺失或非数组\n已略过该事件");
-                        return;
-                    }
-
-                    //逐条登记订阅事件
-                    for (const auto& subscribed_event : config[event_protocol::field_subscribed_events])
-                    {
-                        //若订阅事件标识信息不完整
-                        if (!detail::field_check<string>(subscribed_event, event_protocol::field_category) ||
-                            !detail::field_check<string>(subscribed_event, event_protocol::field_tag))
-                        {
-                            logger.warn("Event_Broker::订阅事件标识信息不完整\n已略过该事件");
-                            continue;
-                        }
-
-                        //获取订阅事件标识
-                        Event_Identity identity(subscribed_event[event_protocol::field_category], subscribed_event[event_protocol::field_tag]);
-                        //获取该事件标识订阅者列表
-                        auto& acl_keys = acl_set[identity];
-                        //已授权标记
-                        bool is_added = false;
-                        //匹配订阅者是否已授权
-                        for (uint64_t index = 0; index < acl_keys.size(); index++)
-                        {
-                            //若订阅者已授权
-                            if (acl_keys[index] == suscriber_key)
-                            {
-                                is_added = true;
-                                break;
-                            }
-                        }
-                        //若订阅者尚未授权
-                        if (!is_added)
-                            //登记订阅者权限密钥
-                            acl_keys.push_back(suscriber_key);
-                    }
-
-                    logger.info("事件中转站订阅事件已登记");
-                }
-                //若为订阅事件移除分支
-                else if (evt->identity.tag == event_protocol::remove)
-                {
-                    //若订阅事件清单缺失或非数组
-                    if (!detail::field_check<nlohmann::json>(config, event_protocol::field_subscribed_events) ||
-                        !config[event_protocol::field_subscribed_events].is_array())
-                    {
-                        logger.warn("Event_Broker::订阅事件清单缺失或非数组\n已略过该事件");
-                        return;
-                    }
-
-                    //逐条移除订阅事件
-                    for (const auto& subscribed_event : config[event_protocol::field_subscribed_events])
-                    {
-                        //若订阅事件标识信息不完整
-                        if (!detail::field_check<string>(subscribed_event, event_protocol::field_category) ||
-                            !detail::field_check<string>(subscribed_event, event_protocol::field_tag))
-                        {
-                            logger.warn("Event_Broker::订阅事件标识信息不完整\n已略过该事件");
-                            continue;
-                        }
-
-                        //获取订阅事件标识
-                        Event_Identity identity(subscribed_event[event_protocol::field_category], subscribed_event[event_protocol::field_tag]);
-                        //查找该事件标识订阅者列表
-                        auto acl_it = acl_set.find(identity);
-                        //若该事件标识未登记任何订阅者
-                        if (acl_it == acl_set.end())
-                        {
-                            logger.warn("Event_Broker::订阅事件标识未登记\n已略过该事件");
-                            continue;
-                        }
-                        //获取订阅者列表
-                        auto& acl_keys = acl_it->second;
-                        //逐项匹配待移除订阅者
-                        for (uint64_t index = 0; index < acl_keys.size(); index++)
-                        {
-                            //若订阅者已授权
-                            if (acl_keys[index] == suscriber_key)
-                            {
-                                //移除订阅者权限密钥
-                                acl_keys.erase(acl_keys.begin() + index);
-                                break;
-                            }
-                        }
-                    }
-
-                    logger.info("事件中转站订阅事件已注销");
-                }
-            }
-            else
-            {
-                logger.error("Event_Broker::权限密钥不匹配");
-                logger.error("Event_Broker::已驳回该违规操作");
-            }
-        }
+            events_branch_process(evt);
     }
 
 }

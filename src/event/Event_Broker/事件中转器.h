@@ -24,7 +24,7 @@ namespace SilverEngine
         //事件载荷校验
         bool event_payload_check(std::shared_ptr<Event> evt);
         //事件对象查找
-        std::optional<uint64_t> event_object_find(std::shared_ptr<Event> evt, std::string object);
+        std::optional<uint64_t> event_object_find(std::string object);
         //权限密钥校验
         bool acl_key_check(std::shared_ptr<Event> evt,const uint64_t& candidate_key);
         //事件定向发送
