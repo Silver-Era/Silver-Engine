@@ -31,8 +31,9 @@
 #     Engine/EngineRenderer/...），它已在 EngineSystem（及 EngineFoundation）对外面的首项里，
 #     故此处只承接即可。
 #     渲染核心只提供原生 UI（Ui_Context）：不再向任何外部 UI 框架提供集成通道。
-#     Vulkan SDK / SDL3 / VMA 全部为本层私有实现依赖，不进 BYJY_RENDERER_OUT_INC；
-#     公共主头 渲染器.h 的包含闭包保持零 Vulkan / SDL 类型（Vulkan-free）。
+#     Vulkan SDK / VMA 为本层私有实现依赖，不进 BYJY_RENDERER_OUT_INC；
+#     SDL3 已下沉到 EngineSystem：头文件经 BYJY_ENGINE_SYSTEM_IMPL_INC 提供，
+#     产物 EngineSDL3.lib 由系统层对外面传递。公共主头保持零 Vulkan / SDL 类型。
 #
 # 私有包含根（对外面的「补集」，本层源码注释中「见 cmake/对外接口.cmake 的私有包含根」即指本节）
 #     下面这些目录只对「本层自身编译」可见，由 Engine/EngineRenderer/CMakeLists.txt 的
@@ -45,13 +46,11 @@
 #       external/                       第三方顶层（含 glm）
 #     声明落点见 Engine/EngineRenderer/CMakeLists.txt 的 PRIVATE 段。
 #
-# 链接与系统库为什么比 EngineFoundation 面多
-#     EngineRenderer 内含 SDL3、VMA 与本层渲染代码的符号，最终链接方（Test 层的
+# 链接与系统库
+#     EngineRenderer 内含本层渲染代码与 VMA 的符号，最终链接方（Test 层的
 #     EngineTests.exe）必须一并带上：
 #       - Lib/vulkan-1.lib        本层直接调用 Vulkan 入口点
-#       - setupapi/winmm/imm32/version   SDL3 在 Windows 上的额外系统库，
-#                                      口径取自官方 VisualC/SDL/SDL.vcxproj 的 AdditionalDependencies
-#       - ole32/oleaut32/advapi32/uuid  SDL3 的 COM / 注册表 / GUID 依赖
+#     SDL3 及其 Win32 依赖已由 EngineSystem 对外面统一传递，本层不重复声明。
 # =============================================================================
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../EngineSystem/cmake/对外接口.cmake")
@@ -72,29 +71,9 @@ set(BYJY_RENDERER_OUT_LINK
     ${BYJY_ENGINE_SYSTEM_OUT_LINK}
     "${BYJY_VULKAN_LIB}"
 )
-# 层内私有第三方静态库：只放本层自己的 SDL3。
-# 下层（System）的 EngineBullet3 由 EngineSystem 对外面自带（包配置的 DEPS /
-# 导入目标的 INTERFACE 均会带过来），不能在这里重复声明 —— OUT_LINK_REL 的解析
-# 基准是「本层库所在目录」，System 的库不在本层 lib/ 下，重复声明会指向不存在的路径。
-set(BYJY_RENDERER_OUT_LINK_REL
-    "EngineSDL3.lib"
-)
-
-# 系统库由本层统一提供：本层就地编入 SDL3，最终链接方（Test / Game）必然需要
-# 下列 Win32 库；EngineFoundation 不再代持这些依赖。
-#   user32 / gdi32 / shell32           窗口、绘制、Shell 基础
-#   setupapi / winmm / imm32 / version  SDL3 在 Windows 上的额外依赖（口径同官方 vcxproj）
-#   ole32 / oleaut32 / advapi32 / uuid SDL3 的 COM / 注册表 / GUID 依赖
-set(BYJY_RENDERER_OUT_SYS
-    user32
-    gdi32
-    shell32
-    setupapi
-    winmm
-    imm32
-    version
-    ole32
-    oleaut32
-    advapi32
-    uuid
-)
+# 层内私有第三方静态库：本层已无（SDL3 已下沉到 EngineSystem）。
+# 注意：System 的 EngineBullet3.lib / EngineSDL3.lib 由其自己的 OUT_LINK_REL 解析，
+# 基准是 System 的库目录；不能在这里重复声明（否则会指向不存在的路径）。
+# =============================================================================
+# 系统库：直接继承系统层（含 SDL3 的 Win32 依赖），保持单一来源。
+set(BYJY_RENDERER_OUT_SYS "${BYJY_ENGINE_SYSTEM_OUT_SYS}")

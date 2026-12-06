@@ -4,7 +4,8 @@
 # 位置：白银纪元/Engine/EngineRenderer
 # 依赖：EngineFoundation（引擎核心层）与 EngineSystem（系统层）
 #       —— 一律链接「已经构建好的」静态库；依赖方向 Foundation → System → Renderer
-# 产物：EngineRenderer 静态库（本层自有源码 ＋ 就地编入的 SDL3 与 VulkanMemoryAllocator）
+# 产物：EngineRenderer 静态库（本层自有源码 ＋ 就地编入的 VulkanMemoryAllocator；
+#       SDL3 由 EngineSystem 统一编译为 EngineSDL3.lib 并提供头文件）
 # 用法（本层独立配置与构建；Debug / Release 用两棵独立构建树）：
 #     Debug  ：cmake -S <本目录> -B <本目录>/out/build/x64-Debug   -G Ninja -DCMAKE_BUILD_TYPE=Debug
 #     Release：cmake -S <本目录> -B <本目录>/out/build/x64-Release -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -21,11 +22,9 @@
 # 说明：
 #     - 本层不产出可执行文件。可执行文件只在 Test 层产生（EngineTests.exe）；
 #       渲染层的行为验证自后续轮次起在 Test 层加用例。
-#     - SDL3 / VMA 不使用其自带构建系统，直接编入本层静态库（无独立的 SDL3.lib / VMA.lib）。
-#     - SDL3 源码经「就地裁剪」，编译集合取自官方 VisualC/SDL/SDL.vcxproj 的
-#       ClCompile / ResourceCompile 条目，清单落在 cmake/SDL3源文件列表.cmake。
-#       不能对 SDL3/src 用 GLOB：该目录下有几个 .c 是被 #include 引入的实现体
-#       （见 cmake/SDL3源文件列表.cmake 的说明），GLOB 会把它们重复编成独立 TU。
+#     - VMA 不使用其自带构建系统，直接编入本层静态库（无独立的 VMA.lib）。
+#     - SDL3 已下沉到 EngineSystem：本层不再编译 SDL3，只通过
+#       BYJY_ENGINE_SYSTEM_IMPL_INC 使用其头，并链接系统层产出的 EngineSDL3.lib。
 # =============================================================================
 cmake_minimum_required(VERSION 3.20)
 
@@ -192,17 +191,8 @@ file(GLOB_RECURSE RENDERER_HEADERS CONFIGURE_DEPENDS
     "${PROJECT_ROOT_DIR}/common/*.hpp"
 )
 
-# 就地编入的外部库：SDL3（已按官方 Windows 清单裁剪，编译集合见下）、VMA
-set(BYJY_SDL3_DIR "${PROJECT_ROOT_DIR}/external/SDL3")
+# 就地编入的外部库：VulkanMemoryAllocator（SDL3 已下沉到 EngineSystem）
 set(BYJY_VMA_DIR  "${PROJECT_ROOT_DIR}/external/VulkanMemoryAllocator")
-
-# SDL3 编译集合：显式清单，不用 GLOB（理由见 cmake/SDL3源文件列表.cmake 顶部说明）。
-# 清单里是相对本层根目录的路径，此处补成绝对路径交给 add_library。
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/SDL3源文件列表.cmake")
-set(SDL3_SOURCES "")
-foreach(_byjy_sdl_src IN LISTS BYJY_SDL3_SOURCES)
-    list(APPEND SDL3_SOURCES "${PROJECT_ROOT_DIR}/${_byjy_sdl_src}")
-endforeach()
 
 # 导出编译数据库（供 IDE / 语言工具链读取本层包含路径与宏）
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -219,13 +209,6 @@ if(NOT RENDERER_SOURCES)
     message(FATAL_ERROR
         "未在 '${PROJECT_ROOT_DIR}/src/' 下找到任何 .cpp 或 .c 文件！\n"
         "请检查目录结构是否完整。"
-    )
-endif()
-
-if(NOT SDL3_SOURCES)
-    message(FATAL_ERROR
-        "SDL3 编译清单为空！\n"
-        "请检查 cmake/SDL3源文件列表.cmake 与 external/SDL3 是否完整。"
     )
 endif()
 
@@ -261,28 +244,8 @@ byjy_source_list_sync(
 # 编译定义 / 链接库漏写或写错都会在构建期立刻暴露，不会与声明悄悄漂移。
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/对外接口.cmake")
 
-# SDL3 独立静态库：只重编 SDL3 自身，引擎代码改动不再拖它一起重编/重链。
-# 它不消费引擎 PCH；包含根只给自己的源码。
-add_library(EngineSDL3 STATIC ${SDL3_SOURCES})
-target_include_directories(EngineSDL3 PRIVATE
-    "${BYJY_SDL3_DIR}/include"
-    "${BYJY_SDL3_DIR}/include/build_config"
-    "${BYJY_SDL3_DIR}/src"
-)
-if(MSVC AND SDL3_SOURCES)
-    # RC 源不能吃 /W3（rc.exe 会报 RC1106），只对 C/C++ 源生效
-    set(_sdl3_code_sources ${SDL3_SOURCES})
-    list(FILTER _sdl3_code_sources EXCLUDE REGEX "\\.rc$")
-    set_source_files_properties(${_sdl3_code_sources} PROPERTIES COMPILE_OPTIONS "/W3")
-    target_compile_options(EngineSDL3 PRIVATE /MP /utf-8)
-endif()
-# 与 EngineRenderer.lib 同目录：包配置与旧接入都按「层库目录/EngineSDL3.lib」解析
-set_target_properties(EngineSDL3 PROPERTIES
-    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib"
-    ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib")
+# SDL3 不再由本层编译：EngineSDL3.lib 由 EngineSystem 产出，
+# 头文件经 BYJY_ENGINE_SYSTEM_IMPL_INC 提供（见下方 PRIVATE 包含根）。
 
 # 本层自有源与头不在此处传参：由 源文件列表.cmake 的 target_sources 提供，
 # 理由见清单头部说明（只有 target_sources 里的字面文件名，其 File API backtrace 才
@@ -309,26 +272,17 @@ target_sources(EngineRenderer PRIVATE ${BYJY_RENDERER_ANCHOR_CPPS})
 
 # 包含根分两级：
 #   PUBLIC  —— 上层使用本层公共头所需的路径（下层快照 ＋ 项目根 ＋ 对外面声明）
-#   PRIVATE —— 本层实现细节：SDL3、VMA、Vulkan SDK。三者都不出现在公共头里，
-#              因此不能被上层看到，否则会污染上层的包含路径与宏环境。
+#   PRIVATE —— 本层实现细节：SDL3（来自系统层 IMPL_INC）、VMA、Vulkan SDK。
+#              三者都不出现在公共头里，不能被上层看到。
 #
-# 注意：SDL3 源码内部以相对路径 "./khronos/vulkan/vulkan.h" 引用自带的 Khronos 头，
-#       故这里**不**把 external/SDL3/src/video/khronos 加进包含路径 —— 否则会遮蔽
-#       Vulkan SDK 的 <vulkan/vulkan.hpp>，本层与上层都将拿到 SDL 那份精简头。
-#
-# 注意：include/build_config 必须进包含路径。src/SDL_internal.h 写的是
-#       #include "SDL_build_config.h"，而该头位于 include/build_config/ 下
-#       （源码树自带的平台派发头，按 SDL_PLATFORM_* 再派发到
-#       SDL_build_config_windows.h）。SDL 官方构建也是把该目录加进包含路径，
-#       并非 CMake 现场生成 —— 因此不需要（也不应）定义 USING_GENERATED_CONFIG_H。
+# 注意：SDL3 的 IMPL_INC 只含 include、include/build_config、src，**不含**
+#       src/video/khronos —— 否则会遮蔽 Vulkan SDK 的 <vulkan/vulkan.hpp>。
 target_include_directories(EngineRenderer
     PUBLIC
         ${BYJY_RENDERER_INC}
         ${BYJY_RENDERER_OUT_INC}
     PRIVATE
-        "${BYJY_SDL3_DIR}/include"
-        "${BYJY_SDL3_DIR}/include/build_config"
-        "${BYJY_SDL3_DIR}/src"
+        ${BYJY_ENGINE_SYSTEM_IMPL_INC}
         "${BYJY_VMA_DIR}/include"
         "${BYJY_VULKAN_INCLUDE_DIR}"
         "${PROJECT_ROOT_DIR}/external"
@@ -337,7 +291,7 @@ target_include_directories(EngineRenderer
 target_include_directories(EngineRenderer PRIVATE "${PROJECT_ROOT_DIR}")
 
 # ---------- 预编译头 ----------
-# 仅 C++ 源使用；SDL3 的 C 源不能吃 C++ 标准库头。
+# 仅本层 C++ 源使用。
 target_precompile_headers(EngineRenderer PRIVATE
     "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/common/前置头文件包含.h>")
 
@@ -350,7 +304,6 @@ endif()
 target_link_libraries(EngineRenderer PUBLIC
     EngineFoundation
     EngineSystem
-    EngineSDL3
     ${BYJY_RENDERER_OUT_LINK}
     ${BYJY_RENDERER_OUT_SYS}
 )
@@ -393,7 +346,7 @@ endif()
 # 3.5 对外头快照导出（供上层按「与本层静态库同版次」的头编译）
 # =============================================================================
 # 镜像范围与本层公共头实际暴露的面一一对应：common、src。
-# 第三方（external/SDL3、external/VulkanMemoryAllocator）在外对面上根本不出现，
+# 第三方（VulkanMemoryAllocator；SDL3 已移到系统层）在外对面上根本不出现，
 # 不经过快照解析，故不需镜像。
 # 路径形态：镜像目录相对「项目根」保留完整层级 —— 快照根/Engine/EngineRenderer/...
 # 脚本复用 EngineFoundation 的同名通用脚本（纯路径操作，与本层无耦合）。
@@ -424,8 +377,8 @@ add_dependencies(RendererIncludeSnapshot EngineRenderer)
 # =============================================================================
 # 产物：<构建树>/lib/cmake/EngineRenderer/EngineRendererConfig.cmake
 # 依赖：EngineSystem（Config 内 find_dependency 传递，System 再传递 Foundation）
-# 包含目录：本层快照 + Vulkan SDK / SDL3 / VMA 公共根
-# 链接：vulkan-1.lib 与 SDL3 在 Windows 上的系统库
+# 包含目录：本层快照 + Vulkan SDK / VMA 公共根（SDL3 由系统层包配置传递）
+# 链接：vulkan-1.lib 与系统层对外传递的系统库（含 SDL3 依赖）
 # 资源：额外导出 EngineRenderer_SHADER_DIR（包根下的 shaders/）
 # 说明：单配置生成 single 布局，多配置生成 multi 布局（按 $<CONFIG> 选库 / 头 / 锚点）。
 set(BYJY_RENDERER_PACKAGE_DIR "${CMAKE_BINARY_DIR}/lib/cmake/EngineRenderer")
@@ -449,10 +402,9 @@ execute_process(
         "-DDEPS=EngineSystem"
         "-DDEP_VERSION_EngineSystem_Debug=${BYJY_RESOLVED_VERSION_EngineSystem_Debug}"
         "-DDEP_VERSION_EngineSystem_Release=${BYJY_RESOLVED_VERSION_EngineSystem_Release}"
-        "-DPRIVATE_LIBS=EngineSDL3.lib"
         "-DPKG_DEPS_MODULE=Vulkan"
         "-DPKG_DEPS_VERSION_Vulkan=1.3"
-        "-DSYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
+        "-DSYS_LIBS=${BYJY_RENDERER_OUT_SYS}"
         "-DSHADER_REL=shaders"
         -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/生成包配置.cmake"
     RESULT_VARIABLE _byjy_pkg_result
@@ -487,11 +439,9 @@ add_custom_target(RendererVersionPublish ALL
         "-DPACKAGE_DEPS=EngineSystem"
         "-DPACKAGE_DEP_VERSION_EngineSystem_Debug=${BYJY_RESOLVED_VERSION_EngineSystem_Debug}"
         "-DPACKAGE_DEP_VERSION_EngineSystem_Release=${BYJY_RESOLVED_VERSION_EngineSystem_Release}"
-        "-DPACKAGE_PRIVATE_LIBS=EngineSDL3.lib"
-        "-DPACKAGE_EXTRA_LIBS=$<TARGET_FILE:EngineSDL3>"
         "-DPACKAGE_PKG_DEPS_MODULE=Vulkan"
         "-DPACKAGE_PKG_DEPS_VERSION_Vulkan=1.3"
-        "-DPACKAGE_SYS_LIBS=user32;gdi32;shell32;setupapi;winmm;imm32;version;ole32;oleaut32;advapi32;uuid"
+        "-DPACKAGE_SYS_LIBS=${BYJY_RENDERER_OUT_SYS}"
         "-DPACKAGE_SHADER_REL=shaders"
         "-DKEEP=8"
         -P "${BYJY_PROJECT_ROOT}/Engine/EngineFoundation/cmake/发布版本缓存.cmake"
