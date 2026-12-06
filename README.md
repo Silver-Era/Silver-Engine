@@ -1,4 +1,4 @@
-# 白银纪元 · EngineSystem 层（引擎系统层）
+    [ES-count] MISS     [ES-boundary] MISS     [ES-done] MISS     [ES-libs] MISS     [ES-inc] MISS     [ES-platform] hit # 白银纪元 · EngineSystem 层（引擎系统层）
 
 EngineSystem 是「白银纪元」分层工程中的**运行时系统层**，位于 `Engine/EngineFoundation` 之上、`Engine/EngineRenderer` 与 `Application/*` 之下。它把核心层提供的事件、对象池、加载器与工具集，组织成四类与具体游戏无关的运行时能力：
 
@@ -62,7 +62,7 @@ EngineFoundation ──▶ EngineSystem ──▶ EngineRenderer ──▶ Appli
 | 构建系统 | CMake ≥ 3.20（预设要求 ≥ 3.25）、Ninja 或 Visual Studio 多配置生成器 |
 | 已验证平台 | MSVC / x64 / Windows |
 
-说明：Lua / Sol2 为早期脚本化能力保留的依赖，当前 `src/` 内没有直接使用；新增脚本能力时可直接复用 `common/external/Sol2/` 的类型别名与注册工具。
+说明：SDL3 已从渲染层下沉到本层，统一编译为 `EngineSDL3.lib` 并提供头文件；渲染层只使用其头并链接该库。第三方目录采用显式登记制，未登记目录不参与编译。
 
 ---
 
@@ -82,12 +82,10 @@ Engine/EngineSystem/
 │   └── ...
 ├── common/
 │   ├── 前置头文件包含.h
-│   ├── runtime/逻辑帧.h           # 逻辑帧率
-│   └── external/Sol2/             # Lua 绑定类型别名与注册
+│   └── runtime/逻辑帧.h           # 逻辑帧率
 ├── external/
-│   ├── bullet3/                   # 碰撞后端（仅保留 LinearMath + BulletCollision）
-│   ├── Lua/                       # Lua C 运行时
-│   └── Sol2/                      # sol2 头库
+│   ├── bullet3/                   # 碰撞后端（LinearMath + BulletCollision），产出 EngineBullet3.lib
+│   └── SDL3/                      # 平台后端，产出 EngineSDL3.lib
 └── src/
     ├── collision/                 # 碰撞系统
     │   ├── Common/                # 几何类型、运动类型、碰撞事件与数据类型
@@ -101,6 +99,9 @@ Engine/EngineSystem/
     │   ├── focus/Focus_Manager/   # 焦点系统
     │   ├── 输入映射系统运行包.h
     │   └── 焦点管理系统运行包.h
+    ├── platform/                  # 平台层（窗口 / 事件泵 / 输入聚合）
+    │   ├── 平台上下文.h/.cpp
+    │   └── 平台窗口.h/.cpp
     └── world/                     # 世界数据
         ├── ecs/                   # 纯数据 ECS
         │   ├── entity/Entity/、Entity_Table/
@@ -194,6 +195,15 @@ Engine/EngineSystem/
 ### 6.5 运行时公共件
 
 `common/runtime/逻辑帧.h`：逻辑帧率的读写（带锁），供碰撞与业务层对齐固定步长。
+
+### 6.6 `platform` —— 平台层
+
+| 模块 | 路径 | 说明 |
+| --- | --- | --- |
+| 平台上下文 | `src/platform/平台上下文.h` | 平台生命周期与上下文 |
+| 平台窗口 | `src/platform/平台窗口.h` | 窗口创建、事件泵与输入聚合 |
+
+渲染层不再自建窗口；本层统一提供窗口、事件泵与输入聚合，渲染层只保留 Vulkan 表面。
 
 ---
 
@@ -312,34 +322,3 @@ cmake --build --preset build-Release
 | 用例规模 | 23 份源文件，覆盖 ECS / 场景 / 碰撞 / 输入 / 骨骼 |
 | 测试分支 | `EngineSystemTest` |
 | 版本锁 | 共享 `Engine/版本锁.cmake` |
-
----
-
-## 十三、2026-12 结构变更（以本节为准）
-
-### 13.1 新增平台层
-
-`src/platform/` 承载从渲染层下沉的平台窗口与输入聚合：
-
-| 文件 | 职责 |
-| --- | --- |
-| `platform/平台上下文.h/.cpp` | 平台生命周期与上下文 |
-| `platform/平台窗口.h/.cpp` | 窗口创建、事件泵与输入聚合 |
-
-渲染层保留 Vulkan 表面（`src/render/Platform/Vulkan表面.h`、`core/表面创建.cpp`），窗口 / 事件 / 输入不再由渲染层自建。
-
-### 13.2 第三方独立静态库
-
-| 第三方 | 产物 | 说明 |
-| --- | --- | --- |
-| bullet3 | `EngineBullet3.lib` | 碰撞后端，LinearMath + BulletCollision |
-| SDL3 | `EngineSDL3.lib` | 由渲染层下沉，统一提供窗口 / 事件 / 输入与头文件 |
-
-`external/` 现仅保留 `bullet3` 与 `SDL3`；Lua / Sol2 已移除。第三方目录采用显式登记制，未登记目录不参与编译。
-
-### 13.3 其他
-
-- 命名空间 `engine` → `SilverEngine`。
-- 事件处理迁移到 `Event_Identity`（`category` + `tag`）。
-- 构建产物扩展到三个：`EngineSystem.lib`、`EngineBullet3.lib`、`EngineSDL3.lib`。
-- 测试：**167 例**（原 168，清理关卡材质实例往返 1 例），新增「系统输入桥」用例；测试工程忽略 `.vs`。
