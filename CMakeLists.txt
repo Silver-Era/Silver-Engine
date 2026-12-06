@@ -89,6 +89,9 @@ target_include_directories(EngineSystemTests PRIVATE
     ${BYJY_ENGINE_SYSTEM_OUT_INC}
     # 层内测试会直接 include backend/内部头，bullet3 是本层私有依赖，此处显式补根
     "${LAYER_ROOT}/external/bullet3/src"
+    # 采集器公共扩展头含 SDL3 类型（本层私有实现依赖；测试直接喂入 SDL 事件）
+    "${LAYER_ROOT}/external/SDL3/include"
+    "${LAYER_ROOT}/external/SDL3/include/build_config"
 )
 target_link_libraries(EngineSystemTests PRIVATE EngineSystem GTest::gtest)
 
