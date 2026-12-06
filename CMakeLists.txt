@@ -325,7 +325,11 @@ target_include_directories(EngineSystem PUBLIC
 # 层内实现文件（.cpp）跨目录包含写「本层根相对」src/...；头文件仍写项目根全路径。
 # 仅本层可见、不向外传播（否则消费者用 src/... 可能命中本层源码）。
 # bullet3 仅本层私有编译依赖（backend/内部头与数学转换.h 使用），不进对外面。
-target_include_directories(EngineSystem PRIVATE "${PROJECT_ROOT_DIR}" "${BULLET_ROOT}")
+# SDL3 头：平台上下文与输入聚合实现文件使用（公共头保持零 SDL）。
+target_include_directories(EngineSystem PRIVATE
+    "${PROJECT_ROOT_DIR}"
+    "${BULLET_ROOT}"
+    ${BYJY_ENGINE_SYSTEM_IMPL_INC})
 
 # ---------- 预编译头 ----------
 # 本层 wrapper 转发 Foundation 的清单；只给 C++ 源使用。
