@@ -96,3 +96,13 @@ cmake --build --preset build-Debug
 - 渲染层源码：https://github.com/yuxingyuzhong/SilverEra-Renderer
 - 引擎总仓：https://github.com/Silver-Era/Silver-Engine
 - 测试编排：https://github.com/Silver-Era/Silver-Tester
+
+---
+
+## 八、2026-12 变更
+
+- **命名空间**：`engine` → `SilverEngine`。
+- **SDL3 头路径改指系统层**（`EngineSDL3`），平台窗口访问与输入扩展头路径同步适配。
+- **新增 / 调整用例**：输入聚合用例、用户界面闭环用例；UI 事件桥用例迁移到 `Event_Identity` 字段访问；输入桥用例拆分。
+- **规模**：用例源文件约 203 份。
+- **仓库卫生**：忽略 `.vs` 临时目录。
