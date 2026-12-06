@@ -139,7 +139,7 @@ EngineRenderer/
 ├── common/                 # 预编译头与公共工具
 ├── external/               # glm / stb / VulkanMemoryAllocator（SDL3 已下沉）
 ├── src/render/             # 渲染源码（见「模块职责一览」）
-├── tests/                  # 渲染层用例（独立测试工程，约 204 份源文件）
+├── tests/                  # 渲染层用例（独立测试工程，约 203 份源文件）
 └── out/build/x64-{Debug,Release}/
 ```
 
@@ -148,7 +148,7 @@ EngineRenderer/
 ## 五、对外接口契约
 
 - 公共主头包含闭包零 Vulkan / VMA；SDL3 已下沉 EngineSystem，本层不对外暴露其类型，应用层只需包含门面头。
-- 三层对外面变量前缀 `BYJY_RENDERER_*`；渲染层不向下层传递 SDL / Vulkan 包含根。
+- 三层对外面变量前缀 `BYJY_RENDERER_*`；渲染层不向下层传递 Vulkan / VMA 包含根，SDL3 头由系统层通过 `BYJY_ENGINE_SYSTEM_IMPL_INC` 提供。
 - 应用层只链接已构建的 `EngineRenderer.lib` 与合并头快照，不编译渲染层源码。
 
 ---
@@ -175,16 +175,19 @@ cmake --build --preset build-Debug
 
 Release 换 `x64-Release` / `build-Release`。
 
+前置：EngineSystem 已产出 `EngineSDL3.lib`；本层链接该库并使用系统层提供的 SDL3 头，不再就地编入 SDL3。命名空间为 `SilverEngine`。
+
 ### 6.2 产物
 
 - `out/build/<配置>/lib/EngineRenderer.lib`
+- 额外链接：`EngineSDL3.lib`（系统层产物）
 - 头快照：`out/build/<配置>/include/Engine/EngineRenderer/...`
 - 着色器：`assets/shaders/*.vert|frag` 经 glslc 编译为 SPIR-V
 - 本层构建成功后发布版本缓存，供应用层按同版次编译
 
 ### 6.3 版本锁
 
-全链共享 `Engine/版本锁.cmake`；2026-12-05 版次为 Debug `1c9ff0f2b28c` / Release `2d6d2d303551`（以文件为准）。锁值由工作站 `升级测试锁.ps1` 写入。
+全链共享 `Engine/版本锁.cmake`，具体值以文件为准（由工作站 `升级测试锁.ps1` 写入）；2026-12 平台下沉后已更新。
 
 ### 6.4 环境注意
 
@@ -201,7 +204,7 @@ Release 换 `x64-Release` / `build-Release`。
 | --- | --- |
 | 工程 | `tests/`，独立 CMake，googletest |
 | 产物 | `tests/EngineRendererTests.exe` |
-| 规模 | 约 204 份用例源文件 |
+| 规模 | 约 203 份用例源文件（新增输入聚合、用户界面闭环用例） |
 | 用例数 | Release / Debug 各 **1220 例全部通过** |
 | 耗时 | 单进程约 212s；3 分片并行约 94s |
 | 资源 | 配置期从本层构建树拷贝 SPIR-V 到测试工程根 |
