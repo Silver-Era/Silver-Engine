@@ -134,11 +134,11 @@ namespace SilverEngine
 	void Ui_Event_Bridge::event_process(std::shared_ptr<Event> evt)
 	{
 		//空事件 / 非输入分类忽略
-		if (!evt || evt->category != input_event::category)
+		if (!evt || evt->identity.category != input_event::category)
 			return;
 
 		//焦点变更：缓存 main / child / modal / text
-		if (evt->tag == input_event::focus_changed)
+		if (evt->identity.tag == input_event::focus_changed)
 		{
 			focus_main = evt->config.value("main", std::string{});
 			focus_child = evt->config.value("child", std::string{});
@@ -147,13 +147,13 @@ namespace SilverEngine
 			return;
 		}
 		//文本模式变更：缓存 active
-		if (evt->tag == input_event::text_mode)
+		if (evt->identity.tag == input_event::text_mode)
 		{
 			text_mode = evt->config.value("active", false);
 			return;
 		}
 		//语义命令：入队（由 frame_apply 分发或供应用层取用）
-		if (evt->tag == input_event::command)
+		if (evt->identity.tag == input_event::command)
 		{
 			const std::string command = evt->config.value("command", std::string{});
 			if (!command.empty())
@@ -161,7 +161,7 @@ namespace SilverEngine
 			return;
 		}
 		//文本语义：取 text 字段入队
-		if (evt->tag == input_event::text)
+		if (evt->identity.tag == input_event::text)
 		{
 			const std::string text = evt->config.value("text", std::string{});
 			if (!text.empty())

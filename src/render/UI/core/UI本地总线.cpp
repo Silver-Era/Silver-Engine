@@ -136,8 +136,8 @@ namespace SilverEngine
 		if (!evt)
 			return;
 		//只接收域内分类，防止外部事件误入
-		if (evt->category != ui_event::category)
+		if (evt->identity.category != ui_event::category)
 			return;
-		pending.push_back(Entry{ evt->tag, evt->config });
+		pending.push_back(Entry{ evt->identity.tag, evt->config });
 	}
 }
