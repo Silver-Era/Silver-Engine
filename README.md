@@ -52,7 +52,7 @@ EngineFoundation ──▶ EngineSystem ──▶ EngineRenderer ──▶ Appli
 | 项目 | 取值 |
 | --- | --- |
 | 语言 | C++20（`CMAKE_CXX_STANDARD 20`，`CMAKE_CXX_EXTENSIONS OFF`） |
-| 命名空间 | `engine`（辅助设施位于 `engine::detail`） |
+| 命名空间 | `SilverEngine`（辅助设施位于 `SilverEngine::detail`） |
 | 第三方依赖 | `external/Json`（nlohmann/json）、`external/tinygltf`；均为源码副本，随本层直接编入静态库 |
 | 构建系统 | CMake ≥ 3.20（预设文件要求 ≥ 3.25）、Ninja 或 Visual Studio 多配置生成器 |
 | 已验证平台 | MSVC / x64 / Windows |
@@ -340,3 +340,14 @@ cmake --build out/build/x64-Debug
 - `Mtl_Loader` 只解析材质字段，贴图路径原样保留。
 - `Gltf_Loader` 仅支持静态子集（节点 / primitive / PBR 材质），不解析动画、蒙皮、形态目标。
 - 三个加载器均 Vulkan-free，彼此平级、互不依赖。
+
+---
+
+## 十二、2026-12 变更（以本节为准）
+
+- **命名空间全量改名**：`engine` → `SilverEngine`，辅助设施位于 `SilverEngine::detail`；`src/` 内所有头与实现已同步，测试仓同步改名。
+- **启用预编译头**：`common/前置头文件包含.h` 作为 PCH 注入本层静态库（`target_precompile_headers`）；标准库与第三方头集中于此，源文件不再直接包含标准库头。
+- **事件系统**：新增 `Event_Identity { category, tag }`，事件按「分类 + 标签」具名组合；事件中转器补载荷校验，支持单播 / 组播发送，并做分支优化。
+- **第三方契约**：`external/Json`（nlohmann/json 3.12.0）以 PRIVATE 方式编入静态库；本层不对外传递任何第三方库或系统库。版本缓存发布同时产出包配置（`PKG_DEPS_CONFIG` / `PKG_DEPS_VERSION_nlohmann_json`）。
+- **构建修复**：版本锚点 `HASH_DIRS` 改为以单个带引号参数传递，修复此前仅对首个目录取哈希的问题。
+- **测试**：用例由 527 精简为 **473 例**（清理冗余），并新增事件标识构造、事件中转器管理协议与异常路径用例。
