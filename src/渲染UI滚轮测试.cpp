@@ -8,7 +8,8 @@
 
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
-#include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
+#include "Engine/EngineSystem/src/platform/平台窗口.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入聚合.h"
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
@@ -60,7 +61,7 @@ TEST_F(Renderer_Ui_Wheel_Test, 滚轮驱动容器滚动)
 	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 
@@ -117,7 +118,7 @@ TEST_F(Renderer_Ui_Wheel_Test, 容器外滚轮不生效)
 	SilverEngine::Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 

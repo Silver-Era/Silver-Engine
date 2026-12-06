@@ -14,7 +14,8 @@
 //获取原生 UI 控件树
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 //获取帧输入聚合器（公共扩展头，含 SDL3；用于命中随布局）
-#include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
+#include "Engine/EngineSystem/src/platform/平台窗口.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入聚合.h"
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
@@ -364,7 +365,7 @@ TEST_F(Renderer_Ui_Layout_Test, 命中随布局)
 	Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config(320, 180)));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 	const Ui_Handle button = ui->button_create(ui->root_get(), Ui_Rect{}, "OK");

@@ -15,7 +15,8 @@
 #include "Engine/EngineRenderer/src/render/UI/common/UI事件协议.h"
 #include "Engine/EngineRenderer/src/render/UI/core/UI本地总线.h"
 //获取帧输入聚合器（公共扩展头，含 SDL3）
-#include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
+#include "Engine/EngineSystem/src/platform/平台窗口.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入聚合.h"
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
@@ -163,7 +164,7 @@ TEST(User_Interface_Test, 悬停与点击)
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	Ui_Context* ui = renderer.ui().ui_context();
 	ASSERT_NE(ui, nullptr);
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(input, nullptr);
 
 	//按钮（点击观测走域内总线）
@@ -210,7 +211,7 @@ TEST(User_Interface_Test, 文本框焦点与编辑)
 	Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 
@@ -276,7 +277,7 @@ TEST(User_Interface_Test, 复选框点击切换)
 	Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 
@@ -315,7 +316,7 @@ TEST(User_Interface_Test, 滑动条拖拽)
 	Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 
@@ -364,7 +365,7 @@ TEST(User_Interface_Test, Tab焦点导航)
 	Renderer renderer;
 	ASSERT_TRUE(renderer.init(hidden_config()));
 	Ui_Context* ui = renderer.ui().ui_context();
-	Input_Aggregator* input = renderer.ui().input_aggregator();
+	Input_Aggregator* input = renderer.platform_window()->input_aggregator();
 	ASSERT_NE(ui, nullptr);
 	ASSERT_NE(input, nullptr);
 

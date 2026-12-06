@@ -11,8 +11,8 @@
 #include "Engine/EngineSystem/src/input/mapping/Input_Manager/输入管理器.h"
 #include "Engine/EngineSystem/src/input/focus/Focus_Manager/焦点系统.h"
 //获取渲染层输入快照与系统输入桥
-#include "Engine/EngineRenderer/src/render/Input/输入聚合.h"
-#include "Engine/EngineRenderer/src/render/Input/系统输入桥.h"
+#include "Engine/EngineSystem/src/input/aggregator/输入聚合.h"
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 #include "测试辅助/渲染测试辅助.h"
 
 //游戏引擎命名空间
