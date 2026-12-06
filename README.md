@@ -1,4 +1,4 @@
-# SilverEra Renderer · 白银引擎渲染层
+    [ER-count] MISS     [ER-lock] MISS     [ER-out] MISS     [ER-pre] MISS     [ER-5b] MISS     [ER-5a] hit # SilverEra Renderer · 白银引擎渲染层
 
 > 个人仓库：`yuxingyuzhong/SilverEra-Renderer`　默认分支：`main`
 > 组织镜像：`Silver-Era/Silver-Engine` 的渲染层分支
@@ -147,7 +147,7 @@ EngineRenderer/
 
 ## 五、对外接口契约
 
-- 公共主头包含闭包零 SDL / Vulkan / VMA，应用层只需包含门面头。
+- 公共主头包含闭包零 Vulkan / VMA；SDL3 已下沉 EngineSystem，本层不对外暴露其类型，应用层只需包含门面头。
 - 三层对外面变量前缀 `BYJY_RENDERER_*`；渲染层不向下层传递 SDL / Vulkan 包含根。
 - 应用层只链接已构建的 `EngineRenderer.lib` 与合并头快照，不编译渲染层源码。
 
@@ -318,14 +318,3 @@ ui.progress_value_set(bar, 0.75f);
 ## 十三、许可
 
 见仓库 `LICENSE`。
-
----
-
-## 十四、2026-12 变更：平台能力下沉
-
-- **SDL3 下沉 EngineSystem**：渲染层不再就地编入 SDL3，改为链接系统层产出的 `EngineSDL3.lib`，并通过 `BYJY_ENGINE_SYSTEM_IMPL_INC` 使用其头。
-- **窗口 / 事件 / 输入下沉**：`src/render/Platform/` 只保留 Vulkan 表面（`Vulkan表面.h`、`core/表面创建.cpp`）；窗口创建、事件泵与输入聚合由 `EngineSystem/src/platform/` 承担。
-- **external 收敛**：现仅 `glm`、`stb`、`VulkanMemoryAllocator`。
-- **命名空间**：`engine` → `SilverEngine`。
-- **UI**：界面事件桥与渲染器界面适配平台窗口；事件标识字段访问迁移到 `Event_Identity`。
-- **测试**：渲染用例约 203 份源文件；新增输入聚合、用户界面闭环用例；SDL3 头路径改指系统层；`.vs` 已忽略。
