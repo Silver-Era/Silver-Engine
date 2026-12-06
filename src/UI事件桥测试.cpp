@@ -11,6 +11,8 @@ UI 事件桥测试（L1 无 GPU）
 #include "Engine/EngineFoundation/src/event/Event_Broker/事件中转器.h"
 #include "Engine/EngineSystem/src/input/mapping/Input_Manager/输入管理器.h"
 #include "Engine/EngineSystem/src/input/focus/Focus_Manager/焦点系统.h"
+//获取原始输入载荷构造（生产环境由系统层采集器发布）
+#include "Engine/EngineSystem/src/input/aggregator/系统输入桥.h"
 //获取 UI 控件树与事件桥
 #include "Engine/EngineRenderer/src/render/UI/用户界面.h"
 #include "Engine/EngineRenderer/src/render/UI/UI事件桥.h"
@@ -140,6 +142,21 @@ protected:
 	}
 
 	/*
+	发布一条原始输入帧
+	生产环境由系统层 Input_Aggregator 在帧推进末尾组播；
+	本夹具直接构造载荷，验证 UI 桥之后的命令链路。
+	*/
+	void raw_publish(const Input_Frame& frame)
+	{
+		nlohmann::json payload;
+		//构造载荷（失败则跳过）
+		if (!input_bridge::raw_build(frame, ui.text_focus_active(), payload))
+			return;
+		auto evt = std::make_shared<Event>("Input_Aggregator", "", "Input", "Raw", payload);
+		broker.receive(evt);
+	}
+
+	/*
 	点击指定位置
 	命中控件则本地获焦并经事件桥上报 MouseFocus；
 	焦点转移由系统在下一帧开头统一应用。
@@ -236,6 +253,8 @@ TEST_F(Ui_Event_Bridge_Test, 命令激活控件)
 	frame.key_down[SDL_SCANCODE_F] = 1;
 	frame.key_pressed.push_back(SDL_SCANCODE_F);
 	ui.frame_begin(frame);
+	//原始帧由系统层采集器发布，夹具手工模拟
+	raw_publish(frame);
 	bridge.frame_publish(frame, ui);
 	//命令在发布期间同步广播，随后应用
 	bridge.frame_apply(ui);
