@@ -15,7 +15,7 @@ tests/
 ├── .gitignore              # 排除 out/、shaders/、*.exe、*.pdb、*.ilk、*.obj、*.lib、*.exp
 ├── entry/
 │   └── 薄入口.cpp          # gtest 主入口 + 套件级设备 pin/unpin
-├── src/                    # 约 204 份用例源文件
+├── src/                    # 约 203 份用例源文件
 │   ├── 渲染初始化测试.cpp
 │   ├── 渲染可见窗口测试.cpp
 │   ├── 渲染帧测试.cpp
