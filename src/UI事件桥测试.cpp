@@ -443,10 +443,10 @@ TEST_F(Ui_Event_Bridge_Test, 域内点击翻译为对外命令)
 			if (!evt)
 				return;
 			//域内事件若真的上了总线，这里会看到
-			if (evt->category == ui_event::category && evt->tag == ui_event::click)
+			if (evt->identity.category == ui_event::category && evt->identity.tag == ui_event::click)
 				++ui_clicks;
 			//对外命令
-			if (evt->category == input_event::category && evt->tag == input_event::command)
+			if (evt->identity.category == input_event::category && evt->identity.tag == input_event::command)
 			{
 				++commands;
 				last_command = evt->config.value("command", std::string{});
