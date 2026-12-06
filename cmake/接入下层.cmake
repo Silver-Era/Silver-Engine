@@ -361,9 +361,13 @@ function(byjy_shengcheng_anchor _layer _token _src_root _mirror_dirs _hash_dirs
         set(_h "${_anchor_dir}/${_cfg}/版本锚点.h")
         set(_cpp "${_anchor_dir}/${_cfg}/版本锚点.cpp")
 
-        set(_hash_args "")
-        if(NOT "${_hash_dirs}" STREQUAL "")
-            set(_hash_args "-DHASH_DIRS=${_hash_dirs}")
+        # 哈希目录以单个带引号参数传递
+        # _hash_dirs 是分号列表；若写成未加引号的 ${_hash_args}，CMake 会按列表展开成
+        # 多个命令行参数，脚本只把第一个目录当作 HASH_DIRS（其余被忽略），
+        # 导致锚点只覆盖第一个目录。空列表显式回退到 MIRROR_DIRS。
+        set(_hash_dirs_effective "${_hash_dirs}")
+        if("${_hash_dirs_effective}" STREQUAL "")
+            set(_hash_dirs_effective "${_mirror_dirs}")
         endif()
 
         add_custom_command(
@@ -371,7 +375,7 @@ function(byjy_shengcheng_anchor _layer _token _src_root _mirror_dirs _hash_dirs
             COMMAND "${CMAKE_COMMAND}"
                 "-DSRC_ROOT=${_src_root}"
                 "-DMIRROR_DIRS=${_mirror_dirs}"
-                ${_hash_args}
+                "-DHASH_DIRS=${_hash_dirs_effective}"
                 "-DBUILD_TYPE=${_cfg}"
                 "-DOUT_H=${_h}"
                 "-DOUT_CPP=${_cpp}"
