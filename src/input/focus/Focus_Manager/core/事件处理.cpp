@@ -13,59 +13,59 @@ namespace SilverEngine
 		if (!evt)
 			return;
 		//若事件分类不是输入
-		if (evt->category != input_event::category)
+		if (evt->identity.category != input_event::category)
 			return;
 
 		//若为原始输入
-		if (evt->tag == input_event::raw)
+		if (evt->identity.tag == input_event::raw)
 		{
 			raw_process(evt);
 			return;
 		}
 		//若为语义命令
-		if (evt->tag == input_event::command)
+		if (evt->identity.tag == input_event::command)
 		{
 			command_process(evt);
 			return;
 		}
 		//若为鼠标焦点
-		if (evt->tag == input_event::mouse_focus)
+		if (evt->identity.tag == input_event::mouse_focus)
 		{
 			mouse_focus_process(evt);
 			return;
 		}
 		//若为子对象焦点请求
-		if (evt->tag == input_event::child_focus)
+		if (evt->identity.tag == input_event::child_focus)
 		{
 			child_focus_process(evt);
 			return;
 		}
 		//若为对象接入
-		if (evt->tag == input_event::object_linked)
+		if (evt->identity.tag == input_event::object_linked)
 		{
 			object_linked_process(evt);
 			return;
 		}
 		//若为对象卸载
-		if (evt->tag == input_event::object_destroyed)
+		if (evt->identity.tag == input_event::object_destroyed)
 		{
 			object_destroyed_process(evt);
 			return;
 		}
 		//若为模态压栈
-		if (evt->tag == input_event::modal_push)
+		if (evt->identity.tag == input_event::modal_push)
 		{
 			modal_push_process(evt);
 			return;
 		}
 		//若为模态弹栈
-		if (evt->tag == input_event::modal_pop)
+		if (evt->identity.tag == input_event::modal_pop)
 		{
 			modal_pop_process(evt);
 			return;
 		}
 		//若为文本会话
-		if (evt->tag == input_event::text_session)
+		if (evt->identity.tag == input_event::text_session)
 		{
 			text_session_process(evt);
 			return;
@@ -182,6 +182,20 @@ namespace SilverEngine
 		{
 			logger.warn("Focus_System::子对象不可聚焦：{}", child);
 			return;
+		}
+		/*
+		文本输入意图校验
+		请求方声明目标是文本输入控件时，目标必须标记 text_sink；
+		未标记则拒绝子焦点接管，避免 UI 本地编辑与系统键位映射同时生效。
+		*/
+		if (evt->config.value(input_event::field_text_input, false))
+		{
+			auto text_sink = text_sink_of.find(child);
+			if (text_sink != text_sink_of.end() && !text_sink->second)
+			{
+				logger.error("Focus_System::子对象 {} 请求文本焦点但未标记 text_sink\n子焦点请求已拒绝", child);
+				return;
+			}
 		}
 		//子对象接管输入
 		child_request(child);

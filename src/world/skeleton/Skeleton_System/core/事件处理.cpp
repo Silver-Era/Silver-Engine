@@ -144,8 +144,8 @@ namespace SilverEngine
 		{
 			//单条订阅事件标识
 			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.tag;
+			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 
@@ -218,11 +218,11 @@ namespace SilverEngine
 		if (!evt)
 			return;
 		//非本模块事件一律忽略
-		if (evt->category != skeleton_event::category)
+		if (evt->identity.category != skeleton_event::category)
 			return;
 
 		//———— 资产文件加载 ————
-		if (evt->tag == skeleton_event::asset_load)
+		if (evt->identity.tag == skeleton_event::asset_load)
 		{
 			//资产路径
 			string path;
@@ -247,7 +247,7 @@ namespace SilverEngine
 		}
 
 		//———— 资产内容登记 ————
-		if (evt->tag == skeleton_event::asset_add)
+		if (evt->identity.tag == skeleton_event::asset_add)
 		{
 			//资产内容
 			if (!evt->config.contains(skeleton_event::field_config) ||
@@ -273,7 +273,7 @@ namespace SilverEngine
 		}
 
 		//———— 资产卸载 ————
-		if (evt->tag == skeleton_event::asset_remove)
+		if (evt->identity.tag == skeleton_event::asset_remove)
 		{
 			//资产编号
 			uint64_t asset_ID = 0;
@@ -283,13 +283,13 @@ namespace SilverEngine
 				return;
 			}
 			//执行并回告
-			action_result_publish(evt->config, evt->tag,
+			action_result_publish(evt->config, evt->identity.tag,
 				asset_remove(static_cast<uint32_t>(asset_ID)));
 			return;
 		}
 
 		//———— 运动事件开关 ————
-		if (evt->tag == skeleton_event::event_output)
+		if (evt->identity.tag == skeleton_event::event_output)
 		{
 			//开关值
 			bool enabled = true;
@@ -299,20 +299,20 @@ namespace SilverEngine
 				return;
 			}
 			//执行并回告
-			action_result_publish(evt->config, evt->tag, event_output_set(enabled));
+			action_result_publish(evt->config, evt->identity.tag, event_output_set(enabled));
 			return;
 		}
 
 		//———— 需要 ECS 存储的指令 ————
 		if (!store)
 		{
-			logger.warn("Skeleton_System::事件指令({})执行失败：ECS 存储未绑定", evt->tag);
-			action_result_publish(evt->config, evt->tag, false);
+			logger.warn("Skeleton_System::事件指令({})执行失败：ECS 存储未绑定", evt->identity.tag);
+			action_result_publish(evt->config, evt->identity.tag, false);
 			return;
 		}
 
 		//演员挂载
-		if (evt->tag == skeleton_event::attach)
+		if (evt->identity.tag == skeleton_event::attach)
 		{
 			//实体句柄、资产编号与碰撞体编号
 			Entity entity;
@@ -327,13 +327,13 @@ namespace SilverEngine
 			//碰撞体编号可选
 			number_read(evt->config, skeleton_event::field_collider_ID, collider_ID);
 			//执行并回告
-			action_result_publish(evt->config, evt->tag,
+			action_result_publish(evt->config, evt->identity.tag,
 				actor_attach(*store, entity, static_cast<uint32_t>(asset_ID), collider_ID));
 			return;
 		}
 
 		//演员卸载
-		if (evt->tag == skeleton_event::detach)
+		if (evt->identity.tag == skeleton_event::detach)
 		{
 			//实体句柄
 			Entity entity;
@@ -343,12 +343,12 @@ namespace SilverEngine
 				return;
 			}
 			//执行并回告
-			action_result_publish(evt->config, evt->tag, actor_detach(*store, entity));
+			action_result_publish(evt->config, evt->identity.tag, actor_detach(*store, entity));
 			return;
 		}
 
 		//骨骼局部变换写入
-		if (evt->tag == skeleton_event::bone_local_set)
+		if (evt->identity.tag == skeleton_event::bone_local_set)
 		{
 			//实体、骨骼下标与变换
 			Entity entity;
@@ -372,14 +372,14 @@ namespace SilverEngine
 				return;
 			}
 			//执行并回告
-			action_result_publish(evt->config, evt->tag,
+			action_result_publish(evt->config, evt->identity.tag,
 				bone_local_set(*store, entity, static_cast<uint32_t>(bone),
 					translation, rotation, scale));
 			return;
 		}
 
 		//骨骼局部旋转写入
-		if (evt->tag == skeleton_event::bone_rotation_set)
+		if (evt->identity.tag == skeleton_event::bone_rotation_set)
 		{
 			//实体、骨骼下标与旋转
 			Entity entity;
@@ -393,13 +393,13 @@ namespace SilverEngine
 				return;
 			}
 			//执行并回告
-			action_result_publish(evt->config, evt->tag,
+			action_result_publish(evt->config, evt->identity.tag,
 				bone_rotation_set(*store, entity, static_cast<uint32_t>(bone), rotation));
 			return;
 		}
 
 		//姿态复位
-		if (evt->tag == skeleton_event::pose_reset)
+		if (evt->identity.tag == skeleton_event::pose_reset)
 		{
 			//实体句柄
 			Entity entity;
@@ -409,12 +409,12 @@ namespace SilverEngine
 				return;
 			}
 			//执行并回告
-			action_result_publish(evt->config, evt->tag, pose_reset(*store, entity));
+			action_result_publish(evt->config, evt->identity.tag, pose_reset(*store, entity));
 			return;
 		}
 
 		//批量姿态写入
-		if (evt->tag == skeleton_event::pose_apply)
+		if (evt->identity.tag == skeleton_event::pose_apply)
 		{
 			//实体句柄
 			Entity entity;
@@ -478,13 +478,13 @@ namespace SilverEngine
 				static_cast<uint32_t>(entries.size()));
 			json extra;
 			extra[skeleton_event::field_applied] = applied;
-			action_result_publish(evt->config, evt->tag,
+			action_result_publish(evt->config, evt->identity.tag,
 				applied == entries.size(), extra);
 			return;
 		}
 
 		//骨骼名解析
-		if (evt->tag == skeleton_event::bone_seek)
+		if (evt->identity.tag == skeleton_event::bone_seek)
 		{
 			//实体与骨骼名
 			Entity entity;
@@ -511,7 +511,7 @@ namespace SilverEngine
 		}
 
 		//绑定姿态读取
-		if (evt->tag == skeleton_event::bone_bind_get)
+		if (evt->identity.tag == skeleton_event::bone_bind_get)
 		{
 			//实体与骨骼下标
 			Entity entity;
@@ -546,15 +546,15 @@ namespace SilverEngine
 		}
 
 		//帧求值
-		if (evt->tag == skeleton_event::frame_update)
+		if (evt->identity.tag == skeleton_event::frame_update)
 		{
 			//执行求值并回告
 			frame_update(*store);
-			action_result_publish(evt->config, evt->tag, true);
+			action_result_publish(evt->config, evt->identity.tag, true);
 			return;
 		}
 
 		//未识别的指令
-		logger.debug("Skeleton_System::未识别事件({}/{})", evt->category, evt->tag);
+		logger.debug("Skeleton_System::未识别事件({}/{})", evt->identity.category, evt->identity.tag);
 	}
 }

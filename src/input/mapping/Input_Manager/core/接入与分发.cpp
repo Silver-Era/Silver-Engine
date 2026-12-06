@@ -52,8 +52,8 @@ namespace SilverEngine
 		for (const auto& needed_event : needed_events)
 		{
 			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.tag;
+			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 
@@ -89,23 +89,23 @@ namespace SilverEngine
 			return;
 
 		//若为配置加载
-		if (evt->category == event_protocol::config && evt->tag == event_protocol::load)
+		if (evt->identity.category == event_protocol::config && evt->identity.tag == event_protocol::load)
 		{
 			config_apply(evt->config);
 			return;
 		}
 		//若事件分类不是输入
-		if (evt->category != input_event::category)
+		if (evt->identity.category != input_event::category)
 			return;
 
 		//若为对象创建
-		if (evt->tag == input_event::create)
+		if (evt->identity.tag == input_event::create)
 		{
 			object_create(evt->config);
 			return;
 		}
 		//若为对象销毁
-		if (evt->tag == input_event::destroy)
+		if (evt->identity.tag == input_event::destroy)
 		{
 			//若目标对象字段无效
 			if (!detail::field_check<string>(evt->config, input_event::field_object))
@@ -114,19 +114,19 @@ namespace SilverEngine
 			return;
 		}
 		//若为映射表重载
-		if (evt->tag == input_event::reload)
+		if (evt->identity.tag == input_event::reload)
 		{
 			object_reload(evt->config);
 			return;
 		}
 		//若为原始输入转发
-		if (evt->tag == input_event::forward)
+		if (evt->identity.tag == input_event::forward)
 		{
 			raw_forward(evt);
 			return;
 		}
 		//若为文本会话转发
-		if (evt->tag == input_event::text_route)
+		if (evt->identity.tag == input_event::text_route)
 		{
 			text_forward(evt);
 			return;
@@ -192,7 +192,7 @@ namespace SilverEngine
 		if (!evt)
 			return;
 		//若事件分类不是输入
-		if (evt->category != input_event::category)
+		if (evt->identity.category != input_event::category)
 			return;
 		//获取目标对象
 		Input_Object* object = object_find(ID);
@@ -201,7 +201,7 @@ namespace SilverEngine
 			return;
 
 		//若为文本会话
-		if (evt->tag == input_event::text_session)
+		if (evt->identity.tag == input_event::text_session)
 		{
 			//构造文本语义事件
 			auto text_evt = object->event_terminal.build(object->object_name, "", input_event::category, input_event::text);
@@ -217,7 +217,7 @@ namespace SilverEngine
 			return;
 		}
 		//非原始输入帧不处理
-		if (evt->tag != input_event::raw_frame)
+		if (evt->identity.tag != input_event::raw_frame)
 			return;
 		//执行原始帧映射
 		object_map(ID, evt->config);

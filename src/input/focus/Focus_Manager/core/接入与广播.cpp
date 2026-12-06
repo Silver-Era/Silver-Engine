@@ -53,8 +53,8 @@ namespace SilverEngine
 		for (const auto& needed_event : needed_events)
 		{
 			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.tag;
+			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 

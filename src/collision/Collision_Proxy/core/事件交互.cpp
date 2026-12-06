@@ -59,8 +59,8 @@ namespace SilverEngine
 		{
 			//单条订阅事件标识
 			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.tag;
+			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 
@@ -89,7 +89,7 @@ namespace SilverEngine
 			return;
 
 		//---------- 配置路由指令 ----------
-		if (evt->category == event_protocol::config && evt->tag == event_protocol::load)
+		if (evt->identity.category == event_protocol::config && evt->identity.tag == event_protocol::load)
 		{
 			//非本模块的配置指令一律忽略
 			if (evt->receiver != module_name)
@@ -100,14 +100,14 @@ namespace SilverEngine
 		}
 
 		//---------- 碰撞模块指令 ----------
-		if (evt->category != collision_event::category)
+		if (evt->identity.category != collision_event::category)
 		{
-			logger.debug("Collision_Proxy::未识别事件({}/{})", evt->category, evt->tag);
+			logger.debug("Collision_Proxy::未识别事件({}/{})", evt->identity.category, evt->identity.tag);
 			return;
 		}
 
 		//碰撞空间构建
-		if (evt->tag == collision_event::region_build)
+		if (evt->identity.tag == collision_event::region_build)
 		{
 			//目标空间名称
 			string region;
@@ -123,7 +123,7 @@ namespace SilverEngine
 		}
 
 		//碰撞空间卸载
-		if (evt->tag == collision_event::region_unload)
+		if (evt->identity.tag == collision_event::region_unload)
 		{
 			//目标空间名称
 			string region;
@@ -139,7 +139,7 @@ namespace SilverEngine
 		}
 
 		//碰撞空间活跃性设置
-		if (evt->tag == collision_event::region_state)
+		if (evt->identity.tag == collision_event::region_state)
 		{
 			//目标空间名称
 			string region;
@@ -161,7 +161,7 @@ namespace SilverEngine
 		}
 
 		//碰撞空间边界设置
-		if (evt->tag == collision_event::region_boundary)
+		if (evt->identity.tag == collision_event::region_boundary)
 		{
 			//空间边界配置路径
 			string path;
@@ -179,7 +179,7 @@ namespace SilverEngine
 		//碰撞空间检测执行（已改为公共 API，不再接受事件触发）
 
 		//简略碰撞结果事件开关设置
-		if (evt->tag == collision_event::region_event_output)
+		if (evt->identity.tag == collision_event::region_event_output)
 		{
 			//目标空间名称
 			string region;
@@ -201,7 +201,7 @@ namespace SilverEngine
 		}
 
 		//跨越状态查询
-		if (evt->tag == collision_event::region_cross_state_query)
+		if (evt->identity.tag == collision_event::region_cross_state_query)
 		{
 			//目标空间名称
 			string region;
@@ -273,7 +273,7 @@ namespace SilverEngine
 		}
 
 		//碰撞体构建
-		if (evt->tag == collision_event::collider_build)
+		if (evt->identity.tag == collision_event::collider_build)
 		{
 			//目标空间名称
 			string region;
@@ -301,7 +301,7 @@ namespace SilverEngine
 
 		//位移向量事件
 		//运动事件
-		if (evt->tag == collision_event::collider_motion)
+		if (evt->identity.tag == collision_event::collider_motion)
 		{
 			//保存运动事件（供碰撞空间更新位置时重读）
 			motion_register(evt->config);
@@ -309,8 +309,8 @@ namespace SilverEngine
 		}
 
 		//碰撞体卸载、转移、镜像与设置
-		if (evt->tag == collision_event::collider_unload || evt->tag == collision_event::collider_transfer ||
-			evt->tag == collision_event::collider_mirror || evt->tag == collision_event::collider_set)
+		if (evt->identity.tag == collision_event::collider_unload || evt->identity.tag == collision_event::collider_transfer ||
+			evt->identity.tag == collision_event::collider_mirror || evt->identity.tag == collision_event::collider_set)
 		{
 			//目标空间名称
 			string region;
@@ -330,13 +330,13 @@ namespace SilverEngine
 			}
 
 			//碰撞体卸载
-			if (evt->tag == collision_event::collider_unload)
+			if (evt->identity.tag == collision_event::collider_unload)
 				collider_unload(collider_ID, region);
 			//碰撞体转移
-			else if (evt->tag == collision_event::collider_transfer)
+			else if (evt->identity.tag == collision_event::collider_transfer)
 				collider_transfer(collider_ID, region);
 			//碰撞体镜像（事件路径回告新编号）
-			else if (evt->tag == collision_event::collider_mirror)
+			else if (evt->identity.tag == collision_event::collider_mirror)
 			{
 				//镜像新编号
 				uint64_t mirror_ID = 0;
@@ -359,7 +359,7 @@ namespace SilverEngine
 		}
 
 		//未识别的碰撞模块指令
-		logger.debug("Collision_Proxy::未识别事件({}/{})", evt->category, evt->tag);
+		logger.debug("Collision_Proxy::未识别事件({}/{})", evt->identity.category, evt->identity.tag);
 	}
 
 	//事件发布
