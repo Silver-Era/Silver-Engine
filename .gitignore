@@ -1,4 +1,5 @@
-# 测试工程构建产物与运行期资源
+# 测试工程构建产物、运行期资源与 Visual Studio 临时文件
+.vs/
 out/
 shaders/
 *.exe
