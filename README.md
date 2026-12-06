@@ -3,7 +3,7 @@
 > 个人仓库：`yuxingyuzhong/SilverEra-Renderer`　默认分支：`main`
 > 组织镜像：`Silver-Era/Silver-Engine` 的渲染层分支
 
-白银引擎的渲染核心：基于 **Vulkan** 的通用 3D 渲染器，覆盖多物体写实、人物二次元与强光照表现，支持逐物体 / 逐材质风格配置，写实与二次元可在同一帧混用。公共主头不暴露 SDL3 / Vulkan / VMA，三者均为私有依赖。
+白银引擎的渲染核心：基于 **Vulkan** 的通用 3D 渲染器，覆盖多物体写实、人物二次元与强光照表现，支持逐物体 / 逐材质风格配置，写实与二次元可在同一帧混用。公共主头不暴露 Vulkan / VMA；SDL3 已下沉 EngineSystem，本层只链接 `EngineSDL3.lib`。
 
 ---
 
@@ -35,7 +35,7 @@
 | 门面 | `src/render/Renderer/` | 根入口 `Renderer`，六域容器与生命周期转发 |
 | 六域子渲染器 | `src/render/Renderer/core/` | 六域边界与运行链 |
 | 设备 | `src/render/Device/` | Vulkan 设备与 `Device_Core` 进程级共享 |
-| 平台与表面 | `src/render/Platform/` | SDL3 窗口、表面与事件泵 |
+| 平台与表面 | `src/render/Platform/` | 仅 Vulkan 表面；窗口、事件泵与输入聚合已下沉 EngineSystem |
 | 交换链 | `src/render/Swapchain/` | 交换链创建、重建与呈现同步 |
 | 帧 | `src/render/Frame/` | 帧槽、命令录制、场景 / 后处理 / UI / 呈现链路 |
 | 内存与资源 | `src/render/Memory/` | VMA 分配与资源句柄 |
@@ -137,7 +137,7 @@ EngineRenderer/
 ├── assets/shaders/         # GLSL → SPIR-V（约 84 份）
 ├── cmake/对外接口.cmake    # 对外面（公共头 SDL/Vulkan-free）
 ├── common/                 # 预编译头与公共工具
-├── external/               # SDL3 / Vulkan / VMA（私有依赖）
+├── external/               # glm / stb / VulkanMemoryAllocator（SDL3 已下沉）
 ├── src/render/             # 渲染源码（见「模块职责一览」）
 ├── tests/                  # 渲染层用例（独立测试工程，约 204 份源文件）
 └── out/build/x64-{Debug,Release}/
@@ -301,14 +301,9 @@ ui.progress_value_set(bar, 0.75f);
 | 设备创建频繁 | 确认 `device_shared` 未被关闭；测试入口应 pin 住共享设备 |
 | 管线缓存无明显收益 | 设备级缓存实测收益在噪声级；跨进程持久化默认未开启 |
 
-### 11.1 版本锁参考（2026-12-05 版次）
+### 11.1 版本锁参考
 
-| 配置 | 渲染层锁 |
-| --- | --- |
-| Debug | `1c9ff0f2b28c` |
-| Release | `2d6d2d303551` |
-
-> 以 `Engine/版本锁.cmake` 实际内容为准；由工作站 `升级测试锁.ps1` 成套写入。
+版本锁随平台下沉已更新，具体以 `Engine/版本锁.cmake` 实际内容为准（由工作站 `升级测试锁.ps1` 写入），README 不再固化哈希。
 
 ---
 
@@ -323,3 +318,14 @@ ui.progress_value_set(bar, 0.75f);
 ## 十三、许可
 
 见仓库 `LICENSE`。
+
+---
+
+## 十四、2026-12 变更：平台能力下沉
+
+- **SDL3 下沉 EngineSystem**：渲染层不再就地编入 SDL3，改为链接系统层产出的 `EngineSDL3.lib`，并通过 `BYJY_ENGINE_SYSTEM_IMPL_INC` 使用其头。
+- **窗口 / 事件 / 输入下沉**：`src/render/Platform/` 只保留 Vulkan 表面（`Vulkan表面.h`、`core/表面创建.cpp`）；窗口创建、事件泵与输入聚合由 `EngineSystem/src/platform/` 承担。
+- **external 收敛**：现仅 `glm`、`stb`、`VulkanMemoryAllocator`。
+- **命名空间**：`engine` → `SilverEngine`。
+- **UI**：界面事件桥与渲染器界面适配平台窗口；事件标识字段访问迁移到 `Event_Identity`。
+- **测试**：渲染用例约 203 份源文件；新增输入聚合、用户界面闭环用例；SDL3 头路径改指系统层；`.vs` 已忽略。
