@@ -333,8 +333,8 @@ TEST_F(Collision_Proxy_Test, 事件驱动碰撞体构建)
 
 	//两个碰撞体构建结果事件应回告编号
 	ASSERT_EQ(sent.size(), 2u);
-	EXPECT_EQ(sent[0]->category, "Collision");
-	EXPECT_EQ(sent[0]->tag, "ColliderBuildResult");
+	EXPECT_EQ(sent[0]->identity.category, "Collision");
+	EXPECT_EQ(sent[0]->identity.tag, "ColliderBuildResult");
 	EXPECT_EQ(sent[0]->config["region"], "事件空间");
 	const uint64_t collider_A = sent[0]->config["collider_ID"].get<uint64_t>();
 	const uint64_t collider_B = sent[1]->config["collider_ID"].get<uint64_t>();
@@ -395,7 +395,7 @@ TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 	sent.clear();
 	ASSERT_TRUE(proxy.region_detect(region_payload["region"].get<std::string>()).has_value());
 	ASSERT_EQ(sent.size(), 1u);
-	EXPECT_EQ(sent[0]->tag, "DetectResult");
+	EXPECT_EQ(sent[0]->identity.tag, "DetectResult");
 	EXPECT_EQ(sent[0]->config["region"], "事件空间");
 	ASSERT_TRUE(sent[0]->config["results"].is_array());
 	EXPECT_TRUE(sent[0]->config["results"].empty());
@@ -419,7 +419,7 @@ TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 	//检测结果应报告一对碰撞
 	ASSERT_FALSE(sent.empty());
 	const std::shared_ptr<SilverEngine::Event> result = sent.back();
-	EXPECT_EQ(result->tag, "DetectResult");
+	EXPECT_EQ(result->identity.tag, "DetectResult");
 	ASSERT_EQ(result->config["results"].size(), 1u);
 	EXPECT_EQ(result->config["results"][0]["collider_A"].get<uint64_t>(), collider_A);
 	EXPECT_EQ(result->config["results"][0]["collider_B"].get<uint64_t>(), collider_B);
@@ -546,7 +546,7 @@ TEST_F(Collision_Proxy_Test, 几何体集合经事件设置生效)
 	ASSERT_TRUE(proxy.region_detect(region_payload["region"].get<std::string>()).has_value());
 	ASSERT_FALSE(sent.empty());
 	const std::shared_ptr<SilverEngine::Event> result = sent.back();
-	ASSERT_EQ(result->tag, "DetectResult");
+	ASSERT_EQ(result->identity.tag, "DetectResult");
 	ASSERT_EQ(result->config["results"].size(), 1u);
 	EXPECT_EQ(result->config["results"][0]["collider_A"].get<uint64_t>(), collider_A);
 	EXPECT_EQ(result->config["results"][0]["collider_B"].get<uint64_t>(), collider_B);
@@ -577,7 +577,7 @@ TEST_F(Collision_Proxy_Test, 简略结果事件开关)
 	//默认开启：检测后应发布简略结果事件
 	ASSERT_TRUE(proxy.region_detect("开关空间").has_value());
 	ASSERT_FALSE(sent.empty());
-	EXPECT_EQ(sent.back()->tag, "DetectResult");
+	EXPECT_EQ(sent.back()->identity.tag, "DetectResult");
 
 	//经公共 API 关闭
 	sent.clear();
@@ -595,7 +595,7 @@ TEST_F(Collision_Proxy_Test, 简略结果事件开关)
 	sent.clear();
 	ASSERT_TRUE(proxy.region_detect("开关空间").has_value());
 	ASSERT_FALSE(sent.empty());
-	EXPECT_EQ(sent.back()->tag, "DetectResult");
+	EXPECT_EQ(sent.back()->identity.tag, "DetectResult");
 
 	//未构建空间无法设置开关
 	EXPECT_FALSE(proxy.region_event_output_set("未构建空间", false));
@@ -657,7 +657,7 @@ TEST_F(Collision_Proxy_Test, 旋转运动缺步数被拒绝)
 	sent.clear();
 	ASSERT_TRUE(proxy.region_detect("旋转空间").has_value());
 	ASSERT_FALSE(sent.empty());
-	EXPECT_EQ(sent.back()->tag, "DetectResult");
+	EXPECT_EQ(sent.back()->identity.tag, "DetectResult");
 	EXPECT_TRUE(sent.back()->config["results"].empty());
 
 	//补齐离散步长
@@ -678,7 +678,7 @@ TEST_F(Collision_Proxy_Test, 旋转运动缺步数被拒绝)
 
 	//删除响应协议后不再出现裁决事件
 	for (const std::shared_ptr<SilverEngine::Event>& evt : sent)
-		EXPECT_NE(evt->tag, "ColliderCollision");
+		EXPECT_NE(evt->identity.tag, "ColliderCollision");
 }
 
 //碰撞代理器：部件运动下标校验、单件生效与几何重建清空
@@ -916,7 +916,7 @@ TEST_F(Collision_Proxy_Test, 跨越状态查询事件返回快照)
 	build_payload["region"] = "查询空间";
 	entry(make_event("ColliderBuild", build_payload));
 	ASSERT_FALSE(sent.empty());
-	ASSERT_EQ(sent.back()->tag, "ColliderBuildResult");
+	ASSERT_EQ(sent.back()->identity.tag, "ColliderBuildResult");
 	const uint64_t collider_ID = sent.back()->config["collider_ID"].get<uint64_t>();
 
 	//经事件设置盒体几何
@@ -939,7 +939,7 @@ TEST_F(Collision_Proxy_Test, 跨越状态查询事件返回快照)
 	//查询结果事件应携带快照
 	ASSERT_FALSE(sent.empty());
 	const std::shared_ptr<SilverEngine::Event> result = sent.back();
-	ASSERT_EQ(result->tag, "RegionCrossStateResult");
+	ASSERT_EQ(result->identity.tag, "RegionCrossStateResult");
 	EXPECT_TRUE(result->config["found"].get<bool>());
 	EXPECT_EQ(result->config["request_ID"].get<uint64_t>(), 77u);
 	ASSERT_EQ(result->config["states"].size(), 1u);

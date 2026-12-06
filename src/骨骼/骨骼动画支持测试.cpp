@@ -20,7 +20,7 @@ namespace
 	{
 		for (const std::shared_ptr<SilverEngine::Event>& evt : events)
 		{
-			if (evt->category == "Skeleton" && evt->tag == tag)
+			if (evt->identity.category == "Skeleton" && evt->identity.tag == tag)
 			{
 				receiver = evt;
 				return true;

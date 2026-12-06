@@ -53,7 +53,7 @@ namespace
 		//逐条检查
 		for (const std::shared_ptr<SilverEngine::Event>& evt : events)
 		{
-			if (evt->category == "Skeleton" && evt->tag == tag)
+			if (evt->identity.category == "Skeleton" && evt->identity.tag == tag)
 			{
 				receiver = evt;
 				return true;
@@ -111,8 +111,8 @@ TEST_F(Skeleton_Test, 根部整体运动发布为运动事件)
 
 	//事件载荷
 	ASSERT_EQ(sent.size(), 1u);
-	EXPECT_EQ(sent[0]->category, "Collision");
-	EXPECT_EQ(sent[0]->tag, "ColliderMotion");
+	EXPECT_EQ(sent[0]->identity.category, "Collision");
+	EXPECT_EQ(sent[0]->identity.tag, "ColliderMotion");
 	EXPECT_EQ(sent[0]->config["collider_ID"].get<uint64_t>(), 500u);
 	ASSERT_TRUE(sent[0]->config.contains("motion"));
 	EXPECT_TRUE(skeleton_float_near(
@@ -408,7 +408,7 @@ TEST_F(Skeleton_Test, 事件命令驱动资产演员与姿态)
 	bool motion_found = false;
 	for (const std::shared_ptr<SilverEngine::Event>& evt : sent)
 	{
-		if (evt->category == "Collision" && evt->tag == "ColliderMotion")
+		if (evt->identity.category == "Collision" && evt->identity.tag == "ColliderMotion")
 			motion_found = true;
 	}
 	EXPECT_FALSE(motion_found);
