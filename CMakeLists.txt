@@ -112,8 +112,8 @@ target_include_directories(EngineRendererTests PRIVATE
     "${TESTS_ROOT}"
     ${BYJY_RENDERER_OUT_INC}
     "${BYJY_VULKAN_INCLUDE_DIR}"
-    "${LAYER_ROOT}/external/SDL3/include"
-    "${LAYER_ROOT}/external/SDL3/include/build_config"
+    "${SYSTEM_ROOT}/external/SDL3/include"
+    "${SYSTEM_ROOT}/external/SDL3/include/build_config"
     "${LAYER_ROOT}/external/VulkanMemoryAllocator/include"
 )
 target_link_libraries(EngineRendererTests PRIVATE EngineRenderer GTest::gtest)
