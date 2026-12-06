@@ -130,4 +130,17 @@ silver_era/
 
 ### 当前导航版次
 
-`项目导航合集/main/2026-12-05 + 设备共享与并行测试`：渲染设备与管线缓存改为进程级共享（`Device_Core`），测试采用进程级分片并行与快慢分层。模块文档共 47 份，含 EngineCore 5 份、EngineSystem 5 份、Renderer 23 份、Test 8 份、构建系统 1 份。
+`项目导航合集/main/` 当前版次为 `2026-12-05 + 并行执行`（游戏侧）与 `2026-12-05 + 设备共享与并行测试`（引擎侧）。
+
+- 渲染侧：设备与管线缓存改为进程级共享（`Device_Core`），测试采用进程级分片并行与快慢分层。
+- 测试器侧：新增 `模块架构/测试包与清单.md`，记录包定义、慢速套件与包内并行。
+- 模块文档共 47 份：EngineCore 5 份、EngineSystem 5 份、Renderer 23 份、Test 8 份、构建系统 1 份。
+
+### 2026-12-06 代码变更
+
+- 命名空间 `engine` → `SilverEngine`（全仓）。
+- SDL3 与平台窗口 / 输入聚合下沉到 EngineSystem，产出 `EngineSDL3.lib`；bullet3 独立为 `EngineBullet3.lib`；渲染层只保留 Vulkan 表面。
+- Foundation 启用 PCH；事件改为 `Event_Identity { category, tag }`。
+- 星屑弹幕界面迁移到引擎原生 UI，移除 Dear ImGui。
+- SilverTester 源码按模块分层，`packages/` 改为运行时数据、不纳入版本管理。
+- 测试规模：Foundation 473 例、System 167 例、Renderer 约 203 份源文件。
