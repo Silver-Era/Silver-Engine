@@ -57,8 +57,8 @@ EngineFoundation ──▶ EngineSystem ──▶ EngineRenderer ──▶ Appli
 | 项目 | 取值 |
 | --- | --- |
 | 语言 | C++20（`CMAKE_CXX_STANDARD 20`，`CMAKE_CXX_EXTENSIONS OFF`） |
-| 命名空间 | `engine` |
-| 第三方依赖 | `external/bullet3`（LinearMath + BulletCollision）、`external/Lua`、`external/Sol2`；前两者随本层编入静态库，Sol2 为纯头库 |
+| 命名空间 | `SilverEngine` |
+| 第三方依赖 | `external/bullet3` → `EngineBullet3.lib`；`external/SDL3` → `EngineSDL3.lib`（第三方显式登记制）；原 Lua / Sol2 依赖已移除 |
 | 构建系统 | CMake ≥ 3.20（预设要求 ≥ 3.25）、Ninja 或 Visual Studio 多配置生成器 |
 | 已验证平台 | MSVC / x64 / Windows |
 
@@ -312,3 +312,34 @@ cmake --build --preset build-Release
 | 用例规模 | 23 份源文件，覆盖 ECS / 场景 / 碰撞 / 输入 / 骨骼 |
 | 测试分支 | `EngineSystemTest` |
 | 版本锁 | 共享 `Engine/版本锁.cmake` |
+
+---
+
+## 十三、2026-12 结构变更（以本节为准）
+
+### 13.1 新增平台层
+
+`src/platform/` 承载从渲染层下沉的平台窗口与输入聚合：
+
+| 文件 | 职责 |
+| --- | --- |
+| `platform/平台上下文.h/.cpp` | 平台生命周期与上下文 |
+| `platform/平台窗口.h/.cpp` | 窗口创建、事件泵与输入聚合 |
+
+渲染层保留 Vulkan 表面（`src/render/Platform/Vulkan表面.h`、`core/表面创建.cpp`），窗口 / 事件 / 输入不再由渲染层自建。
+
+### 13.2 第三方独立静态库
+
+| 第三方 | 产物 | 说明 |
+| --- | --- | --- |
+| bullet3 | `EngineBullet3.lib` | 碰撞后端，LinearMath + BulletCollision |
+| SDL3 | `EngineSDL3.lib` | 由渲染层下沉，统一提供窗口 / 事件 / 输入与头文件 |
+
+`external/` 现仅保留 `bullet3` 与 `SDL3`；Lua / Sol2 已移除。第三方目录采用显式登记制，未登记目录不参与编译。
+
+### 13.3 其他
+
+- 命名空间 `engine` → `SilverEngine`。
+- 事件处理迁移到 `Event_Identity`（`category` + `tag`）。
+- 构建产物扩展到三个：`EngineSystem.lib`、`EngineBullet3.lib`、`EngineSDL3.lib`。
+- 测试：**167 例**（原 168，清理关卡材质实例往返 1 例），新增「系统输入桥」用例；测试工程忽略 `.vs`。
