@@ -1,4 +1,4 @@
-# 白银纪元 · EngineFoundation 层（引擎核心层）
+    [EF-count] MISS     [EF-done] MISS     [EF-anchor] MISS     [EF-thirdparty] MISS     [EF-PCH] MISS     [EF-6.2] MISS     [EF-broker] MISS     [EF-5.1] hit # 白银纪元 · EngineFoundation 层（引擎核心层）
 
 EngineFoundation 是「白银纪元」分层工程中**拓扑最底层的通用基础层**：向上提供事件总线、对象与对象池、空间分区、配置/资产加载、日志与工具集。本层**不包含任何具体游戏逻辑**，不感知上层存在，也不依赖任何窗口或图形 API。
 
@@ -127,7 +127,8 @@ Engine/EngineFoundation/
 
 本层所有跨模块通知统一走事件总线：
 
-- `Event`：事件本体，含类别、名称与 JSON 载荷。
+- Event_Identity { category, tag }：事件标识，按「分类 + 标签」具名组合。
+- Event：事件本体，由事件标识与 JSON 载荷组成。
 - `Event_Terminal`：事件终端，负责订阅登记、权限密钥与分发；对外通过 `终端端口.h` 暴露接口。
 - `Event_Broker`：事件中转器，按协议词汇完成订阅查询与定向投递。
 - `Common/事件协议.h`：集中定义订阅登记与配置投递的协议字符串，避免发送侧与接收侧各写一份而漂移。
@@ -340,14 +341,3 @@ cmake --build out/build/x64-Debug
 - `Mtl_Loader` 只解析材质字段，贴图路径原样保留。
 - `Gltf_Loader` 仅支持静态子集（节点 / primitive / PBR 材质），不解析动画、蒙皮、形态目标。
 - 三个加载器均 Vulkan-free，彼此平级、互不依赖。
-
----
-
-## 十二、2026-12 变更（以本节为准）
-
-- **命名空间全量改名**：`engine` → `SilverEngine`，辅助设施位于 `SilverEngine::detail`；`src/` 内所有头与实现已同步，测试仓同步改名。
-- **启用预编译头**：`common/前置头文件包含.h` 作为 PCH 注入本层静态库（`target_precompile_headers`）；标准库与第三方头集中于此，源文件不再直接包含标准库头。
-- **事件系统**：新增 `Event_Identity { category, tag }`，事件按「分类 + 标签」具名组合；事件中转器补载荷校验，支持单播 / 组播发送，并做分支优化。
-- **第三方契约**：`external/Json`（nlohmann/json 3.12.0）以 PRIVATE 方式编入静态库；本层不对外传递任何第三方库或系统库。版本缓存发布同时产出包配置（`PKG_DEPS_CONFIG` / `PKG_DEPS_VERSION_nlohmann_json`）。
-- **构建修复**：版本锚点 `HASH_DIRS` 改为以单个带引号参数传递，修复此前仅对首个目录取哈希的问题。
-- **测试**：用例由 527 精简为 **473 例**（清理冗余），并新增事件标识构造、事件中转器管理协议与异常路径用例。
