@@ -55,6 +55,22 @@ TEST_F(Event_Terminal_Test, 错误密钥发送失败)
 	EXPECT_FALSE(terminal.send(make_event("输入", "按键"), key + 1));
 }
 
+//发送空事件：返回失败且不调用发送入口
+TEST_F(Event_Terminal_Test, 发送空事件返回失败)
+{
+	//生成权限密钥
+	const int64_t key = terminal.key().value();
+	//发送入口调用次数
+	int sent = 0;
+	//注册发送通道
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[&sent](std::shared_ptr<SilverEngine::Event>) { ++sent; });
+	//发送空事件
+	EXPECT_FALSE(terminal.send(std::shared_ptr<SilverEngine::Event>{}, key));
+	//发送入口不应被调用
+	EXPECT_EQ(sent, 0);
+}
+
 //发送通道：未注册时发送失败
 TEST_F(Event_Terminal_Test, 未注册发送通道时发送失败)
 {

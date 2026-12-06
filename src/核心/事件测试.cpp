@@ -228,6 +228,23 @@ TEST_F(Event_Test, 对象标签与标识构造写入一致)
 	EXPECT_TRUE(evt.identity == identity);
 }
 
+//事件标识：内容相同相等且哈希一致
+TEST_F(Event_Test, 事件标识内容相同相等且哈希一致)
+{
+	//内容相同的两个标识
+	const SilverEngine::Event_Identity first("输入", "按键");
+	const SilverEngine::Event_Identity second("输入", "按键");
+	//内容不同的标识
+	const SilverEngine::Event_Identity other("输入", "松开");
+	//相同内容应相等
+	EXPECT_TRUE(first == second);
+	//不同标签应不相等
+	EXPECT_FALSE(first == other);
+	//相等标识的哈希值应一致
+	EXPECT_EQ(std::hash<SilverEngine::Event_Identity>{}(first),
+		std::hash<SilverEngine::Event_Identity>{}(second));
+}
+
 //四参构造：可传入空源与空目标，分类与标签照常写入
 TEST_F(Event_Test, 四参构造可传空源与空目标)
 {

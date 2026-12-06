@@ -1,73 +1,10 @@
 //事件中转器测试：覆盖订阅登记、标签匹配、定向投递、发起者排除、重复注册与批量分发
 #include <gtest/gtest.h>
 
-//获取事件中转器
-#include "Engine/EngineFoundation/src/event/Event_Broker/事件中转器.h"
+//获取事件中转器测试公共辅助
+#include "Engine/EngineFoundation/tests/src/核心/事件中转器测试辅助.h"
 
-//构造测试事件
-static std::shared_ptr<SilverEngine::Event> make_event(const std::string& sender_object,
-	const std::string& target_object, const std::string& category, const std::string& tag)
-{
-	//空配置包
-	const nlohmann::json config = nlohmann::json::object();
-	//返回共享事件
-	return std::make_shared<SilverEngine::Event>(sender_object, target_object, category, tag, config);
-}
-
-//构造订阅清单
-static std::vector<SilverEngine::Event> make_needed(const std::string& category,
-	const std::string& tag)
-{
-	//单条订阅记录
-	return { SilverEngine::Event("", "", category, tag, nlohmann::json::object()) };
-}
-
-//测试辅助：接入中转站并登记订阅清单（等价封装旧 attach(subscriber, needed_events, receiver) 语义）
-static void attach_and_subscribe(SilverEngine::Event_Broker& broker, const std::string& subscriber,
-	const std::vector<SilverEngine::Event>& needed_events,
-	std::function<void(std::shared_ptr<SilverEngine::Event>)> receiver)
-{
-	//派生该订阅者权限密钥（同名订阅者密钥恒定）
-	const uint64_t acl_key = static_cast<uint64_t>(std::hash<std::string>{}(subscriber));
-
-	//若订阅清单与接收入口双空（等价旧语义的「注销」）
-	if (needed_events.empty() && !receiver)
-	{
-		//构造订阅者退出事件载荷
-		nlohmann::json payload;
-		payload["object"] = subscriber;
-		payload["acl_key"] = acl_key;
-		//投递退出事件（由中转站自身注销该订阅者）
-		broker.receive(std::make_shared<SilverEngine::Event>("", "", "Subscriber", "Detach", payload));
-		return;
-	}
-
-	//接入中转站（仅登记订阅者身份与接收入口）
-	broker.attach(subscriber, acl_key, receiver);
-	//若订阅清单为空则无需登记订阅
-	if (needed_events.empty())
-		return;
-
-	//构造订阅事件清单
-	nlohmann::json subscribed_events = nlohmann::json::array();
-	//逐条写入订阅事件标识
-	for (const auto& needed_event : needed_events)
-	{
-		//单条订阅事件标识
-		nlohmann::json subscribed_event;
-		subscribed_event["category"] = needed_event.identity.category;
-		subscribed_event["tag"] = needed_event.identity.tag;
-		subscribed_events.push_back(subscribed_event);
-	}
-
-	//构造订阅事件载荷
-	nlohmann::json payload;
-	payload["object"] = subscriber;
-	payload["acl_key"] = acl_key;
-	payload["subscribed_events"] = subscribed_events;
-	//投递订阅事件（由中转站自身登记订阅清单）
-	broker.receive(std::make_shared<SilverEngine::Event>("", "", "Subscribed_Events", "Add", payload));
-}
+using namespace event_broker_test;
 
 //事件中转器测试夹具
 class Event_Broker_Test : public ::testing::Test
@@ -606,4 +543,183 @@ TEST_F(Event_Broker_Test, 取消不存在的订阅不崩溃)
 	EXPECT_NO_THROW(attach_and_subscribe(broker, "未登记者", {}, nullptr));
 	//随后发布事件仍应正常结束
 	EXPECT_NO_THROW(broker.receive(make_event("", "", "输入", "按键")));
+}
+
+//订阅者查询：已登记返回存在、未登记返回不存在
+TEST_F(Event_Broker_Test, 订阅者查询返回存在状态)
+{
+	//登记一个订阅者
+	attach_and_subscribe(broker, "已登记", make_needed("输入", "按键"),
+		[](std::shared_ptr<SilverEngine::Event>) {});
+	//查询已登记对象
+	auto existing = make_management_event("Subscriber", "Check", "已登记", acl_key_of("已登记"));
+	broker.receive(existing);
+	EXPECT_TRUE(existing->config["subscribed"].get<bool>());
+	//查询未登记对象
+	auto missing = make_management_event("Subscriber", "Check", "未登记", acl_key_of("未登记"));
+	broker.receive(missing);
+	EXPECT_FALSE(missing->config["subscribed"].get<bool>());
+}
+
+//订阅者查询：空对象名作为非法载荷驳回
+TEST_F(Event_Broker_Test, 订阅者查询空对象被驳回)
+{
+	//查询空对象名
+	auto evt = make_management_event("Subscriber", "Check", "", 0);
+	EXPECT_NO_THROW(broker.receive(evt));
+	//非法载荷不写查询结果
+	EXPECT_FALSE(evt->config.contains("subscribed"));
+}
+
+//错误密钥下线：拒绝注销且订阅仍然有效
+TEST_F(Event_Broker_Test, 错误密钥下线被拒绝)
+{
+	//收到次数
+	int received = 0;
+	//登记订阅者
+	attach_and_subscribe(broker, "订阅者", make_needed("输入", "按键"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//以错误密钥下线
+	broker.receive(make_management_event("Subscriber", "Detach", "订阅者",
+		acl_key_of("订阅者") ^ 1ull));
+	//订阅仍然有效
+	broker.receive(make_event("", "", "输入", "按键"));
+	EXPECT_EQ(received, 1);
+}
+
+//错误密钥订阅登记：拒绝写入订阅权限
+TEST_F(Event_Broker_Test, 错误密钥订阅登记被拒绝)
+{
+	//收到次数
+	int received = 0;
+	//仅接入不订阅
+	broker.attach("订阅者", acl_key_of("订阅者"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//以错误密钥登记订阅
+	broker.receive(make_management_event("Subscribed_Events", "Add", "订阅者",
+		acl_key_of("订阅者") ^ 1ull, make_subscribed_events(make_needed("输入", "按键"))));
+	//不应收到事件
+	broker.receive(make_event("", "", "输入", "按键"));
+	EXPECT_EQ(received, 0);
+}
+
+//订阅注销：Remove 后不再投递
+TEST_F(Event_Broker_Test, 订阅注销后不再投递)
+{
+	//收到次数
+	int received = 0;
+	//登记订阅者
+	attach_and_subscribe(broker, "订阅者", make_needed("输入", "按键"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//注销该订阅标识
+	broker.receive(make_management_event("Subscribed_Events", "Remove", "订阅者",
+		acl_key_of("订阅者"), make_subscribed_events(make_needed("输入", "按键"))));
+	//注销后不再送达
+	broker.receive(make_event("", "", "输入", "按键"));
+	EXPECT_EQ(received, 0);
+}
+
+//注销未登记标识：跳过非法标识且继续处理合法标识
+TEST_F(Event_Broker_Test, 注销未登记标识被跳过)
+{
+	//收到次数
+	int received = 0;
+	//登记两个标签的订阅
+	attach_and_subscribe(broker, "订阅者",
+		{ SilverEngine::Event("", "", "输入", "按键", nlohmann::json::object()),
+		  SilverEngine::Event("", "", "输入", "松开", nlohmann::json::object()) },
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//清单包含未登记标识与已登记标识
+	nlohmann::json list = nlohmann::json::array();
+	list.push_back(nlohmann::json::object({ {"category", "输入"}, {"tag", "未登记"} }));
+	list.push_back(nlohmann::json::object({ {"category", "输入"}, {"tag", "按键"} }));
+	EXPECT_NO_THROW(broker.receive(make_management_event("Subscribed_Events", "Remove",
+		"订阅者", acl_key_of("订阅者"), list)));
+	//仅松开标签仍可送达
+	broker.receive(make_event("", "", "输入", "按键"));
+	broker.receive(make_event("", "", "输入", "松开"));
+	EXPECT_EQ(received, 1);
+}
+
+//订阅清单缺失或非数组：跳过本次管理请求
+TEST_F(Event_Broker_Test, 订阅清单缺失或非数组被跳过)
+{
+	//收到次数
+	int received = 0;
+	//仅接入不订阅
+	broker.attach("订阅者", acl_key_of("订阅者"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//缺失 subscribed_events
+	EXPECT_NO_THROW(broker.receive(make_management_event("Subscribed_Events", "Add", "订阅者",
+		acl_key_of("订阅者"))));
+	//subscribed_events 为非数组
+	EXPECT_NO_THROW(broker.receive(make_management_event("Subscribed_Events", "Add", "订阅者",
+		acl_key_of("订阅者"), nlohmann::json::object())));
+	//两种请求都不应登记订阅
+	broker.receive(make_event("", "", "输入", "按键"));
+	EXPECT_EQ(received, 0);
+}
+
+//订阅清单条目缺字段：跳过非法条目并登记合法条目
+TEST_F(Event_Broker_Test, 订阅清单条目缺字段被跳过)
+{
+	//收到次数
+	int received = 0;
+	//仅接入不订阅
+	broker.attach("订阅者", acl_key_of("订阅者"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//清单包含缺标签条目与合法条目
+	nlohmann::json list = nlohmann::json::array();
+	list.push_back(nlohmann::json::object({ {"category", "输入"} }));
+	list.push_back(nlohmann::json::object({ {"category", "输入"}, {"tag", "按键"} }));
+	EXPECT_NO_THROW(broker.receive(make_management_event("Subscribed_Events", "Add", "订阅者",
+		acl_key_of("订阅者"), list)));
+	//合法条目应生效
+	broker.receive(make_event("", "", "输入", "按键"));
+	EXPECT_EQ(received, 1);
+}
+
+//All 标签业务事件：即使已登记满订也被拒绝
+TEST_F(Event_Broker_Test, All标签业务事件被拒绝)
+{
+	//收到次数
+	int received = 0;
+	//登记满订订阅者
+	attach_and_subscribe(broker, "全订阅者", make_needed("输入", "All"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//投递冒用 All 标签的业务事件
+	broker.receive(make_event("", "", "输入", "All"));
+	//保留标签事件应被丢弃
+	EXPECT_EQ(received, 0);
+}
+
+//空事件：单发、批量与事件处理入口均不崩溃
+TEST_F(Event_Broker_Test, 空事件不崩溃)
+{
+	//空共享指针
+	const std::shared_ptr<SilverEngine::Event> empty;
+	//单事件与事件处理入口
+	EXPECT_NO_THROW(broker.receive(empty));
+	EXPECT_NO_THROW(broker.process(empty));
+	//批量入口包含空事件
+	std::vector<std::shared_ptr<SilverEngine::Event>> events{ empty, empty };
+	EXPECT_NO_THROW(broker.receive(events));
+}
+
+//未登记管理标签：事件被丢弃且不影响既有订阅
+TEST_F(Event_Broker_Test, 未登记管理标签不改变状态)
+{
+	//收到次数
+	int received = 0;
+	//登记订阅者
+	attach_and_subscribe(broker, "订阅者", make_needed("输入", "按键"),
+		[&received](std::shared_ptr<SilverEngine::Event>) { ++received; });
+	//投递未登记的管理标签
+	EXPECT_NO_THROW(broker.receive(make_management_event("Subscriber", "Unknown",
+		"订阅者", acl_key_of("订阅者"))));
+	EXPECT_NO_THROW(broker.receive(make_management_event("Subscribed_Events", "Unknown",
+		"订阅者", acl_key_of("订阅者"))));
+	//既有订阅仍有效
+	broker.receive(make_event("", "", "输入", "按键"));
+	EXPECT_EQ(received, 1);
 }
