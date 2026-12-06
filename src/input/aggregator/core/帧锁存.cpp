@@ -65,6 +65,9 @@ namespace SilverEngine
 		}
 		//文本输入启用状态同步
 		frame.text.active = text_active;
+
+		//发布本帧原始输入（组播 Input/Raw；未接入时静默跳过）
+		raw_publish();
 	}
 
 	//当前帧快照

@@ -70,6 +70,8 @@ namespace SilverEngine
 		if (input != nullptr)
 		{
 			input->text_input_enable(false);
+			//退出事件中转站，避免销毁后残留回调
+			input->detach();
 			input->window_set(nullptr);
 			input->reset();
 			input.reset();
@@ -146,6 +148,15 @@ namespace SilverEngine
 		window_size_get(width, height);
 		//按窗口尺寸与显示缩放锁存本帧快照
 		input->frame_advance(dt, width, height, display_scale_get());
+	}
+
+	//设置原始帧文本模式
+	void Platform_Window::input_raw_text_mode_set(bool enabled)
+	{
+		//输入聚合器缺失则忽略
+		if (input == nullptr)
+			return;
+		input->raw_text_mode_set(enabled);
 	}
 
 	//当前帧输入快照

@@ -41,6 +41,8 @@ namespace SilverEngine
 
 		//帧输入推进：取本窗口尺寸 / 显示缩放后锁存本帧快照
 		void input_frame_advance(double dt);
+		//设置原始帧文本模式（UI 文本框获焦时挂起系统侧键位映射）
+		void input_raw_text_mode_set(bool enabled);
 		//当前帧输入快照（未构建时返回全零快照）
 		const Input_Frame& input_frame_get(void) const;
 		//输入聚合器（公共扩展访问；完整类型见 输入聚合.h）

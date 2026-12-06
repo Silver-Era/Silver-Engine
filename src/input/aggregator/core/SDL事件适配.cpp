@@ -14,6 +14,8 @@ namespace SilverEngine
 	void Input_Aggregator::window_set(SDL_Window* window)
 	{
 		this->window = window;
+		//记录窗口编号供原始帧发布（0 = 未绑定）
+		window_id = window != nullptr ? static_cast<uint32_t>(SDL_GetWindowID(window)) : 0;
 	}
 
 	//喂入单个 SDL 事件

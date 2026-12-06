@@ -41,6 +41,7 @@ target_sources(EngineSystem PRIVATE
     "src/input/aggregator/core/SDL事件适配.cpp"
     "src/input/aggregator/core/帧锁存.cpp"
     "src/input/aggregator/core/系统输入桥.cpp"
+    "src/input/aggregator/core/输入发布.cpp"
     "src/input/aggregator/输入查询.cpp"
     "src/input/focus/Focus_Manager/core/事件处理.cpp"
     "src/input/focus/Focus_Manager/core/接入与广播.cpp"

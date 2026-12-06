@@ -30,10 +30,12 @@ namespace SilverEngine
 		Input_Key key_of_wheel(bool up);
 		/*
 		构造 Input/Raw 载荷
-		text_mode 为真时系统侧挂起键位映射（UI 文本框获焦时使用）；
-		载荷字段：frame / dt / keys / held / pointer / text_mode（text_mode 为真才写）。
+		text_mode 为 UI 侧参考标记（系统侧键位映射是否挂起以焦点系统状态为准）；
+		window 为发布者窗口编号（0 = 未绑定窗口，单窗口场景可省略）；
+		载荷字段：frame / dt / window / keys / held / pointer / text_mode（text_mode 为真才写）。
 		返回假表示帧快照不可用（当前无此情形，保留给未来扩展）。
 		*/
-		bool raw_build(const Input_Frame& frame, bool text_mode, nlohmann::json& payload_out);
+		bool raw_build(const Input_Frame& frame, bool text_mode, nlohmann::json& payload_out,
+			uint32_t window = 0);
 	}
 }

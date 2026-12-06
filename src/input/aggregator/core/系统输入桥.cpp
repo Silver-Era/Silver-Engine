@@ -113,12 +113,15 @@ namespace SilverEngine
 		}
 
 		//构造 Input/Raw 载荷
-		bool raw_build(const Input_Frame& frame, bool text_mode, nlohmann::json& payload_out)
+		bool raw_build(const Input_Frame& frame, bool text_mode, nlohmann::json& payload_out,
+			uint32_t window)
 		{
 			//载荷对象
 			nlohmann::json payload = nlohmann::json::object();
 			payload[input_event::field_frame] = frame.frame;
 			payload[input_event::field_dt] = frame.dt;
+			//窗口编号（多窗口场景由消费者据此区分来源；0 = 未绑定）
+			payload[input_event::field_window] = window;
 
 			//键位边沿集合
 			nlohmann::json keys = nlohmann::json::array();
