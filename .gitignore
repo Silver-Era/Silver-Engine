@@ -1,4 +1,5 @@
-# 测试工程构建产物
+# 测试工程构建产物与 Visual Studio 临时文件
+.vs/
 out/
 *.exe
 *.pdb
