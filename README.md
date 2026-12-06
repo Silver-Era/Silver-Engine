@@ -205,6 +205,15 @@ Engine/EngineSystem/
 
 渲染层不再自建窗口；本层统一提供窗口、事件泵与输入聚合，渲染层只保留 Vulkan 表面。
 
+### 6.6 `platform` —— 平台层
+
+| 模块 | 路径 | 说明 |
+| --- | --- | --- |
+| 平台上下文 | `src/platform/平台上下文.h` | 平台生命周期与上下文 |
+| 平台窗口 | `src/platform/平台窗口.h` | 窗口创建、事件泵与输入聚合 |
+
+渲染层不再自建窗口；本层统一提供窗口、事件泵与输入聚合，渲染层只保留 Vulkan 表面。
+
 ---
 
 ## 七、对外接口契约
@@ -215,7 +224,7 @@ Engine/EngineSystem/
 | --- | --- | --- |
 | `BYJY_ENGINE_SYSTEM_OUT_LIB` | `EngineSystem` | 本层静态库名 |
 | `BYJY_ENGINE_SYSTEM_OUT_LIBDIR` | `Engine/EngineSystem` | 与 `OUT_LIB` 对应的层目录 |
-| `BYJY_ENGINE_SYSTEM_OUT_INC` | `external/Sol2/include`、`external/Lua`、`external/bullet3/src` ＋ Foundation 的 `OUT_INC` | 使用本层公共头所需的包含目录 |
+| `BYJY_ENGINE_SYSTEM_OUT_INC` | `external/bullet3/src`、`external/SDL3/include` ＋ Foundation 的 `OUT_INC` | 使用本层公共头所需的包含目录 |
 | `BYJY_ENGINE_SYSTEM_OUT_DEF` | 继承 Foundation | 编译定义 |
 | `BYJY_ENGINE_SYSTEM_OUT_LINK` | 继承 Foundation | 对外传递的第三方库 |
 | `BYJY_ENGINE_SYSTEM_OUT_SYS` | 继承 Foundation | 对外传递的系统库 |
@@ -244,7 +253,7 @@ cmake --preset x64-Release
 cmake --build --preset build-Release
 ```
 
-产物：`out/build/<配置>/lib/EngineSystem.lib`；头快照：`out/build/<配置>/include/Engine/EngineSystem/...`。
+产物：`out/build/<配置>/lib/EngineSystem.lib`、`EngineBullet3.lib`、`EngineSDL3.lib`；头快照：`out/build/<配置>/include/Engine/EngineSystem/...`。
 
 ### 8.3 版本与快照
 
@@ -262,11 +271,12 @@ cmake --build --preset build-Release
 - 输入映射（配置定义、实时重载、轴解析）与焦点管理（延迟转移、模态闸门、能力位）。
 - 纯数据 ECS（实体表、组件存储、命令缓冲）。
 - 场景/关卡中立数据与场景清单解析；粒子纯数据与 CPU 参考模拟。
+- 平台层（窗口 / 事件泵 / 输入聚合）与 `EngineSDL3.lib`、`EngineBullet3.lib` 独立静态库。
 
 ### 9.2 已知边界
 
 - 本层不做渲染、不建 GPU 资源；场景与粒子数据类型只描述数据契约。
-- Lua / Sol2 依赖仍保留，但当前源码未直接使用；若近期不恢复脚本能力，可在清理窗口评估移除。
+- SDL3 与平台窗口 / 输入聚合已下沉本层；渲染层只保留 Vulkan 表面并链接 `EngineSDL3.lib`。
 - 历史文档中的 `src/entity`、`src/prop`、`src/effect` 目录已不存在，实体/效应语义已由 `world/ecs` 与 `world/data` 承接。
 
 ---
@@ -319,6 +329,6 @@ cmake --build --preset build-Release
 | 工作区路径 | `Engine/EngineSystem`（独立子仓库） |
 | 测试工程 | `tests/`，googletest |
 | 测试产物 | `tests/EngineSystemTests.exe` |
-| 用例规模 | 23 份源文件，覆盖 ECS / 场景 / 碰撞 / 输入 / 骨骼 |
+| 用例规模 | 22 份源文件 / **167 例**，覆盖 ECS / 场景 / 碰撞 / 输入（含系统输入桥）/ 骨骼 |
 | 测试分支 | `EngineSystemTest` |
 | 版本锁 | 共享 `Engine/版本锁.cmake` |
