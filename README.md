@@ -115,3 +115,11 @@ Release 将 `x64-Debug` / `build-Debug` 换成 `x64-Release` / `build-Release`�
 - 每层构建产出带版次锚点，头与库不同版次时链接期直接报错。
 - 上层引用的下层头必须存在于对应版本头快照，缺失在配置期报错。
 - 版本锁由工作站 `升级测试锁.ps1` 成套写入；双配置构建由 `构建双配置.ps1` 执行。
+
+---
+
+## 附录 D、2026-12 构建补充
+
+- 聚合层已补包配置目标（`PKG_DEPS_CONFIG`），并同步升级 System 版本锁与多配置修正。
+- 四层共享的接入 / 版本解析脚本位于 `EngineFoundation/cmake/接入下层.cmake`（全仓单一副本）。
+- 命名空间已全量改为 `SilverEngine`；SDL3 与平台窗口 / 输入下沉到 EngineSystem，产出 `EngineSDL3.lib`；bullet3 独立为 `EngineBullet3.lib`。
