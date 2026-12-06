@@ -64,6 +64,24 @@ TEST_F(Event_Terminal_Test, 未注册发送通道时发送失败)
 	EXPECT_FALSE(terminal.send(make_event("输入", "按键"), key));
 }
 
+//事件构造：以事件标识构造并写入收发对象
+TEST_F(Event_Terminal_Test, 标识构造写入事件字段)
+{
+	//待写入标识
+	const SilverEngine::Event_Identity identity("输入", "按键");
+	//以标识构造事件
+	const std::shared_ptr<SilverEngine::Event> evt =
+		terminal.build("发送者", "接收者", identity);
+	//事件应构造成功
+	ASSERT_NE(evt, nullptr);
+	//发起者一致
+	EXPECT_EQ(evt->sender, "发送者");
+	//目标一致
+	EXPECT_EQ(evt->receiver, "接收者");
+	//事件标识一致
+	EXPECT_TRUE(evt->identity == identity);
+}
+
 //发送通道：注册后发送成功且事件被送出
 TEST_F(Event_Terminal_Test, 注册后发送成功)
 {

@@ -28,9 +28,9 @@ TEST_F(Event_Test, 默认构造各字段为空)
 	//目标为空
 	EXPECT_TRUE(evt.receiver.empty());
 	//分类为空
-	EXPECT_TRUE(evt.category.empty());
+	EXPECT_TRUE(evt.identity.category.empty());
 	//标签为空
-	EXPECT_TRUE(evt.tag.empty());
+	EXPECT_TRUE(evt.identity.tag.empty());
 	//配置包为空
 	EXPECT_TRUE(evt.config.is_null());
 }
@@ -46,9 +46,9 @@ TEST_F(Event_Test, 含参构造按序赋值)
 	//目标被赋值
 	EXPECT_EQ(evt.receiver, "接收者");
 	//分类被赋值
-	EXPECT_EQ(evt.category, "输入");
+	EXPECT_EQ(evt.identity.category, "输入");
 	//标签被赋值
-	EXPECT_EQ(evt.tag, "按键");
+	EXPECT_EQ(evt.identity.tag, "按键");
 	//配置包内容被赋值
 	EXPECT_EQ(evt.config["键码"], 65);
 }
@@ -184,15 +184,48 @@ TEST_F(Event_Test, 两参构造仅写入分类与标签)
 	//仅传分类与标签构造
 	const SilverEngine::Event evt("输入", "按键");
 	//分类被赋值
-	EXPECT_EQ(evt.category, "输入");
+	EXPECT_EQ(evt.identity.category, "输入");
 	//标签被赋值
-	EXPECT_EQ(evt.tag, "按键");
+	EXPECT_EQ(evt.identity.tag, "按键");
 	//发起者保持为空
 	EXPECT_TRUE(evt.sender.empty());
 	//目标保持为空
 	EXPECT_TRUE(evt.receiver.empty());
 	//配置包保持为 null
 	EXPECT_TRUE(evt.config.is_null());
+}
+
+//标识构造：事件标识按值写入并保持其余字段默认
+TEST_F(Event_Test, 标识构造写入事件标识)
+{
+	//待写入标识
+	const SilverEngine::Event_Identity identity("输入", "按键");
+	//以标识构造事件
+	const SilverEngine::Event evt(identity);
+	//分类与标签应与标识一致
+	EXPECT_EQ(evt.identity.category, identity.category);
+	EXPECT_EQ(evt.identity.tag, identity.tag);
+	//发起者保持为空
+	EXPECT_TRUE(evt.sender.empty());
+	//目标保持为空
+	EXPECT_TRUE(evt.receiver.empty());
+	//配置包保持为 null
+	EXPECT_TRUE(evt.config.is_null());
+}
+
+//标识构造：对象标签与事件标识同时写入
+TEST_F(Event_Test, 对象标签与标识构造写入一致)
+{
+	//待写入标识
+	const SilverEngine::Event_Identity identity("输入", "按键");
+	//以对象标签与标识构造事件
+	const SilverEngine::Event evt("发送者", "接收者", identity);
+	//发起者一致
+	EXPECT_EQ(evt.sender, "发送者");
+	//目标一致
+	EXPECT_EQ(evt.receiver, "接收者");
+	//事件标识一致
+	EXPECT_TRUE(evt.identity == identity);
 }
 
 //四参构造：可传入空源与空目标，分类与标签照常写入
@@ -205,9 +238,9 @@ TEST_F(Event_Test, 四参构造可传空源与空目标)
 	//目标为空
 	EXPECT_TRUE(evt.receiver.empty());
 	//分类被赋值
-	EXPECT_EQ(evt.category, "输入");
+	EXPECT_EQ(evt.identity.category, "输入");
 	//标签被赋值
-	EXPECT_EQ(evt.tag, "按键");
+	EXPECT_EQ(evt.identity.tag, "按键");
 	//配置包保持为 null
 	EXPECT_TRUE(evt.config.is_null());
 }
@@ -224,9 +257,9 @@ TEST_F(Event_Test, 五元构造各字段写入一致)
 	//目标一致
 	EXPECT_EQ(evt.receiver, "接收者");
 	//分类一致
-	EXPECT_EQ(evt.category, "输入");
+	EXPECT_EQ(evt.identity.category, "输入");
 	//标签一致
-	EXPECT_EQ(evt.tag, "按键");
+	EXPECT_EQ(evt.identity.tag, "按键");
 	//配置包整体一致
 	EXPECT_EQ(evt.config, config);
 }
@@ -271,9 +304,9 @@ TEST_F(Event_Test, 超长标签可承载)
 	//构造携带长标签的事件
 	const SilverEngine::Event evt("甲", "乙", "输入", long_tag, nlohmann::json::object());
 	//标签长度应完整保留
-	EXPECT_EQ(evt.tag.size(), 1024u);
+	EXPECT_EQ(evt.identity.tag.size(), 1024u);
 	//标签内容应逐字一致
-	EXPECT_EQ(evt.tag, long_tag);
+	EXPECT_EQ(evt.identity.tag, long_tag);
 }
 
 //中文标签：多字节中文标签可完整承载
@@ -282,9 +315,9 @@ TEST_F(Event_Test, 中文标签可承载并保留)
 	//中文标签事件
 	const SilverEngine::Event evt("甲", "乙", "输入", "按键按下事件", nlohmann::json::object());
 	//中文标签内容应保留
-	EXPECT_EQ(evt.tag, "按键按下事件");
+	EXPECT_EQ(evt.identity.tag, "按键按下事件");
 	//标签字节长度应与源串一致
-	EXPECT_EQ(evt.tag.size(), std::string("按键按下事件").size());
+	EXPECT_EQ(evt.identity.tag.size(), std::string("按键按下事件").size());
 }
 
 //标签互不相同：不同标签各自保留而互不覆盖
@@ -295,11 +328,11 @@ TEST_F(Event_Test, 标签互不相同各自保留)
 	//松开标签事件
 	const SilverEngine::Event second("甲", "乙", "输入", "松开", nlohmann::json::object());
 	//首个标签应保留
-	EXPECT_EQ(first.tag, "按键");
+	EXPECT_EQ(first.identity.tag, "按键");
 	//次个标签应保留
-	EXPECT_EQ(second.tag, "松开");
+	EXPECT_EQ(second.identity.tag, "松开");
 	//两者标签不相等
-	EXPECT_NE(first.tag, second.tag);
+	EXPECT_NE(first.identity.tag, second.identity.tag);
 }
 
 //拷贝构造：拷贝件与原件各字段一致
@@ -315,9 +348,9 @@ TEST_F(Event_Test, 拷贝构造后字段一致)
 	//目标一致
 	EXPECT_EQ(copy.receiver, origin.receiver);
 	//分类一致
-	EXPECT_EQ(copy.category, origin.category);
+	EXPECT_EQ(copy.identity.category, origin.identity.category);
 	//标签一致
-	EXPECT_EQ(copy.tag, origin.tag);
+	EXPECT_EQ(copy.identity.tag, origin.identity.tag);
 	//配置包一致
 	EXPECT_EQ(copy.config, origin.config);
 	//副本与原件相等
@@ -348,11 +381,11 @@ TEST_F(Event_Test, 重复构造同名事件互相独立)
 	//次份同名事件
 	SilverEngine::Event second = make_event("甲", "乙", "输入", "按键", nlohmann::json::object());
 	//改写首份的标签
-	first.tag = "松开";
+	first.identity.tag = "松开";
 	//首份应反映改写
-	EXPECT_EQ(first.tag, "松开");
+	EXPECT_EQ(first.identity.tag, "松开");
 	//次份应保持原标签
-	EXPECT_EQ(second.tag, "按键");
+	EXPECT_EQ(second.identity.tag, "按键");
 	//两份已不再相等
 	EXPECT_FALSE(first == second);
 }

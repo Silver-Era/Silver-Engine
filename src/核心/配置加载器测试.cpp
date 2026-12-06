@@ -339,8 +339,8 @@ TEST_F(Config_Loader_Test, 条目自定义事件名生效)
 
 	//应投递一次，且事件名与条目一致
 	ASSERT_EQ(delivered.size(), 1u);
-	EXPECT_EQ(delivered[0]->category, "Property");
-	EXPECT_EQ(delivered[0]->tag, "Push");
+	EXPECT_EQ(delivered[0]->identity.category, "Property");
+	EXPECT_EQ(delivered[0]->identity.tag, "Push");
 }
 
 //条目自定义事件名无订阅者：投递被中转站丢弃
@@ -382,8 +382,8 @@ TEST_F(Config_Loader_Test, 条目事件名缺省回落)
 
 	//应投递一次，且事件名为缺省值
 	ASSERT_EQ(delivered.size(), 1u);
-	EXPECT_EQ(delivered[0]->category, "Config");
-	EXPECT_EQ(delivered[0]->tag, "Load");
+	EXPECT_EQ(delivered[0]->identity.category, "Config");
+	EXPECT_EQ(delivered[0]->identity.tag, "Load");
 }
 
 //条目事件名独立回落：仅写 event_category 时 event_tag 回落 Load
@@ -406,8 +406,8 @@ TEST_F(Config_Loader_Test, 条目事件名独立回落)
 
 	//应投递一次，且标签为缺省值
 	ASSERT_EQ(delivered.size(), 1u);
-	EXPECT_EQ(delivered[0]->category, "Property");
-	EXPECT_EQ(delivered[0]->tag, "Load");
+	EXPECT_EQ(delivered[0]->identity.category, "Property");
+	EXPECT_EQ(delivered[0]->identity.tag, "Load");
 }
 
 //条目事件标识命中预定义事件：条目被驳回而不投递

@@ -55,8 +55,8 @@ static void attach_and_subscribe(SilverEngine::Event_Broker& broker, const std::
 	{
 		//单条订阅事件标识
 		nlohmann::json subscribed_event;
-		subscribed_event["category"] = needed_event.category;
-		subscribed_event["tag"] = needed_event.tag;
+		subscribed_event["category"] = needed_event.identity.category;
+		subscribed_event["tag"] = needed_event.identity.tag;
 		subscribed_events.push_back(subscribed_event);
 	}
 
