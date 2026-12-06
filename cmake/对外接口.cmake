@@ -22,9 +22,12 @@
 #     赋值进来，本层再在自己的列表里直接引用。纯数据赋值，重复 include 无副作用。
 #
 # 包含目录
-#     本层公共头不暴露 bullet3 类型：bt* 仅出现在 backend/内部头与 Common/数学转换.h，
-#     而后者只被 backend .cpp include，公共头闭包不含 bullet3。
-#     bullet3 因此是本层私有编译依赖，由 CMakeLists 的 PRIVATE 包含根提供，不进对外面。
+#     本层公共头不暴露 bullet3 / SDL3 类型：第三方类型只出现在 backend/内部头与实现文件，
+#     公共头闭包不含第三方头。
+#     bullet3 / SDL3 因此是本层私有编译依赖，由 CMakeLists 的 PRIVATE 包含根提供，
+#     不进 BYJY_ENGINE_SYSTEM_OUT_INC。
+#     上层（渲染层 / 未来音频层）若需在**实现文件**中使用 SDL3，可读取
+#     BYJY_ENGINE_SYSTEM_IMPL_INC（只给实现编译，禁止进入公共头）。
 #     本层不再声明自身层根/src 两个条目：项目内部一律写「项目根相对全路径」
 #       （Engine/EngineSystem/src/...），由 EngineFoundation 对外面首项「项目根」统一解析。
 # =============================================================================
@@ -41,6 +44,17 @@ set(BYJY_ENGINE_SYSTEM_OUT_LIBDIR "${BYJY_ENGINE_SYSTEM_ROOT}")
 # 仅供本层源码与层内测试编译使用；不进 BYJY_ENGINE_SYSTEM_OUT_INC。
 set(BULLET_ROOT "${BYJY_ENGINE_SYSTEM_ROOT}/external/bullet3/src")
 
+# ---------- SDL3 ---------- 平台窗口 / 输入 / 音频底座（本层私有实现）
+# 位置：Engine/EngineSystem/external/SDL3/
+# 编译产物：EngineSDL3.lib（与 EngineSystem.lib 同目录）
+# 头文件只通过 IMPL_INC 提供给上层实现文件；公共头闭包保持零 SDL。
+set(BYJY_ENGINE_SYSTEM_SDL3_ROOT "${BYJY_ENGINE_SYSTEM_ROOT}/external/SDL3")
+set(BYJY_ENGINE_SYSTEM_IMPL_INC
+    "${BYJY_ENGINE_SYSTEM_SDL3_ROOT}/include"
+    "${BYJY_ENGINE_SYSTEM_SDL3_ROOT}/include/build_config"
+    "${BYJY_ENGINE_SYSTEM_SDL3_ROOT}/src"
+)
+
 set(BYJY_ENGINE_SYSTEM_OUT_INC
     ${BYJY_ENGINE_FOUNDATION_OUT_INC}
 )
@@ -51,17 +65,26 @@ set(BYJY_ENGINE_SYSTEM_OUT_DEF  "${BYJY_ENGINE_FOUNDATION_OUT_DEF}")
 # 读不到契约变量（渲染层接入系统层对外面时即会踩到）。
 set(BYJY_ENGINE_SYSTEM_OUT_LINK "${BYJY_ENGINE_FOUNDATION_OUT_LINK}")
 # 本层私有第三方静态库（相对本层库所在目录；构建树 lib/ 与版本缓存 lib/ 通用）
-set(BYJY_ENGINE_SYSTEM_OUT_LINK_REL "EngineBullet3.lib")
-# 本层不直接调用 Win32 窗口 / 图形 API；系统库随渲染层对外面传递，不在此重复声明
+set(BYJY_ENGINE_SYSTEM_OUT_LINK_REL "EngineBullet3.lib;EngineSDL3.lib")
+# 系统库：SDL3 在 Windows 上的额外依赖与窗口 / 图形基础库，由本层统一代持
 set(BYJY_ENGINE_SYSTEM_OUT_SYS "${BYJY_ENGINE_FOUNDATION_OUT_SYS}")
+list(APPEND BYJY_ENGINE_SYSTEM_OUT_SYS
+    user32
+    gdi32
+    shell32
+    setupapi
+    winmm
+    imm32
+    version
+    ole32
+    oleaut32
+    advapi32
+    uuid
+)
 
 # 备注：本层 external/ 的现状
-#     Dear_ImGui、glad、glfw、glm、stb 五份副本已确认无任何构建脚本与源码引用，
-#     且与在用副本重复（ImGui 与 Test 层同源、glm / stb 与渲染层字节一致），已整体删除；
-#     Sol2 / Lua 无任何源码引用（包装头也未被人 include），已整体删除。
-#     本层 external/ 现仅保留 bullet3。
-#     注意：glfw 不再由 EngineFoundation 对外面提供 —— EngineFoundation 已撤下全部 GLFW / OpenGL
-#     条目；将来本层若需要窗口能力，须自行声明其包含根与 glfw3.lib。
-#     另：external 下的第三方源码随 `external/*.{cpp,c}` 整目录编入 EngineSystem.lib ——
-#     bullet3（LinearMath + BulletCollision）对内提供符号；其包含根仅供本层私有编译，
-#     不对外暴露（公共头闭包不含 bullet3 类型）。
+#     第三方采用「显式登记制」：只有 CMakeLists 的第三方登记区明确登记过的目录
+#     才会参与编译；未登记目录不扫描、不编译、不参与版次锚点哈希。
+#     当前登记项：bullet3（EngineBullet3.lib）、SDL3（EngineSDL3.lib）。
+#     注意：external 下的第三方源码不再整目录编入 EngineSystem.lib —— 每个第三方
+#     独立成目标（bullet3 / SDL3），引擎代码改动不会连带重编第三方。

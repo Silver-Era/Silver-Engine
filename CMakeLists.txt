@@ -4,12 +4,16 @@
 # 位置：白银纪元/Engine/EngineSystem
 # 依赖：EngineFoundation —— 只链接「已经构建好的」静态库，方向单向
 #       （渲染层是本层的消费者而非依赖：EngineFoundation → EngineSystem → EngineRenderer → 应用层）
-# 产物：EngineSystem.lib（静态库，内含版本锚点符号与内嵌的 bullet3 碰撞实现）
+# 产物：EngineSystem.lib（静态库，内含版本锚点符号）
+#       EngineBullet3.lib（登记项：bullet3）
+#       EngineSDL3.lib（登记项：SDL3）
 # 用法（推荐 CMakePresets.json 的预设；Debug / Release 双构建树并存）：
 #     Debug  ：cmake --preset x64-Debug   && cmake --build --preset build-Debug
 #     Release：cmake --preset x64-Release && cmake --build --preset build-Release
 #     产物：
 #       <构建树>/lib/EngineSystem.lib
+#       <构建树>/lib/EngineBullet3.lib
+#       <构建树>/lib/EngineSDL3.lib
 #       <构建树>/include/Engine/EngineSystem/...（对外头快照，含 版本锚点.h）
 #       <构建树>/生成/版本锚点.{h,cpp}
 # 前置条件：先按顺序构建 EngineFoundation 的对应配置树；
@@ -17,9 +21,9 @@
 # 包含路径：项目内部一律写「项目根相对全路径」——
 #           本层头   Engine/EngineSystem/...
 #           下层头   Engine/EngineFoundation/...
-#           编译包含根 = [Foundation 快照根, 项目根, 第三方目录]
-# 源码收集：src/、common/、external/ 三处整目录 GLOB（与 EngineFoundation 同口径）；
-#           第三方源码（bullet3 的 LinearMath + BulletCollision、Lua 的 C 运行时）随 external/ 一并编入。
+#           编译包含根 = [Foundation 快照根, 项目根]
+# 源码收集：src/、common/ 为本层自有源码；
+#           第三方采用「显式登记制」（见第 3.1 节），未登记目录不参与编译。
 # 层间契约：
 #     cmake/对外接口.cmake   本层对外自描述（前缀 BYJY_ENGINE_SYSTEM）
 #     EngineFoundation/cmake/接入下层.cmake  共享的接入 / 版本解析函数（单一副本）
@@ -104,19 +108,15 @@ byjy_jiexi_jieru("EngineSystem" EngineFoundation engine_foundation
     "BYJY_ENGINE_FOUNDATION" "BYJY_ENGINE_FOUNDATION_LIB_PATH")
 
 # =============================================================================
-# 2. 源文件收集
+# 2. 源文件收集（只收本层自有源码）
 # =============================================================================
 # 与 EngineFoundation 同一口径：整目录 GLOB，不再逐模块列白名单。
-# 收录范围：
-#   src/、common/   本层自有源码（entity / prop / effect / scene / collision 等）
-#   external/       第三方源码 —— bullet3 的 LinearMath + BulletCollision、Lua 的 C 运行时
-# 说明：external/ 在磁盘上已裁剪为「只含需要编译的子集」（bullet3 仅保留两个库目录、
-#       Lua 仅保留核心源码且无 lua.c / luac.c / onelua.c 等独立入口），故不再单独列清单。
+# 收录范围：src/、common/ —— 本层自有源码。
+# 第三方不再按目录约定收录：只有第 3.1 节「第三方显式登记区」中登记过的库
+# 才会参与编译；未登记目录不扫描、不编译、不参与版次锚点哈希。
 file(GLOB_RECURSE SYSTEM_SOURCES CONFIGURE_DEPENDS
     "${PROJECT_ROOT_DIR}/src/*.cpp"
     "${PROJECT_ROOT_DIR}/common/*.cpp"
-    "${PROJECT_ROOT_DIR}/external/*.cpp"
-    "${PROJECT_ROOT_DIR}/external/*.c"
 )
 
 # 导出编译数据库（供 IDE / 语言工具链读取本层包含路径与宏）
@@ -156,14 +156,8 @@ if(NOT SYSTEM_SOURCES)
     )
 endif()
 
-# 本层自有源与第三方源分开：第三方（bullet3）单独成 EngineBullet3 静态库，
-# 避免引擎代码改动时重编/重链第三方。
-set(SYSTEM_OWN_SOURCES "")
-foreach(_byjy_src IN LISTS SYSTEM_SOURCES)
-    if(NOT _byjy_src MATCHES "/external/")
-        list(APPEND SYSTEM_OWN_SOURCES "${_byjy_src}")
-    endif()
-endforeach()
+# 本层自有源码（第三方已分离到独立目标，不在此集合内）
+set(SYSTEM_OWN_SOURCES "${SYSTEM_SOURCES}")
 
 # 把扫描结果同步进显式清单 源文件列表.cmake（仅在路径集合有差异时写回），
 # 清单随后以 target_sources 提供全部源与头。
@@ -225,32 +219,34 @@ add_library(EngineSystem STATIC)
 include("${PROJECT_ROOT_DIR}/源文件列表.cmake")
 
 # =============================================================================
-# 3.1 第三方源码的编译口径（bullet3 / Lua）
+# 3.1 第三方显式登记区
 # =============================================================================
-# 第三方源码已由第 2 节的 `external/*.{cpp,c}` 一并收录，这里只补两件事：
-#   1) 第三方代码不跟随本层警告口径 —— MSVC 下对 external/ 下的源单独 /W3；
-#   2) 收集第三方头，供版次锚点做哈希与依赖（external 参与本层编译，头变化须触发版次变化）。
-# 说明：
-#   - bullet3 只保留 LinearMath + BulletCollision（磁盘已裁剪，GLOB 结果即所需子集），
-#     不使用上游自带的 CMakeLists（含安装规则与上游专属变量）；Gimpact 属于 BulletCollision。
-#   - Lua 的 .c 全部编入本库，对外只暴露其包含根（见 cmake/对外接口.cmake）。
-#     平台宏无需额外定义：luaconf.h 在 _WIN32 下自行定义 LUA_USE_WINDOWS / LUA_DL_DLL。
+# 登记规则：
+#   1) 只有在本节登记过的第三方目录才会参与编译；
+#   2) 每个第三方独立目标、独立源清单、独立包含根、独立产物；
+#   3) 未登记目录不扫描、不编译、不参与版次锚点哈希；
+#   4) 新增第三方 = 登记表加一行 + 对应构建块 + 对外面/包配置登记。
+#
+# 登记表
+#   名称      目标           源码根                  源清单                       产物
+#   bullet3   EngineBullet3  external/bullet3/src   本根递归 *.cpp/*.c           EngineBullet3.lib
+#   SDL3      EngineSDL3     external/SDL3          cmake/SDL3源文件列表.cmake    EngineSDL3.lib
 # =============================================================================
-set(BYJY_EXTERNAL_SOURCES "")
-foreach(_byjy_src IN LISTS SYSTEM_SOURCES)
-    # external/ 下的第三方源
-    if(_byjy_src MATCHES "/external/")
-        list(APPEND BYJY_EXTERNAL_SOURCES "${_byjy_src}")
-    endif()
-endforeach()
 
-if(MSVC AND BYJY_EXTERNAL_SOURCES)
-    set_source_files_properties(${BYJY_EXTERNAL_SOURCES} PROPERTIES COMPILE_OPTIONS "/W3")
+# ---------- 登记项 1：bullet3（LinearMath + BulletCollision）----------
+# 不使用上游自带的 CMakeLists（含安装规则与上游专属变量）；Gimpact 属于 BulletCollision。
+# 源只在登记根内扫描，绝不跨目录推断。
+set(BYJY_BULLET3_ROOT "${PROJECT_ROOT_DIR}/external/bullet3/src")
+file(GLOB_RECURSE BYJY_BULLET3_SOURCES CONFIGURE_DEPENDS
+    "${BYJY_BULLET3_ROOT}/*.cpp"
+    "${BYJY_BULLET3_ROOT}/*.c"
+)
+if(MSVC AND BYJY_BULLET3_SOURCES)
+    set_source_files_properties(${BYJY_BULLET3_SOURCES} PROPERTIES COMPILE_OPTIONS "/W3")
 endif()
 
-# 第三方 static lib：bullet3 独立编译，引擎代码改动不再重编它。
-add_library(EngineBullet3 STATIC ${BYJY_EXTERNAL_SOURCES})
-target_include_directories(EngineBullet3 PRIVATE "${BULLET_ROOT}")
+add_library(EngineBullet3 STATIC ${BYJY_BULLET3_SOURCES})
+target_include_directories(EngineBullet3 PRIVATE "${BYJY_BULLET3_ROOT}")
 # 与 EngineSystem.lib 同目录：包配置与旧接入都按「层库目录/EngineBullet3.lib」解析
 set_target_properties(EngineBullet3 PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
@@ -259,10 +255,47 @@ set_target_properties(EngineBullet3 PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib"
     ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib")
 
-file(GLOB_RECURSE BYJY_EXTERNAL_HEADERS CONFIGURE_DEPENDS
-    "${PROJECT_ROOT_DIR}/external/*.h"
-    "${PROJECT_ROOT_DIR}/external/*.hpp"
-    "${PROJECT_ROOT_DIR}/external/*.inl"
+# ---------- 登记项 2：SDL3（平台窗口 / 输入 / 音频底座）----------
+# SDL3/src 下存在被 #include 引入的实现体，不能用 GLOB，必须走显式清单。
+set(BYJY_SDL3_DIR "${PROJECT_ROOT_DIR}/external/SDL3")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/SDL3源文件列表.cmake")
+set(SDL3_SOURCES "")
+foreach(_byjy_sdl_src IN LISTS BYJY_SDL3_SOURCES)
+    list(APPEND SDL3_SOURCES "${PROJECT_ROOT_DIR}/${_byjy_sdl_src}")
+endforeach()
+if(NOT SDL3_SOURCES)
+    message(FATAL_ERROR
+        "SDL3 编译清单为空！\n"
+        "请检查 cmake/SDL3源文件列表.cmake 与 external/SDL3 是否完整。"
+    )
+endif()
+
+add_library(EngineSDL3 STATIC ${SDL3_SOURCES})
+target_include_directories(EngineSDL3 PRIVATE
+    "${BYJY_SDL3_DIR}/include"
+    "${BYJY_SDL3_DIR}/include/build_config"
+    "${BYJY_SDL3_DIR}/src"
+)
+if(MSVC AND SDL3_SOURCES)
+    # RC 源不能吃 /W3（rc.exe 会报 RC1106），只对 C/C++ 源生效
+    set(_sdl3_code_sources ${SDL3_SOURCES})
+    list(FILTER _sdl3_code_sources EXCLUDE REGEX "\\.rc$")
+    set_source_files_properties(${_sdl3_code_sources} PROPERTIES COMPILE_OPTIONS "/W3")
+    target_compile_options(EngineSDL3 PRIVATE /MP /utf-8)
+endif()
+# 与 EngineSystem.lib 同目录：包配置与旧接入都按「层库目录/EngineSDL3.lib」解析
+set_target_properties(EngineSDL3 PROPERTIES
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO "${CMAKE_BINARY_DIR}/lib"
+    ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL "${CMAKE_BINARY_DIR}/lib")
+
+# 参与本层编译的第三方头只有 bullet3；SDL3 头属于实现依赖，不进入版次锚点哈希。
+file(GLOB_RECURSE BYJY_BULLET3_HEADERS CONFIGURE_DEPENDS
+    "${BYJY_BULLET3_ROOT}/*.h"
+    "${BYJY_BULLET3_ROOT}/*.hpp"
+    "${BYJY_BULLET3_ROOT}/*.inl"
 )
 
 # =============================================================================
@@ -271,17 +304,18 @@ file(GLOB_RECURSE BYJY_EXTERNAL_HEADERS CONFIGURE_DEPENDS
 # 与 EngineFoundation / Renderer 同一套机制：对外头集合 + 构建类型 + 运行库口径的哈希
 # 编进符号名，生成 版本锚点.h/.cpp；cpp 编入本库，h 随本层头快照发布。
 # 上层（EngineRenderer / Test / Game）编译时由导入目标强制包含该头，头库错配即 LNK2019。
-# 说明：哈希目录默认与头快照镜像范围一致；本层额外把 external/ 下的第三方头
-#       （bullet3）纳入哈希（HASH_DIRS），使第三方头变更同样触发版次变化。
+# 说明：哈希目录默认与头快照镜像范围一致；本层额外把登记项 bullet3 的源码根
+#       纳入哈希（HASH_DIRS），使参与本层编译的第三方头变更同样触发版次变化。
+#       SDL3 是独立目标、不属于本层公共面，不纳入哈希。
 # =============================================================================
 set(BYJY_ENGINE_SYSTEM_ANCHOR_REL "Engine/EngineSystem/版本锚点.h")
 
 # 按生成器配置逐个生成锚点（单配置一个、多配置每配置一个），全部 .cpp 编入本库
 byjy_shengcheng_anchor(EngineSystem engine_system "${BYJY_PROJECT_ROOT}"
     "Engine/EngineSystem/common;Engine/EngineSystem/src"
-    "Engine/EngineSystem/common;Engine/EngineSystem/src;Engine/EngineSystem/external"
+    "Engine/EngineSystem/common;Engine/EngineSystem/src;Engine/EngineSystem/external/bullet3/src"
     BYJY_ENGINE_SYSTEM_ANCHOR_CPPS BYJY_ENGINE_SYSTEM_ANCHOR_H
-    ${SYSTEM_HEADERS} ${BYJY_EXTERNAL_HEADERS})
+    ${SYSTEM_HEADERS} ${BYJY_BULLET3_HEADERS})
 target_sources(EngineSystem PRIVATE ${BYJY_ENGINE_SYSTEM_ANCHOR_CPPS})
 
 target_include_directories(EngineSystem PUBLIC
@@ -305,6 +339,7 @@ endif()
 target_link_libraries(EngineSystem PUBLIC
     EngineFoundation
     EngineBullet3
+    EngineSDL3
     ${BYJY_ENGINE_SYSTEM_OUT_LINK}
     ${BYJY_ENGINE_SYSTEM_OUT_SYS}
 )
@@ -381,7 +416,8 @@ execute_process(
         "-DPKG_DIR=${BYJY_ENGINE_SYSTEM_PACKAGE_DIR}"
         "-DTOKEN=engine_system"
         "-DDEPS=EngineFoundation"
-        "-DPRIVATE_LIBS=EngineBullet3.lib"
+        "-DPRIVATE_LIBS=EngineBullet3.lib;EngineSDL3.lib"
+        "-DSYS_LIBS=${BYJY_ENGINE_SYSTEM_OUT_SYS}"
         "-DDEP_VERSION_EngineFoundation_Debug=${BYJY_RESOLVED_VERSION_EngineFoundation_Debug}"
         "-DDEP_VERSION_EngineFoundation_Release=${BYJY_RESOLVED_VERSION_EngineFoundation_Release}"
         -P "${PROJECT_ROOT_DIR}/../EngineFoundation/cmake/生成包配置.cmake"
@@ -413,8 +449,9 @@ add_custom_target(EngineSystemVersionPublish ALL
         "-DPACKAGE_CONFIG=$<CONFIG>"
         "-DPACKAGE_TOKEN=engine_system"
         "-DPACKAGE_DEPS=EngineFoundation"
-        "-DPACKAGE_PRIVATE_LIBS=EngineBullet3.lib"
-        "-DPACKAGE_EXTRA_LIBS=$<TARGET_FILE:EngineBullet3>"
+        "-DPACKAGE_PRIVATE_LIBS=EngineBullet3.lib;EngineSDL3.lib"
+        "-DPACKAGE_EXTRA_LIBS=$<TARGET_FILE:EngineBullet3>;$<TARGET_FILE:EngineSDL3>"
+        "-DPACKAGE_SYS_LIBS=${BYJY_ENGINE_SYSTEM_OUT_SYS}"
         "-DPACKAGE_DEP_VERSION_EngineFoundation_Debug=${BYJY_RESOLVED_VERSION_EngineFoundation_Debug}"
         "-DPACKAGE_DEP_VERSION_EngineFoundation_Release=${BYJY_RESOLVED_VERSION_EngineFoundation_Release}"
         "-DKEEP=8"
