@@ -100,3 +100,12 @@ cmake --build --preset build-Debug
 - 被测层：`Silver-Engine` 的 `EngineFoundation` 分支
 - 引擎总仓：https://github.com/Silver-Era/Silver-Engine
 - 测试编排：https://github.com/Silver-Era/Silver-Tester
+
+---
+
+## 七、2026-12 变更
+
+- **命名空间**：`engine` → `SilverEngine`。
+- **用例规模**：由 527 精简为 **473 例**（清理冗余用例）。
+- **新增覆盖**：`Event_Identity` 构造与字段访问用例；事件中转器管理协议用例与异常路径用例。
+- **仓库卫生**：忽略 Visual Studio `.vs` 临时目录并取消其跟踪。
