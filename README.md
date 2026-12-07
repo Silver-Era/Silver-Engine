@@ -18,7 +18,7 @@
 | 上游跟踪 | `origin/Doc` |
 | 推送命令 | `git push origin Doc:Doc` |
 
-同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（早期 OpenGL 快照）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。渲染层活跃源码位于独立仓库 `SilverEra-Renderer`。
+同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。个人仓库 `SilverEra-Renderer` 另提供 Vulkan 渲染实现。
 
 ---
 
@@ -116,7 +116,7 @@ silver_era/
 
 ### 引擎仓 `Silver-Engine`
 
-`main`（总览）、`EngineFoundation`（基础层）、`EngineSystem`（系统层）、`EngineRender`（早期 OpenGL 快照）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`（三层用例）、`Doc`（本文档分支）。
+`main`（总览）、`EngineFoundation`（基础层）、`EngineSystem`（系统层）、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`（三层用例）、`Doc`（本文档分支）。
 
 ### 游戏仓 `Silver-Era`
 
@@ -124,7 +124,7 @@ silver_era/
 
 ### 其他仓库
 
-- 渲染层：`yuxingyuzhong/SilverEra-Renderer`（`main` / `EngineRendererTest`）
+- 个人渲染实现：`yuxingyuzhong/SilverEra-Renderer`（`main` / `EngineRendererTest`）
 - 弹幕游戏：`Silver-Era/Stardust-Danmaku`（`main` / `Doc`）
 - 测试编排：`Silver-Era/Silver-Tester`（`main`）
 
