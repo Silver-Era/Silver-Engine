@@ -20,7 +20,7 @@ EngineFoundation 是「白银纪元」分层工程中**拓扑最底层的通用�
 | 上游跟踪 | `origin/EngineFoundation` |
 | 推送命令 | `git push origin main:EngineFoundation` |
 
-同一远端承载 `EngineSystem`（系统层）、`EngineRender`（早期 OpenGL 快照）、`EngineFoundationTest` / `EngineSystemTest` / `EngineRendererTest`（三层用例）、`Doc`（工作站文档）与 `main`（总览）。渲染层活跃源码位于独立仓库 `SilverEra-Renderer`。本层只维护 `EngineFoundation` 分支。
+同一远端承载 `EngineSystem`（系统层）、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest` / `EngineSystemTest` / `EngineRendererTest`（三层用例）、`Doc`（工作站文档）与 `main`（总览）。个人仓库 `SilverEra-Renderer` 另提供 Vulkan 渲染实现。本层只维护 `EngineFoundation` 分支。
 
 ---
 
