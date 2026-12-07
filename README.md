@@ -25,7 +25,7 @@ EngineSystem 是「白银纪元」分层工程中的**运行时系统层**，位
 | 上游跟踪 | `origin/EngineSystem` |
 | 推送命令 | `git push origin main:EngineSystem` |
 
-同一远端承载 `EngineFoundation`（基础层）、`EngineRender`（OpenGL 渲染工程）、三层测试分支、`Doc` 与 `main`。个人仓库 `SilverEra-Renderer` 另提供 Vulkan 渲染实现。本层只维护 `EngineSystem` 分支。
+同一远端承载 `EngineFoundation`（基础层）、`EngineRender`（OpenGL 渲染工程）、三层测试分支、`Doc` 与 `main`。本层只维护 `EngineSystem` 分支。
 
 ---
 
