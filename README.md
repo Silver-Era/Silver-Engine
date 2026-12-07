@@ -13,7 +13,6 @@ EngineFoundation 是「白银纪元」分层工程中**拓扑最底层的通用�
 | 项目 | 取值 |
 | --- | --- |
 | 仓库地址（现行） | `https://github.com/Silver-Era/Silver-Engine.git` |
-| 旧地址 | `https://github.com/yuxingyuzhong/SilverEra.git`（GitHub 重定向到现行地址） |
 | 远端名 | `origin` |
 | 本地分支名 | `main` |
 | 远端目标分支 | `EngineFoundation` |
