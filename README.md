@@ -18,7 +18,7 @@
 | 上游跟踪 | `origin/Doc` |
 | 推送命令 | `git push origin Doc:Doc` |
 
-同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。个人仓库 `SilverEra-Renderer` 另提供 Vulkan 渲染实现。
+同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。
 
 ---
 
@@ -124,7 +124,6 @@ silver_era/
 
 ### 其他仓库
 
-- 个人渲染实现：`yuxingyuzhong/SilverEra-Renderer`（`main` / `EngineRendererTest`）
 - 弹幕游戏：`Silver-Era/Stardust-Danmaku`（`main` / `Doc`）
 - 测试编排：`Silver-Era/Silver-Tester`（`main`）
 
