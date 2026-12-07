@@ -1,8 +1,8 @@
-# 白银纪元 · Engine 聚合层（快照分支）
+# 白银纪元 · Engine 聚合层
 
 本分支（远端 `Engine`）是「白银纪元」引擎侧的**聚合快照**，创建于 2026-11-15：把 `EngineFoundation` 与 `EngineSystem` 两个子层合入 `Engine/` 目录，并提供聚合层构建脚本，便于在一个分支内查看完整的引擎侧源码。
 
-> 本分支**不是活跃开发分支**。当前开发以 `EngineFoundation` 与 `EngineSystem` 两个分支为准；渲染层位于独立仓库 `SilverEra-Renderer`。
+> 本分支为聚合视图；各层在独立分支维护：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）。个人仓库 `SilverEra-Renderer` 另有一套 Vulkan 渲染实现。
 
 ---
 
@@ -51,9 +51,9 @@ cmake --build --preset build-Release
 
 ---
 
-## 与活跃分支的关系
+## 与各分支的关系
 
-| 内容 | 活跃分支／仓库 |
+| 内容 | 分支／仓库 |
 | --- | --- |
 | EngineFoundation | `EngineFoundation` 分支（`Engine/EngineFoundation/` 独立仓库） |
 | EngineSystem | `EngineSystem` 分支（`Engine/EngineSystem/` 独立仓库） |
@@ -74,13 +74,13 @@ cmake --build --preset build-Release
 | `main` | 本文件与 `Engine/` 聚合目录 | 总览入口 |
 | `EngineFoundation` | 基础层源码 | 独立子仓库，产物 `EngineFoundation.lib` |
 | `EngineSystem` | 系统层源码 | 独立子仓库，产物 `EngineSystem.lib` |
-| `EngineRender` | 早期 OpenGL 工程快照 | 历史遗留，不再更新 |
+| `EngineRender` | OpenGL 渲染工程 | 独立渲染实现 |
 | `EngineRendererTest` | 渲染层用例工程 | googletest，约 204 份源文件 / 1220 例 |
 | `EngineFoundationTest` | 基础层用例工程 | googletest，26 份源文件 |
 | `EngineSystemTest` | 系统层用例工程 | googletest，23 份源文件 |
 | `Doc` | 工作站文档 | 项目导航 / 任务报告 / 自主迭代记录 |
 
-> 渲染层源码不在本仓活跃维护，位于独立仓库 `https://github.com/yuxingyuzhong/SilverEra-Renderer`（`main` 源码、`EngineRendererTest` 用例）。
+> 渲染相关分支：本仓 `EngineRender`（OpenGL 渲染工程）与 `EngineRendererTest`（用例）；个人仓库 `SilverEra-Renderer` 提供 Vulkan 渲染实现。
 
 ## 附录 B、完整构建顺序
 
