@@ -2,7 +2,7 @@
 
 本分支（远端 `Engine`）是「白银纪元」引擎侧的**聚合快照**，创建于 2026-11-15：把 `EngineFoundation` 与 `EngineSystem` 两个子层合入 `Engine/` 目录，并提供聚合层构建脚本，便于在一个分支内查看完整的引擎侧源码。
 
-> 本分支为聚合视图；各层在独立分支维护：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）。个人仓库 `SilverEra-Renderer` 另有一套 Vulkan 渲染实现。
+> 本分支为聚合视图；各层在独立分支维护：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）。
 
 ---
 
@@ -57,7 +57,6 @@ cmake --build --preset build-Release
 | --- | --- |
 | EngineFoundation | `EngineFoundation` 分支（`Engine/EngineFoundation/` 独立仓库） |
 | EngineSystem | `EngineSystem` 分支（`Engine/EngineSystem/` 独立仓库） |
-| 渲染层 | 独立仓库 `SilverEra-Renderer`（`main`） |
 | 测试层 | `Test` 分支 |
 | 游戏层 | `Game` 分支 |
 | 工作站文档 | `Doc` 分支 |
@@ -80,7 +79,7 @@ cmake --build --preset build-Release
 | `EngineSystemTest` | 系统层用例工程 | googletest，23 份源文件 |
 | `Doc` | 工作站文档 | 项目导航 / 任务报告 / 自主迭代记录 |
 
-> 渲染相关分支：本仓 `EngineRender`（OpenGL 渲染工程）与 `EngineRendererTest`（用例）；个人仓库 `SilverEra-Renderer` 提供 Vulkan 渲染实现。
+> 渲染相关分支：本仓 `EngineRender`（OpenGL 渲染工程）与 `EngineRendererTest`（用例）。
 
 ## 附录 B、完整构建顺序
 
