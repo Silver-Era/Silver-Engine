@@ -88,7 +88,7 @@ namespace SilverEngine
 		//订阅者名
 		std::string subscriber{};
 		//权限密钥
-		int64_t acl_key = 0;
+		uint64_t acl_key = 0;
 		//接入标记
 		bool attached_flag = false;
 
