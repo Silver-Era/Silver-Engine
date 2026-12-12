@@ -2,7 +2,7 @@
 
 本分支（远端 `Engine`）是「白银纪元」引擎侧的**聚合快照**，创建于 2026-11-15：把 `EngineFoundation` 与 `EngineSystem` 两个子层合入 `Engine/` 目录，并提供聚合层构建脚本，便于在一个分支内查看完整的引擎侧源码。
 
-> 本分支为聚合视图；各层在独立分支维护：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）。
+> 本分支为聚合视图；各层在独立分支维护：`EngineFoundation`、`EngineSystem`、`EngineRender`（Vulkan 渲染工程）。
 
 ---
 
@@ -73,13 +73,13 @@ cmake --build --preset build-Release
 | `main` | 本文件与 `Engine/` 聚合目录 | 总览入口 |
 | `EngineFoundation` | 基础层源码 | 独立子仓库，产物 `EngineFoundation.lib` |
 | `EngineSystem` | 系统层源码 | 独立子仓库，产物 `EngineSystem.lib` |
-| `EngineRender` | OpenGL 渲染工程 | 独立渲染实现 |
+| `EngineRender` | Vulkan 渲染工程 | 渲染核心（本仓） |
 | `EngineRendererTest` | 渲染层用例工程 | googletest，约 204 份源文件 / 1220 例 |
 | `EngineFoundationTest` | 基础层用例工程 | googletest，26 份源文件 |
 | `EngineSystemTest` | 系统层用例工程 | googletest，23 份源文件 |
 | `Doc` | 工作站文档 | 项目导航 / 任务报告 / 自主迭代记录 |
 
-> 渲染相关分支：本仓 `EngineRender`（OpenGL 渲染工程）与 `EngineRendererTest`（用例）。
+> 渲染相关分支：本仓 `EngineRender`（Vulkan 渲染工程）与 `EngineRendererTest`（用例）。
 
 ## 附录 B、完整构建顺序
 
