@@ -17,7 +17,7 @@
 | 上游跟踪 | `origin/Doc` |
 | 推送命令 | `git push origin Doc:Doc` |
 
-同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。
+同一远端承载的代码分支：`EngineFoundation`、`EngineSystem`、`EngineRender`（Vulkan 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`、`main`。
 
 ---
 
@@ -115,7 +115,7 @@ silver_era/
 
 ### 引擎仓 `Silver-Engine`
 
-`main`（总览）、`EngineFoundation`（基础层）、`EngineSystem`（系统层）、`EngineRender`（OpenGL 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`（三层用例）、`Doc`（本文档分支）。
+`main`（总览）、`EngineFoundation`（基础层）、`EngineSystem`（系统层）、`EngineRender`（Vulkan 渲染工程）、`EngineFoundationTest`、`EngineSystemTest`、`EngineRendererTest`（三层用例）、`Doc`（本文档分支）。
 
 ### 游戏仓 `Silver-Era`
 
