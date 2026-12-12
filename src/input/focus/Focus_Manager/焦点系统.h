@@ -49,7 +49,7 @@ namespace SilverEngine
 		};
 
 		//权限密钥
-		int64_t acl_key = 0;
+		uint64_t acl_key = 0;
 		//接入标记
 		bool attached = false;
 

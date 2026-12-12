@@ -26,7 +26,7 @@ namespace SilverEngine
 		Event_Terminal event_terminal;
 	private:
 		//权限密钥
-		int64_t acl_key = 0;
+		uint64_t acl_key = 0;
 
 		//对象名
 		std::string object_name{};

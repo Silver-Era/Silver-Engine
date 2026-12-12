@@ -73,7 +73,7 @@ namespace SilverEngine
 		void raw_publish(void);
 
 		//权限密钥
-		int64_t acl_key = 0;
+		uint64_t acl_key = 0;
 		//事件中转站接入标记
 		bool attached_flag = false;
 		//接入失败提示标记（避免逐帧刷屏）

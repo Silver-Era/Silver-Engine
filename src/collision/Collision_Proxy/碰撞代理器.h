@@ -45,7 +45,7 @@ namespace SilverEngine
 		Event_Terminal event_terminal;
 	private:
 		//事件发送权限密钥
-		int64_t acl_key = 0;
+		uint64_t acl_key = 0;
 	public:		
 		//构造函数
 		Collision_Proxy();
