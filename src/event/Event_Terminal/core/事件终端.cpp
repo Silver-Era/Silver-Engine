@@ -5,7 +5,7 @@
 namespace SilverEngine
 {
 	//权限密钥生成
-	optional<int64_t> Event_Terminal::key(void)
+	optional<uint64_t> Event_Terminal::key(void)
 	{
 		//若当前尚未生成密钥
 		if (!acl_key.has_value())
@@ -49,7 +49,7 @@ namespace SilverEngine
 	}
 
 	//中转站接入
-	bool Event_Terminal::attach(const std::string& subscriber, const int64_t& acl_key)
+	bool Event_Terminal::attach(const std::string& subscriber, const uint64_t& acl_key)
 	{
 		//若当前尚未生成密钥
 		if (!this->acl_key.has_value())
@@ -93,7 +93,7 @@ namespace SilverEngine
 	}
 
 	//事件发送 —— 单事件重载
-	bool Event_Terminal::send(shared_ptr<Event> evt, const int64_t& acl_key) const
+	bool Event_Terminal::send(shared_ptr<Event> evt, const uint64_t& acl_key) const
 	{
 		//若当前尚未生成密钥
 		if (!this->acl_key.has_value())
@@ -145,7 +145,7 @@ namespace SilverEngine
 	}
 
 	//事件发送 —— 多事件重载
-	bool Event_Terminal::send(vector<shared_ptr<Event>> events, const int64_t& acl_key) const
+	bool Event_Terminal::send(vector<shared_ptr<Event>> events, const uint64_t& acl_key) const
 	{
 		//若当前尚未生成密钥
 		if (!this->acl_key.has_value())
@@ -232,7 +232,7 @@ namespace SilverEngine
 	}
 
 	//事件查阅
-	const vector<shared_ptr<Event>>* Event_Terminal::query(const int64_t& acl_key) const
+	const vector<shared_ptr<Event>>* Event_Terminal::query(const uint64_t& acl_key) const
 	{
 		//若当前尚未生成密钥
 		if (!this->acl_key.has_value())
@@ -248,7 +248,7 @@ namespace SilverEngine
 	}
 
 	//事件清空
-	bool Event_Terminal::clear(const int64_t& acl_key)
+	bool Event_Terminal::clear(const uint64_t& acl_key)
 	{
 		//若当前尚未生成密钥
 		if (!this->acl_key.has_value())

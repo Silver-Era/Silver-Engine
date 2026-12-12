@@ -16,9 +16,9 @@ namespace SilverEngine
 	{
 	private:
 		//权限密钥
-		std::optional<int64_t> acl_key;
+		std::optional<uint64_t> acl_key;
 		//密钥生成器
-		Random_Generator<int64_t> key_generator{};
+		Random_Generator<uint64_t> key_generator{};
 
 		//事件集合
 		std::vector<std::shared_ptr<Event>> event_set{};
@@ -42,7 +42,7 @@ namespace SilverEngine
 		}
 
 		//权限密钥生成
-		std::optional<int64_t> key(void);
+		std::optional<uint64_t> key(void);
 		//事件构造
 		std::shared_ptr<Event> build(void) const;
 		//事件构造
@@ -57,20 +57,20 @@ namespace SilverEngine
 			const Event_Identity& identity) const;
 
 		//中转站接入
-		bool attach(const std::string& subscriber,const int64_t& acl_key);
+		bool attach(const std::string& subscriber,const uint64_t& acl_key);
 
 		//事件发送 —— 单事件重载
-		bool send(std::shared_ptr<Event> evt, const int64_t& acl_key) const;
+		bool send(std::shared_ptr<Event> evt, const uint64_t& acl_key) const;
 		//事件发送 —— 多事件重载
-		bool send(std::vector<std::shared_ptr<Event>> events,const int64_t& acl_key) const;
+		bool send(std::vector<std::shared_ptr<Event>> events,const uint64_t& acl_key) const;
 		//事件接收 —— 单事件重载
 		void receive(std::shared_ptr<Event> evt);
 		//事件接收 —— 多事件重载
 		void receive(std::vector<std::shared_ptr<Event>> events);
 		//事件查阅
-		const std::vector<std::shared_ptr<Event>>* query(const int64_t& acl_key) const;
+		const std::vector<std::shared_ptr<Event>>* query(const uint64_t& acl_key) const;
 		//事件清空
-		bool clear(const int64_t& acl_key);
+		bool clear(const uint64_t& acl_key);
 
 	};
 }
