@@ -12,6 +12,15 @@ namespace SilverEngine
     */
     namespace config_event
     {
+        // ———— 配置投递约定 ————
+
+        //配置事件类别
+        inline constexpr const char* config = "Config";
+        //加载标签
+        inline constexpr const char* load = "Load";
+        //卸载标签
+        inline constexpr const char* unload = "Unload";
+
         // ———— 本模块接收 ————
 
         //可信根目录类别
@@ -23,6 +32,8 @@ namespace SilverEngine
 
         // ———— 载荷字段名 ————
 
+        //配置对象名
+        inline constexpr const char* field_object = "object";
         //索引目录
         inline constexpr const char* field_route = "route";
         //配置目录

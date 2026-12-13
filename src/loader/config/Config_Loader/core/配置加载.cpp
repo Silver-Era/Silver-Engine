@@ -4,29 +4,6 @@
 //引擎命名空间
 namespace SilverEngine
 {
-    //接收者存在性检查（向中转站询问目标对象是否接入）
-    bool Config_Loader::receiver_check(const std::string& object)
-    {
-        //构造查看事件（目标对象名经载荷传递，事件目标留空以命中中转站自身处理契约）
-        auto evt = event_terminal.build("", "", event_protocol::subscriber, event_protocol::check);
-        //若事件构造失败
-        if (evt == nullptr)
-            return false;
-        //写入待查询对象名
-        evt->config[event_protocol::field_object] = object;
-        //发送查看事件（中转站同步处理并就地写入答复字段）
-        if (!event_terminal.send(evt, acl_key))
-            return false;
-
-        //若答复字段无效或目标尚未接入
-        if (!detail::field_check<bool>(evt->config, event_protocol::field_subscribed) ||
-            !evt->config[event_protocol::field_subscribed].get<bool>())
-            return false;
-        //若目标对象存在
-        else
-            return true;
-    }
-
     //对象配置投递（读配置 → 按条目事件名投递 → 写条目标记）
     bool Config_Loader::object_config_deliver(const std::string& object, const std::string& config_path,
         uint64_t mark, json& entry)
@@ -52,18 +29,18 @@ namespace SilverEngine
 
         //取条目事件类别（缺省回落 Config）
         const string event_category = detail::field_check<string>(entry, config_event::field_event_category)
-            ? entry[config_event::field_event_category].get<string>() : event_protocol::config;
+            ? entry[config_event::field_event_category].get<string>() : config_event::config;
         //取条目事件标签（缺省回落 Load）
         const string event_tag = detail::field_check<string>(entry, config_event::field_event_tag)
-            ? entry[config_event::field_event_tag].get<string>() : event_protocol::load;
+            ? entry[config_event::field_event_tag].get<string>() : config_event::load;
         //若条目事件标识命中配置加载器预定义事件
         if (event_identifier_reserved(event_category, event_tag))
         {
             logger.error("Config_Loader::条目事件标识命中预定义事件，配置投递中止");
             return false;
         }
-        //构造配置事件
-        auto evt = event_terminal.build("Config_Loader", object, event_category, event_tag);
+        //构造配置事件（组播投递，接收方按载荷对象名过滤）
+        auto evt = event_terminal.build(Event_Identity(event_category, event_tag));
         //若配置事件构造失败
         if (evt == nullptr)
         {
@@ -73,6 +50,8 @@ namespace SilverEngine
 
         //填充配置数据
         evt->config = config_data;
+        //写入目标对象名（接收方据此判定是否为自身配置）
+        evt->config[config_event::field_object] = object;
         //发送配置事件
         if (event_terminal->check(Port_ID::Evt_Sender))
             event_terminal.send(evt, acl_key);

@@ -23,6 +23,8 @@ using std::shared_ptr;
 using std::string;
 using std::u8string;
 using std::vector;
+using std::optional;
+using std::nullopt;
 
 // ---------- 文件系统（C++20） ----------
 using std::filesystem::exists;

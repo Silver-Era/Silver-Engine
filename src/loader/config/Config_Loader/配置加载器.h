@@ -156,7 +156,7 @@ namespace SilverEngine
         // ---------- 组4 配置投递 ----------
 
         //接收者存在性检查（向中转站询问目标对象是否接入）
-        bool receiver_check(const std::string& object);
+        bool receiver_check(const std::string& object) = delete;
         //对象配置投递（读配置 → 按条目事件名投递 → 写条目标记）
         bool object_config_deliver(const std::string& object, const std::string& config_path,
             uint64_t mark, nlohmann::json& entry);

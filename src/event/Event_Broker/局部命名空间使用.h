@@ -10,6 +10,7 @@ using nlohmann::json;
 // ---------- 容器 ----------
 using std::unordered_map;
 using std::vector;
+using std::pair;
 using std::optional;
 using std::nullopt;
 
@@ -19,4 +20,7 @@ using std::nothrow;
 
 // ---------- 函数对象 ----------
 using std::function;
+
+// ---------- 函数方法 ----------
+using std::ranges::find;
 

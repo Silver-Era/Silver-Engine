@@ -77,7 +77,7 @@ namespace SilverEngine
         for (auto& entry : entries)
         {
             //若目标字段无效
-            if(!detail::field_check<string>(entry,event_protocol::field_object) ||
+            if(!detail::field_check<string>(entry,config_event::field_object) ||
                !detail::field_check<string>(entry,config_event::field_config_path))
             {
                 logger.error("Config_Loader::目标字段无效");
@@ -90,10 +90,10 @@ namespace SilverEngine
 
             //取条目事件类别（缺省回落 Config）
             const string event_category = detail::field_check<string>(entry, config_event::field_event_category)
-                ? entry[config_event::field_event_category].get<string>() : event_protocol::config;
+                ? entry[config_event::field_event_category].get<string>() : config_event::config;
             //取条目事件标签（缺省回落 Load）
             const string event_tag = detail::field_check<string>(entry, config_event::field_event_tag)
-                ? entry[config_event::field_event_tag].get<string>() : event_protocol::load;
+                ? entry[config_event::field_event_tag].get<string>() : config_event::load;
             //若条目事件标识命中配置加载器预定义事件
             if(event_identifier_reserved(event_category,event_tag))
             {
@@ -102,7 +102,7 @@ namespace SilverEngine
             }
 
             //存储目标对象名称
-            const std::string object = entry[event_protocol::field_object];
+            const std::string object = entry[config_event::field_object];
             //存储配置文件路径
             const std::string config_path = entry[config_event::field_config_path];
 
@@ -128,13 +128,6 @@ namespace SilverEngine
             //若非投递模式则略过投递
             if (!deliver)
                 continue;
-
-            //接收者存在性检查（未接入则取消其配置信息传递）
-            if (!receiver_check(object))
-            {
-                logger.warn("Config_Loader::接收者尚未接入事件中转站，已取消配置信息传递: {}", object);
-                continue;
-            }
 
             //处理文件并获取投递标记
             delivered = config_file_process(config_path,entry,object);
@@ -176,7 +169,7 @@ namespace SilverEngine
         for (auto& entry : entries)
         {
             //若目标字段无效
-            if (!detail::field_check<string>(entry, event_protocol::field_object) ||
+            if (!detail::field_check<string>(entry, config_event::field_object) ||
                 !detail::field_check<string>(entry, config_event::field_config_path))
             {
                 logger.error("Config_Loader::目标字段无效");
@@ -184,7 +177,7 @@ namespace SilverEngine
             }
 
             //存储目标对象名称
-            const std::string object = entry[event_protocol::field_object];
+            const std::string object = entry[config_event::field_object];
             //存储配置文件路径
             const std::string config_path = entry[config_event::field_config_path];
 

@@ -20,28 +20,17 @@ namespace SilverEngine
         inline constexpr const char* add = "Add";
         //订阅注销
         inline constexpr const char* remove = "Remove";
+        //订阅查看
+        inline constexpr const char* check = "Check";
 
         // ———— 订阅者查询协议 ————
 
         //订阅者查询
         inline constexpr const char* subscriber = "Subscriber";
-        //订阅者存在性查询
-        inline constexpr const char* check = "Check";
+        //订阅者身份密钥更换
+        inline constexpr const char* identity_change = "Identity_Change";
         //订阅者退出
         inline constexpr const char* detach = "Detach";
-        //事件调用
-        inline constexpr const char* call = "Call";
-        //调用应答
-        inline constexpr const char* response = "Response";
-
-        // ———— 配置投递约定 ————
-
-        //配置事件类别
-        inline constexpr const char* config = "Config";
-        //加载标签
-        inline constexpr const char* load = "Load";
-        //卸载标签
-        inline constexpr const char* unload = "Unload";
 
         // ———— 保留标签 ————
 
@@ -50,10 +39,18 @@ namespace SilverEngine
 
         // ———— 载荷字段名 ————
 
-        //目标对象名
-        inline constexpr const char* field_object = "object";
-        //权限密钥
-        inline constexpr const char* field_acl_key = "acl_key";
+        //废弃用户身份密钥
+        inline constexpr const char* field_abandoned_key = "abandoned_key";
+        //用户身份密钥
+        inline constexpr const char* field_user_key = "user_key";
+        //终端身份密钥
+        inline constexpr const char* field_terminal_key = "terminal_key";
+        //中转站身份密钥
+        inline constexpr const char* field_broker_key = "broker_key";
+        //密钥有效性
+        inline constexpr const char* field_key_valid = "key_valid";
+        //密钥匹配性
+        inline constexpr const char* field_key_matched = "key_matched";
         //订阅事件清单
         inline constexpr const char* field_subscribed_events = "subscribed_events";
         //订阅者存在性

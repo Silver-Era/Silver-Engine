@@ -7,9 +7,9 @@ namespace SilverEngine
     //事件终端接入
     void Config_Loader::attach(void)
     {
-        //注册本模块事件接收入口（事件送达后交由事件处理分派）
+        //注册本模块事件接收入口（携带权限密钥）
         event_terminal->bind(Port_ID::Evt_Receiver,
-            [this](shared_ptr<Event> evt) { this->event_process(evt); });
+            [this](shared_ptr<Event> evt) { this->event_process(evt); }, acl_key);
         //若事件接收入口注册失败
         if (!event_terminal->check(Port_ID::Evt_Receiver))
         {
@@ -17,10 +17,18 @@ namespace SilverEngine
             return;
         }
 
-        //接入事件中转站（仅登记订阅者身份与接收入口）
-        if (!event_terminal.attach("Config_Loader", acl_key))
+        //接入事件中转站（获取分配的用户身份密钥）
+        if (!event_terminal.attach(acl_key))
         {
             logger.error("Config_Loader::事件中转站接入失败");
+            return;
+        }
+        //获取中转站身份密钥
+        optional<uint64_t> broker_key = event_terminal.broker();
+        //若中转站身份密钥未知
+        if (!broker_key.has_value())
+        {
+            logger.error("Config_Loader::中转站身份密钥未知，订阅登记中止");
             return;
         }
 
@@ -30,27 +38,29 @@ namespace SilverEngine
         for (const auto& reserved : reserved_events_get())
         {
             //单条订阅事件标识
-            json subscribed_event;
+            json subscribed_event = json::object();
             subscribed_event[event_protocol::field_category] = reserved.first;
             subscribed_event[event_protocol::field_tag] = reserved.second;
             subscribed_events.push_back(subscribed_event);
         }
 
-        //构造订阅事件（目标对象名与权限密钥经载荷传递）
-        auto attach_evt = event_terminal.build("", "", event_protocol::subscribed_events, event_protocol::add);
-        //若事件构造失败
-        if (attach_evt == nullptr)
+        //构造订阅登记事件路径（定向至中转站）
+        Event_Path path{};
+        path.receiver = broker_key;
+        //构造订阅登记事件
+        shared_ptr<Event> attach_evt = event_terminal.build(path,
+            Event_Identity(event_protocol::subscribed_events, event_protocol::add));
+        //若订阅登记事件构造失败
+        if (!attach_evt)
         {
-            logger.error("Config_Loader::订阅事件构造失败");
+            logger.error("Config_Loader::订阅登记事件构造失败");
             return;
         }
-        //写入目标对象名、权限密钥与订阅清单
-        attach_evt->config[event_protocol::field_object] = "Config_Loader";
-        attach_evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
+        //写入订阅清单
         attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-        //发送订阅事件（登记模块订阅清单）
+        //发送订阅登记事件
         if (!event_terminal.send(attach_evt, acl_key))
-            logger.error("Config_Loader::订阅事件发送失败");
+            logger.error("Config_Loader::订阅登记事件发送失败");
     }
 
     //配置加载器预定义事件标识表（订阅清单与保留判定共用，避免两处漂移）
@@ -58,12 +68,12 @@ namespace SilverEngine
     {
         //预定义事件标识（本模块订阅的全部事件）
         static const vector<std::pair<string, string>> reserved_events{
-            { config_event::believed_root, event_protocol::load },
-            { config_event::believed_root, event_protocol::unload },
-            { config_event::route, event_protocol::load },
-            { config_event::route, event_protocol::unload },
-            { config_event::config_file, event_protocol::load },
-            { config_event::config_file, event_protocol::unload },
+            { config_event::believed_root, config_event::load },
+            { config_event::believed_root, config_event::unload },
+            { config_event::route, config_event::load },
+            { config_event::route, config_event::unload },
+            { config_event::config_file, config_event::load },
+            { config_event::config_file, config_event::unload },
         };
         //返回预定义事件标识表
         return reserved_events;
@@ -111,7 +121,7 @@ namespace SilverEngine
             }
 
             //若为可信根目录加载(增量加载)
-            if (evt->identity.tag == event_protocol::load)
+            if (evt->identity.tag == config_event::load)
             {
                 //若该可信根目录已登记
                 if (believed_roots.count(root))
@@ -127,7 +137,7 @@ namespace SilverEngine
                 return;
             }
             //若为可信根目录卸载
-            else if (evt->identity.tag == event_protocol::unload)
+            else if (evt->identity.tag == config_event::unload)
             {
                 //若该可信根目录未登记
                 if (!believed_roots.count(root))
@@ -144,12 +154,12 @@ namespace SilverEngine
         }
 
         //配置路由加载
-        if (evt->identity.category == config_event::route && evt->identity.tag == event_protocol::load)
+        if (evt->identity.category == config_event::route && evt->identity.tag == config_event::load)
         {
             //若配置路由加载对象未定义
-            if (!detail::field_check<string>(evt->config, event_protocol::field_object))
+            if (!detail::field_check<string>(evt->config, config_event::field_object))
             {
-                logger.error("Config_Loader::未定义路由重加载对象\n已略过该事件处理");
+                logger.error("Config_Loader::未定义路由重加载对象\n事件响应失败");
                 return;
             }
             //若载荷配置目录字段无效
@@ -161,7 +171,7 @@ namespace SilverEngine
             }
 
             //去索引目录加载对象
-            const string object = evt->config[event_protocol::field_object].get<std::string>();
+            const string object = evt->config[config_event::field_object].get<std::string>();
             //取索引目录与配置目录
             const path route_dir = detail::string_to_path(evt->config[config_event::field_route].get<std::string>());
             const path config_dir = detail::string_to_path(evt->config[config_event::field_config].get<std::string>());
@@ -171,13 +181,13 @@ namespace SilverEngine
             //若目标对象不存在
             if (!config_routes.count(object))
             {
-                logger.warn("Config_Loader::配置索引加载对象不存在\n已略过该事件处理");
+                logger.warn("Config_Loader::配置索引加载对象不存在\n事件响应失败");
                 return;
             }
             //若未缓存目标配置目录
             else if (!config_routes[object].count(content))
             {
-                logger.warn("Config_Loader::配置索引目录未缓存\n已略过该事件处理");
+                logger.warn("Config_Loader::配置索引目录未缓存\n事件响应失败");
                 return;
             }
             //执行配置路由加载
@@ -186,12 +196,12 @@ namespace SilverEngine
         }
 
         //配置路由卸载
-        if (evt->identity.category == config_event::route && evt->identity.tag == event_protocol::unload)
+        if (evt->identity.category == config_event::route && evt->identity.tag == config_event::unload)
         {
             //若配置路由卸载对象未定义
-            if (!detail::field_check<string>(evt->config, event_protocol::field_object))
+            if (!detail::field_check<string>(evt->config, config_event::field_object))
             {
-                logger.error("Config_Loader::未定义路由卸载对象\n已略过该事件处理");
+                logger.error("Config_Loader::未定义路由卸载对象\n事件响应失败");
                 return;
             }
             //若载荷配置目录字段无效
@@ -203,7 +213,7 @@ namespace SilverEngine
             }
 
             //取卸载对象名称
-            const string object = evt->config[event_protocol::field_object].get<std::string>();
+            const string object = evt->config[config_event::field_object].get<std::string>();
             //取索引目录与配置目录
             const path route_dir = detail::string_to_path(evt->config[config_event::field_route].get<std::string>());
             const path config_dir = detail::string_to_path(evt->config[config_event::field_config].get<std::string>());
@@ -213,13 +223,13 @@ namespace SilverEngine
             //若目标对象不存在
             if (!config_routes.count(object))
             {
-                logger.warn("Config_Loader::配置索引卸载对象不存在\n已略过该事件处理");
+                logger.warn("Config_Loader::配置索引卸载对象不存在\n事件响应失败");
                 return;
             }
             //若未缓存目标配置目录
             else if (!config_routes[object].count(content))
             {
-                logger.warn("Config_Loader::配置索引目录未缓存\n已略过该事件处理");
+                logger.warn("Config_Loader::配置索引目录未缓存\n事件响应失败");
                 return;
             }
             //执行配置路由卸载（保留配置目录登记，使同目录对可再次加载重建）
@@ -228,32 +238,32 @@ namespace SilverEngine
         }
 
         //对象配置加载
-        if (evt->identity.category == config_event::config_file && evt->identity.tag == event_protocol::load)
+        if (evt->identity.category == config_event::config_file && evt->identity.tag == config_event::load)
         {
             //若载荷缺少对象字段
-            if (!detail::field_check<string>(evt->config,event_protocol::field_object))
+            if (!detail::field_check<string>(evt->config,config_event::field_object))
             {
-                logger.error("Config_Loader::对象字段无效\n已略过该事件处理");
+                logger.error("Config_Loader::对象字段无效\n事件响应失败");
                 return;
             }
             //取目标对象名称
-            const std::string object = evt->config[event_protocol::field_object];
+            const std::string object = evt->config[config_event::field_object];
             //加载指定配置文件
             config_load(object,evt->config);
             return;
         }
 
         //对象配置卸载
-        if (evt->identity.category == config_event::config_file && evt->identity.tag == event_protocol::unload)
+        if (evt->identity.category == config_event::config_file && evt->identity.tag == config_event::unload)
         {
             //若载荷缺少对象字段
-            if (!detail::field_check<string>(evt->config, event_protocol::field_object))
+            if (!detail::field_check<string>(evt->config, config_event::field_object))
             {
-                logger.error("Config_Loader::对象字段无效\n已略过该事件处理");
+                logger.error("Config_Loader::对象字段无效\n事件响应失败");
                 return;
             }
             //取目标对象名称
-            const std::string object = evt->config[event_protocol::field_object];
+            const std::string object = evt->config[config_event::field_object];
             //卸载指定对象配置缓存
             config_unload(object, evt->config);
             return;

@@ -6,6 +6,7 @@
 using std::string;
 using std::optional;
 using std::nullopt;
+using nlohmann::json;
 
 // ---------- 容器 ----------
 using std::vector;
