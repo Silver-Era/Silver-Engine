@@ -10,12 +10,20 @@
 
 namespace SilverEngine
 {
-	//构造（绑定本系统的接收入口）
+	//构造（生成权限密钥并绑定本系统的接收入口）
 	Ui_Event_Bridge::Ui_Event_Bridge(void)
 	{
-		//事件接收入口回到本桥处理
-		event_terminal->bind(Port_ID::Evt_Receiver,
-			[this](std::shared_ptr<Event> evt) -> void { this->event_process(std::move(evt)); });
+		//生成权限密钥（接收入口绑定需要）
+		const std::optional<uint64_t> key = event_terminal.key();
+		//若密钥生成成功
+		if (key.has_value())
+		{
+			//记录权限密钥
+			acl_key = key.value();
+			//事件接收入口回到本桥处理
+			event_terminal->bind(Port_ID::Evt_Receiver,
+				[this](std::shared_ptr<Event> evt) -> void { this->event_process(std::move(evt)); }, acl_key);
+		}
 	}
 
 	//接入事件系统
@@ -42,9 +50,17 @@ namespace SilverEngine
 		}
 
 		//登记中转站订阅者（应用层须已绑定 Broker_Attacher 端口）
-		if (!event_terminal.attach(subscriber, acl_key))
+		if (!event_terminal.attach(acl_key))
 		{
 			logger.warn("UI 事件桥:: 接入失败：中转站接入端口未绑定或登记失败");
+			return false;
+		}
+		//获取中转站身份密钥
+		std::optional<uint64_t> broker_key = event_terminal.broker();
+		//若中转站身份密钥未知
+		if (!broker_key.has_value())
+		{
+			logger.error("UI 事件桥:: 中转站身份密钥未知，订阅登记中止");
 			return false;
 		}
 
@@ -59,15 +75,18 @@ namespace SilverEngine
 			items.push_back(item);
 		}
 
+		//构造订阅登记事件路径（定向至中转站）
+		Event_Path path{};
+		path.receiver = broker_key;
 		//构造订阅登记事件
-		auto evt = event_terminal.build("", "", event_protocol::subscribed_events, event_protocol::add);
+		auto evt = event_terminal.build(path,
+			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
 		if (!evt)
 		{
 			logger.error("UI 事件桥:: 订阅事件构造失败");
 			return false;
 		}
-		evt->config[event_protocol::field_object] = subscriber;
-		evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
+		//写入订阅清单
 		evt->config[event_protocol::field_subscribed_events] = std::move(items);
 		//发送订阅登记（应用层须已绑定 Evt_Sender 端口）
 		if (!event_terminal.send(evt, acl_key))
@@ -89,14 +108,20 @@ namespace SilverEngine
 		if (!attached_flag)
 			return;
 
-		//订阅者退出事件（sender 与对象名一致）
-		auto evt = event_terminal.build(subscriber, "Event_Broker",
-			event_protocol::subscriber, event_protocol::detach);
-		if (evt)
+		//获取中转站身份密钥
+		std::optional<uint64_t> broker_key = event_terminal.broker();
+		//若中转站身份密钥已知则发送退出事件
+		if (broker_key.has_value())
 		{
-			evt->config[event_protocol::field_object] = subscriber;
-			evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
-			event_terminal.send(evt, acl_key);
+			//构造退出事件路径（定向至中转站）
+			Event_Path path{};
+			path.receiver = broker_key;
+			//构造订阅者退出事件
+			auto evt = event_terminal.build(path,
+				Event_Identity(event_protocol::subscriber, event_protocol::detach));
+			//若事件构造成功则发送
+			if (evt)
+				event_terminal.send(evt, acl_key);
 		}
 
 		//清接入与缓存状态（密钥保留供重接入）
@@ -177,14 +202,18 @@ namespace SilverEngine
 		//未接入不发送
 		if (!attached_flag)
 			return false;
-		//构造事件
-		auto evt = event_terminal.build(subscriber, receiver, input_event::category, tag);
+		//构造事件（组播投递，接收方按载荷对象名过滤）
+		auto evt = event_terminal.build(Event_Identity(input_event::category, tag));
 		if (!evt)
 		{
 			logger.error("UI 事件桥:: 事件构造失败：{}", tag);
 			return false;
 		}
 		evt->config = config;
+		//记录发起对象名（UI 网关），供焦点系统模态判定使用
+		evt->config[input_event::field_sender] = subscriber;
+		//接收者为模块名，投递已改为组播，此处显式忽略
+		(void)receiver;
 		//发送
 		if (!event_terminal.send(evt, acl_key))
 		{

@@ -72,7 +72,7 @@ namespace SilverEngine
 		if (tag.empty())
 			return false;
 		//构造域内事件
-		auto evt = center.build("ui_local", "", ui_event::category, tag);
+		auto evt = center.build(Event_Identity(ui_event::category, tag));
 		if (!evt)
 			return false;
 		evt->config = config;
