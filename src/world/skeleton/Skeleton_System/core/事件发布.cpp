@@ -89,8 +89,8 @@ namespace SilverEngine
 		}
 
 		//构造发布事件
-		shared_ptr<Event> evt = event_terminal.build(module_name, "",
-			collision_event::category, collision_event::collider_motion);
+		shared_ptr<Event> evt = event_terminal.build(
+			Event_Identity(collision_event::category, collision_event::collider_motion));
 		//若事件内存分配失败
 		if (!evt)
 		{

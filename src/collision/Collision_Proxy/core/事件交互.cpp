@@ -1,5 +1,7 @@
 #include "../局部命名空间使用.h"
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
+//获取数据校验工具
+#include "Engine/EngineFoundation/src/detail/methods/package/数据校验工具.h"
 //获取碰撞配置字段读取工具
 #include "src/collision/Common/字段读取.h"
 
@@ -18,9 +20,9 @@ namespace SilverEngine
 			return;
 		}
 
-		//注册本模块事件接收入口（事件送达后交由事件处理分派）
+		//注册本模块事件接收入口（携带权限密钥）
 		event_terminal->bind(Port_ID::Evt_Receiver,
-			[this](shared_ptr<Event> evt) { this->event_process(evt); });
+			[this](shared_ptr<Event> evt) { this->event_process(evt); }, acl_key);
 		//若事件接收入口注册失败
 		if (!event_terminal->check(Port_ID::Evt_Receiver))
 		{
@@ -28,27 +30,35 @@ namespace SilverEngine
 			return;
 		}
 
-		//待订阅事件清单
-		vector<Event> needed_events{
-			Event("", "", event_protocol::config, event_protocol::load),
-			Event("", "", collision_event::category, collision_event::region_build),
-			Event("", "", collision_event::category, collision_event::region_unload),
-			Event("", "", collision_event::category, collision_event::region_state),
-			Event("", "", collision_event::category, collision_event::region_boundary),
-			Event("", "", collision_event::category, collision_event::region_event_output),
-			Event("", "", collision_event::category, collision_event::collider_build),
-			Event("", "", collision_event::category, collision_event::collider_unload),
-			Event("", "", collision_event::category, collision_event::collider_transfer),
-			Event("", "", collision_event::category, collision_event::collider_mirror),
-			Event("", "", collision_event::category, collision_event::collider_set),
-			Event("", "", collision_event::category, collision_event::collider_motion),
-			Event("", "", collision_event::category, collision_event::region_cross_state_query)
+		//待订阅事件标识清单
+		vector<Event_Identity> needed_events{
+			Event_Identity(config_event::config, config_event::load),
+			Event_Identity(collision_event::category, collision_event::region_build),
+			Event_Identity(collision_event::category, collision_event::region_unload),
+			Event_Identity(collision_event::category, collision_event::region_state),
+			Event_Identity(collision_event::category, collision_event::region_boundary),
+			Event_Identity(collision_event::category, collision_event::region_event_output),
+			Event_Identity(collision_event::category, collision_event::collider_build),
+			Event_Identity(collision_event::category, collision_event::collider_unload),
+			Event_Identity(collision_event::category, collision_event::collider_transfer),
+			Event_Identity(collision_event::category, collision_event::collider_mirror),
+			Event_Identity(collision_event::category, collision_event::collider_set),
+			Event_Identity(collision_event::category, collision_event::collider_motion),
+			Event_Identity(collision_event::category, collision_event::region_cross_state_query)
 		};
 
-		//接入事件中转站（仅登记订阅者身份与接收入口）
-		if (!event_terminal.attach(module_name, acl_key))
+		//接入事件中转站（获取分配的用户身份密钥）
+		if (!event_terminal.attach(acl_key))
 		{
 			logger.error("Collision_Proxy::事件中转站接入失败");
+			return;
+		}
+		//获取中转站身份密钥
+		optional<uint64_t> broker_key = event_terminal.broker();
+		//若中转站身份密钥未知
+		if (!broker_key.has_value())
+		{
+			logger.error("Collision_Proxy::中转站身份密钥未知，订阅登记中止");
 			return;
 		}
 
@@ -58,27 +68,29 @@ namespace SilverEngine
 		for (const auto& needed_event : needed_events)
 		{
 			//单条订阅事件标识
-			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
+			json subscribed_event = json::object();
+			subscribed_event[event_protocol::field_category] = needed_event.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 
-		//构造订阅事件（目标对象名与权限密钥经载荷传递）
-		auto attach_evt = event_terminal.build("", "", event_protocol::subscribed_events, event_protocol::add);
+		//构造订阅登记事件路径（定向至中转站）
+		Event_Path path{};
+		path.receiver = broker_key;
+		//构造订阅登记事件
+		shared_ptr<Event> attach_evt = event_terminal.build(path,
+			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
 		//若事件构造失败
-		if (attach_evt == nullptr)
+		if (!attach_evt)
 		{
-			logger.error("Collision_Proxy::订阅事件构造失败");
+			logger.error("Collision_Proxy::订阅登记事件构造失败");
 			return;
 		}
-		//写入目标对象名、权限密钥与订阅清单
-		attach_evt->config[event_protocol::field_object] = module_name;
-		attach_evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
+		//写入订阅清单
 		attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-		//发送订阅事件（登记模块订阅清单）
+		//发送订阅登记事件
 		if (!event_terminal.send(attach_evt, acl_key))
-			logger.error("Collision_Proxy::订阅事件发送失败");
+			logger.error("Collision_Proxy::订阅登记事件发送失败");
 	}
 
 	//事件处理
@@ -89,10 +101,11 @@ namespace SilverEngine
 			return;
 
 		//---------- 配置路由指令 ----------
-		if (evt->identity.category == event_protocol::config && evt->identity.tag == event_protocol::load)
+		if (evt->identity.category == config_event::config && evt->identity.tag == config_event::load)
 		{
-			//非本模块的配置指令一律忽略
-			if (evt->receiver != module_name)
+			//若配置指令目标不是本模块则忽略
+			if (!detail::field_check<string>(evt->config, config_event::field_object) ||
+				evt->config[config_event::field_object].get<string>() != module_name)
 				return;
 			//按配置内容构建碰撞空间与碰撞体
 			config_apply(evt->config);
@@ -366,7 +379,8 @@ namespace SilverEngine
 	bool Collision_Proxy::event_publish(const string& tag, const json& payload)
 	{
 		//构造发布事件
-		shared_ptr<Event> evt = event_terminal.build(module_name, "", collision_event::category, tag);
+		shared_ptr<Event> evt = event_terminal.build(
+			Event_Identity(collision_event::category, tag));
 		//若事件内存分配失败
 		if (!evt)
 		{

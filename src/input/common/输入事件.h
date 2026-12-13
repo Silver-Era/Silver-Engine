@@ -67,6 +67,8 @@ namespace SilverEngine
 
 		//对象名
 		inline constexpr const char* field_object = "object";
+		//发起对象名（事件发起者的业务名称，替代旧事件字符串发起者）
+		inline constexpr const char* field_sender = "sender";
 		//宿主名
 		inline constexpr const char* field_host = "host";
 		//子对象名

@@ -147,8 +147,8 @@ namespace SilverEngine
 		json raw = evt->config;
 		raw.erase(input_event::field_object);
 		//构造原始输入事件
-		shared_ptr<Event> raw_evt = object->event_terminal.build("Focus_System", target,
-			input_event::category, input_event::raw_frame);
+		shared_ptr<Event> raw_evt = object->event_terminal.build(
+			Event_Identity(input_event::category, input_event::raw_frame));
 		//若事件构造失败
 		if (!raw_evt)
 		{
@@ -185,8 +185,8 @@ namespace SilverEngine
 		json payload = evt->config;
 		payload.erase(input_event::field_object);
 		//构造文本会话事件
-		auto session_evt = object->event_terminal.build("Focus_System", target,
-			input_event::category, input_event::text_session);
+		auto session_evt = object->event_terminal.build(
+			Event_Identity(input_event::category, input_event::text_session));
 		//若事件构造失败
 		if (!session_evt)
 		{
@@ -395,7 +395,8 @@ namespace SilverEngine
 		for (const auto& command_record : commands)
 		{
 			//构造命令事件
-			auto command_evt = source->event_terminal.build(source_name, "", input_event::category, input_event::command);
+			auto command_evt = source->event_terminal.build(
+				Event_Identity(input_event::category, input_event::command));
 			//若事件构造失败
 			if (!command_evt)
 			{
@@ -403,6 +404,7 @@ namespace SilverEngine
 				continue;
 			}
 			//写入语义与来源信息
+			command_evt->config[input_event::field_sender] = source_name;
 			command_evt->config["command"] = command_record.binding.command;
 			if (!command_record.binding.target.empty())
 				command_evt->config["target"] = command_record.binding.target;
@@ -452,7 +454,8 @@ namespace SilverEngine
 				continue;
 
 			//构造缩小的原始帧事件
-			auto copy_evt = child->event_terminal.build(source_name, child_name, input_event::category, input_event::raw_frame);
+			auto copy_evt = child->event_terminal.build(
+				Event_Identity(input_event::category, input_event::raw_frame));
 			//若事件构造失败
 			if (!copy_evt)
 			{
@@ -460,6 +463,7 @@ namespace SilverEngine
 				continue;
 			}
 			//写入帧号与单条边沿
+			copy_evt->config[input_event::field_sender] = source_name;
 			copy_evt->config["frame"] = frame;
 			json keys = json::array();
 			keys.push_back(edge);
@@ -548,8 +552,8 @@ namespace SilverEngine
 			return;
 
 		//构造轴状态事件
-		auto axis_evt = source->event_terminal.build(source_name, "",
-			input_event::category, input_event::axis_state);
+		auto axis_evt = source->event_terminal.build(
+			Event_Identity(input_event::category, input_event::axis_state));
 		//若事件构造失败
 		if (!axis_evt)
 		{
@@ -557,6 +561,7 @@ namespace SilverEngine
 			return;
 		}
 		//写入轴值与增量
+		axis_evt->config[input_event::field_sender] = source_name;
 		axis_evt->config[input_event::field_frame] = frame;
 		axis_evt->config["values"] = values;
 		axis_evt->config["deltas"] = deltas;

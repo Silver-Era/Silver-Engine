@@ -27,52 +27,63 @@ namespace SilverEngine
 			{
 				this->event_process(evt);
 			};
-		//注册事件接收入口
-		event_terminal->bind(Port_ID::Evt_Receiver, receive_entry);
+		//注册事件接收入口（携带权限密钥）
+		event_terminal->bind(Port_ID::Evt_Receiver, receive_entry, acl_key);
 
-		//接入事件中转站（仅登记订阅者身份与接收入口）
-		if (!event_terminal.attach("Input_Manager", acl_key))
+		//接入事件中转站（获取分配的用户身份密钥）
+		if (!event_terminal.attach(acl_key))
 		{
 			logger.error("Input_Manager::事件中转站接入失败");
 			return false;
 		}
+		//获取中转站身份密钥
+		optional<uint64_t> broker_key = event_terminal.broker();
+		//若中转站身份密钥未知
+		if (!broker_key.has_value())
+		{
+			logger.error("Input_Manager::中转站身份密钥未知，订阅登记中止");
+			return false;
+		}
 
-		//订阅事件清单
-		vector<Event> needed_events{
-			Event("", "", input_event::category, input_event::create),
-			Event("", "", input_event::category, input_event::destroy),
-			Event("", "", input_event::category, input_event::reload),
-			Event("", "", input_event::category, input_event::forward),
-			Event("", "", input_event::category, input_event::text_route),
-			Event("", "", event_protocol::config, event_protocol::load)
+		//订阅事件标识清单
+		vector<Event_Identity> needed_events{
+			Event_Identity(input_event::category, input_event::create),
+			Event_Identity(input_event::category, input_event::destroy),
+			Event_Identity(input_event::category, input_event::reload),
+			Event_Identity(input_event::category, input_event::forward),
+			Event_Identity(input_event::category, input_event::text_route),
+			Event_Identity(config_event::config, config_event::load)
 		};
 		//构造订阅事件清单
 		json subscribed_events = json::array();
 		//逐条写入订阅事件标识
 		for (const auto& needed_event : needed_events)
 		{
-			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
+			//单条订阅事件标识
+			json subscribed_event = json::object();
+			subscribed_event[event_protocol::field_category] = needed_event.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 
-		//构造订阅事件
-		auto attach_evt = event_terminal.build("", "", event_protocol::subscribed_events, event_protocol::add);
+		//构造订阅登记事件路径（定向至中转站）
+		Event_Path path{};
+		path.receiver = broker_key;
+		//构造订阅登记事件
+		shared_ptr<Event> attach_evt = event_terminal.build(path,
+			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
 		//若事件构造失败
 		if (!attach_evt)
 		{
-			logger.error("Input_Manager::订阅事件构造失败");
+			logger.error("Input_Manager::订阅登记事件构造失败");
 			return false;
 		}
-		//写入目标对象名、权限密钥与订阅清单
-		attach_evt->config[event_protocol::field_object] = "Input_Manager";
-		attach_evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
+		//写入订阅清单
 		attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-		//发送订阅事件
+		//发送订阅登记事件
 		if (!event_terminal.send(attach_evt, acl_key))
 		{
-			logger.error("Input_Manager::订阅事件发送失败");
+			logger.error("Input_Manager::订阅登记事件发送失败");
 			return false;
 		}
 
@@ -89,7 +100,7 @@ namespace SilverEngine
 			return;
 
 		//若为配置加载
-		if (evt->identity.category == event_protocol::config && evt->identity.tag == event_protocol::load)
+		if (evt->identity.category == config_event::config && evt->identity.tag == config_event::load)
 		{
 			config_apply(evt->config);
 			return;
@@ -148,11 +159,11 @@ namespace SilverEngine
 		const string target = evt->config.value("target", string{});
 
 		//若 Enter 的目标是发件对象自家子对象
-		if (command == "Enter" && !target.empty() && object_is_child_of(target, evt->sender))
+		if (command == "Enter" && !target.empty() && object_is_child_of(target, evt->config.value(input_event::field_sender, string{})))
 		{
 			//构造子对象焦点请求
 			json config = json::object();
-			config["host"] = evt->sender;
+			config["host"] = evt->config.value(input_event::field_sender, string{});
 			config["child"] = target;
 			//若携带帧号则一并透传
 			if (evt->config.contains("frame"))
@@ -170,8 +181,8 @@ namespace SilverEngine
 	//焦点系统定向通知
 	void Input_Manager::focus_notify(const string& tag, const json& config)
 	{
-		//构造通知事件
-		auto evt = event_terminal.build("Input_Manager", "Focus_System", input_event::category, tag);
+		//构造通知事件（组播投递，订阅者为焦点系统）
+		auto evt = event_terminal.build(Event_Identity(input_event::category, tag));
 		//若事件构造失败
 		if (!evt)
 		{
@@ -180,7 +191,7 @@ namespace SilverEngine
 		}
 		//写入通知载荷
 		evt->config = config;
-		//定向发送到焦点系统
+		//组播发送到焦点系统
 		if (!event_terminal.send(evt, acl_key))
 			logger.warn("Input_Manager::焦点系统通知发送失败：{}", tag);
 	}
@@ -204,7 +215,8 @@ namespace SilverEngine
 		if (evt->identity.tag == input_event::text_session)
 		{
 			//构造文本语义事件
-			auto text_evt = object->event_terminal.build(object->object_name, "", input_event::category, input_event::text);
+			auto text_evt = object->event_terminal.build(
+				Event_Identity(input_event::category, input_event::text));
 			//若事件构造失败
 			if (!text_evt)
 			{
@@ -213,6 +225,8 @@ namespace SilverEngine
 			}
 			//写入会话载荷并广播
 			text_evt->config = evt->config;
+			//记录发起对象名（替代旧事件字符串发起者）
+			text_evt->config[input_event::field_sender] = object->object_name;
 			object->event_terminal.send(text_evt, object->acl_key);
 			return;
 		}

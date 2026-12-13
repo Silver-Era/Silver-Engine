@@ -65,7 +65,7 @@ namespace SilverEngine
 			return;
 
 		//压入模态栈（记录压栈者供弹栈校验）
-		modal_stack.push_back({ object, evt->sender });
+		modal_stack.push_back({ object, evt->config.value(input_event::field_sender, string{}) });
 		//广播焦点状态（含模态）
 		focus_changed_publish();
 		logger.info("Focus_System::模态已压栈：{}", object);
@@ -81,9 +81,9 @@ namespace SilverEngine
 			return;
 		}
 		//若请求者不是当前模态的压栈者
-		if (evt->sender != modal_stack.back().owner)
+		if (evt->config.value(input_event::field_sender, string{}) != modal_stack.back().owner)
 		{
-			logger.warn("Focus_System::模态弹栈请求者与压栈者不匹配，已拒绝：{}", evt->sender);
+			logger.warn("Focus_System::模态弹栈请求者与压栈者不匹配，已拒绝：{}", evt->config.value(input_event::field_sender, string{}));
 			return;
 		}
 

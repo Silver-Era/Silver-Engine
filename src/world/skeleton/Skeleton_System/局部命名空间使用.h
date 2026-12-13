@@ -7,6 +7,7 @@ using std::string;
 // ---------- 容器与智能指针 ----------
 using std::vector;
 using std::shared_ptr;
+using std::optional;
 
 // ---------- 内存分配 ----------
 using std::nothrow;

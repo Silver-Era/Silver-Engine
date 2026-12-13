@@ -124,7 +124,7 @@ namespace SilverEngine
 			[this, ID](shared_ptr<Event> evt) -> void
 			{
 				this->object_dispatch(ID, evt);
-			});
+			}, object->acl_key);
 		//绑定发送入口（语义命令进入本系统中转）
 		object->event_terminal->bind(Port_ID::Evt_Sender,
 			[this](shared_ptr<Event> evt) -> void

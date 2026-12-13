@@ -105,74 +105,83 @@ namespace SilverEngine
 			return;
 		}
 
-		//注册本模块事件接收入口
+		//注册本模块事件接收入口（携带权限密钥）
 		event_terminal->bind(Port_ID::Evt_Receiver,
-			[this](shared_ptr<Event> evt) { this->event_process(evt); });
+			[this](shared_ptr<Event> evt) { this->event_process(evt); }, acl_key);
 		if (!event_terminal->check(Port_ID::Evt_Receiver))
 		{
 			logger.error("Skeleton_System::事件接收入口注册失败，接入中止");
 			return;
 		}
 
-		//待订阅事件清单
-		vector<Event> needed_events{
-			Event("", "", skeleton_event::category, skeleton_event::asset_load),
-			Event("", "", skeleton_event::category, skeleton_event::asset_add),
-			Event("", "", skeleton_event::category, skeleton_event::asset_remove),
-			Event("", "", skeleton_event::category, skeleton_event::attach),
-			Event("", "", skeleton_event::category, skeleton_event::detach),
-			Event("", "", skeleton_event::category, skeleton_event::bone_local_set),
-			Event("", "", skeleton_event::category, skeleton_event::bone_rotation_set),
-			Event("", "", skeleton_event::category, skeleton_event::pose_reset),
-			Event("", "", skeleton_event::category, skeleton_event::pose_apply),
-			Event("", "", skeleton_event::category, skeleton_event::bone_seek),
-			Event("", "", skeleton_event::category, skeleton_event::bone_bind_get),
-			Event("", "", skeleton_event::category, skeleton_event::event_output),
-			Event("", "", skeleton_event::category, skeleton_event::frame_update)
+		//待订阅事件标识清单
+		vector<Event_Identity> needed_events{
+			Event_Identity(skeleton_event::category, skeleton_event::asset_load),
+			Event_Identity(skeleton_event::category, skeleton_event::asset_add),
+			Event_Identity(skeleton_event::category, skeleton_event::asset_remove),
+			Event_Identity(skeleton_event::category, skeleton_event::attach),
+			Event_Identity(skeleton_event::category, skeleton_event::detach),
+			Event_Identity(skeleton_event::category, skeleton_event::bone_local_set),
+			Event_Identity(skeleton_event::category, skeleton_event::bone_rotation_set),
+			Event_Identity(skeleton_event::category, skeleton_event::pose_reset),
+			Event_Identity(skeleton_event::category, skeleton_event::pose_apply),
+			Event_Identity(skeleton_event::category, skeleton_event::bone_seek),
+			Event_Identity(skeleton_event::category, skeleton_event::bone_bind_get),
+			Event_Identity(skeleton_event::category, skeleton_event::event_output),
+			Event_Identity(skeleton_event::category, skeleton_event::frame_update)
 		};
 
-		//接入事件中转站
-		if (!event_terminal.attach(module_name, acl_key))
+		//接入事件中转站（获取分配的用户身份密钥）
+		if (!event_terminal.attach(acl_key))
 		{
 			logger.error("Skeleton_System::事件中转站接入失败");
+			return;
+		}
+		//获取中转站身份密钥
+		optional<uint64_t> broker_key = event_terminal.broker();
+		//若中转站身份密钥未知
+		if (!broker_key.has_value())
+		{
+			logger.error("Skeleton_System::中转站身份密钥未知，订阅登记中止");
 			return;
 		}
 
 		//构造订阅事件清单
 		json subscribed_events = json::array();
-		for (const Event& needed_event : needed_events)
+		for (const auto& needed_event : needed_events)
 		{
 			//单条订阅事件标识
-			json subscribed_event;
-			subscribed_event[event_protocol::field_category] = needed_event.identity.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.identity.tag;
+			json subscribed_event = json::object();
+			subscribed_event[event_protocol::field_category] = needed_event.category;
+			subscribed_event[event_protocol::field_tag] = needed_event.tag;
 			subscribed_events.push_back(subscribed_event);
 		}
 
-		//构造订阅事件
-		auto attach_evt = event_terminal.build("", "", event_protocol::subscribed_events,
-			event_protocol::add);
+		//构造订阅登记事件路径（定向至中转站）
+		Event_Path path{};
+		path.receiver = broker_key;
+		//构造订阅登记事件
+		shared_ptr<Event> attach_evt = event_terminal.build(path,
+			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
 		//若事件构造失败
-		if (attach_evt == nullptr)
+		if (!attach_evt)
 		{
-			logger.error("Skeleton_System::订阅事件构造失败");
+			logger.error("Skeleton_System::订阅登记事件构造失败");
 			return;
 		}
-		//写入目标对象名、权限密钥与订阅清单
-		attach_evt->config[event_protocol::field_object] = module_name;
-		attach_evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
+		//写入订阅清单
 		attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-		//发送订阅事件
+		//发送订阅登记事件
 		if (!event_terminal.send(attach_evt, acl_key))
-			logger.error("Skeleton_System::订阅事件发送失败");
+			logger.error("Skeleton_System::订阅登记事件发送失败");
 	}
 
 	//事件发布
 	bool Skeleton_System::event_publish(const string& tag, const json& payload)
 	{
 		//构造发布事件
-		shared_ptr<Event> evt = event_terminal.build(module_name, "",
-			skeleton_event::category, tag);
+		shared_ptr<Event> evt = event_terminal.build(
+			Event_Identity(skeleton_event::category, tag));
 		//若事件内存分配失败
 		if (!evt)
 		{

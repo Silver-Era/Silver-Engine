@@ -41,7 +41,7 @@ namespace SilverEngine
 			return false;
 		}
 		//接入中转站
-		if (!event_terminal.attach("Input_Aggregator", acl_key))
+		if (!event_terminal.attach(acl_key))
 		{
 			logger.warn("输入聚合器::事件中转站接入失败");
 			return false;
@@ -56,15 +56,25 @@ namespace SilverEngine
 		//未接入则忽略
 		if (!attached_flag)
 			return;
-		//订阅者退出事件（sender 与对象名一致）
-		auto evt = event_terminal.build("Input_Aggregator", "Event_Broker",
-			event_protocol::subscriber, event_protocol::detach);
-		if (evt)
+		//获取中转站身份密钥
+		std::optional<uint64_t> broker_key = event_terminal.broker();
+		//若中转站身份密钥未知
+		if (!broker_key.has_value())
 		{
-			evt->config[event_protocol::field_object] = "Input_Aggregator";
-			evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(acl_key);
-			event_terminal.send(evt, acl_key);
+			logger.warn("输入聚合器::中转站身份密钥未知，退出请求跳过");
+			attached_flag = false;
+			return;
 		}
+
+		//构造订阅者退出事件路径（定向至中转站）
+		Event_Path path{};
+		path.receiver = broker_key;
+		//构造订阅者退出事件
+		auto evt = event_terminal.build(path,
+			Event_Identity(event_protocol::subscriber, event_protocol::detach));
+		//若事件构造成功则发送
+		if (evt)
+			event_terminal.send(evt, acl_key);
 		//清除接入标记（密钥保留供重接入）
 		attached_flag = false;
 	}
@@ -98,8 +108,8 @@ namespace SilverEngine
 		if (!input_bridge::raw_build(frame, raw_text_mode, payload, window_id))
 			return;
 		//构造组播事件（接收者留空 = 组播，订阅 Input/Raw 的模块自动收取）
-		auto evt = event_terminal.build("Input_Aggregator", "",
-			input_event::category, input_event::raw);
+		auto evt = event_terminal.build(
+			Event_Identity(input_event::category, input_event::raw));
 		if (!evt)
 		{
 			logger.error("输入聚合器::原始帧事件构造失败");

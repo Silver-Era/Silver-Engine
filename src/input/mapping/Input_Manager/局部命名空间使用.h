@@ -1,6 +1,7 @@
 #pragma once
 #include "输入管理器.h"
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
+#include "Engine/EngineFoundation/src/loader/config/Config_Loader/Common/配置事件.h"
 
 // ---------- 基本类型别名 ----------
 using std::string;

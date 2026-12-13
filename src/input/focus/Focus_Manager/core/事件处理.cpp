@@ -113,13 +113,13 @@ namespace SilverEngine
 			return;
 
 		//若命令来自模态闸门外的对象
-		if (!object_within_modal(evt->sender))
+		if (!object_within_modal(evt->config.value(input_event::field_sender, string{})))
 		{
-			logger.warn("Focus_System::命令来自模态闸门外，已丢弃：{}", evt->sender);
+			logger.warn("Focus_System::命令来自模态闸门外，已丢弃：{}", evt->config.value(input_event::field_sender, string{}));
 			return;
 		}
 		//若命令来自已禁用对象
-		auto enabled = enabled_of.find(evt->sender);
+		auto enabled = enabled_of.find(evt->config.value(input_event::field_sender, string{}));
 		if (enabled != enabled_of.end() && !enabled->second)
 			return;
 
