@@ -121,9 +121,10 @@ protected:
 	{
 		//绑定中转站接入端口
 		loader.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& acl_key,
+			[this](std::shared_ptr<SilverEngine::Event> info,
 				std::function<void(std::shared_ptr<SilverEngine::Event>)> entry)
-			{ broker.attach(name, acl_key, entry); });
+				-> std::shared_ptr<SilverEngine::Event>
+			{ return broker.attach(info, entry); });
 		//绑定单事件发送端口
 		loader.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 			[this](std::shared_ptr<SilverEngine::Event> evt)
@@ -139,33 +140,46 @@ protected:
 	//订阅对象接入（接收配置投递）
 	void object_attach(void)
 	{
-		//登记订阅对象并留存投递的配置事件
-		broker.attach(object_name, object_key,
+		//构造订阅对象接入信息
+		std::shared_ptr<SilverEngine::Event> info = std::make_shared<SilverEngine::Event>();
+		info->config["user_key"] = object_key;
+		info->config["terminal_key"] = object_key + 1;
+		//接入中转站并留存接收器
+		std::shared_ptr<SilverEngine::Event> response = broker.attach(info,
 			[this](std::shared_ptr<SilverEngine::Event> evt) { delivered.push_back(evt); });
+		ASSERT_NE(response, nullptr);
+		//读取分配的用户身份密钥与中转站密钥
+		const uint64_t user_key = response->config["user_key"].get<uint64_t>();
+		const uint64_t broker_key = response->config["broker_key"].get<uint64_t>();
 
 		//构造订阅事件清单
 		nlohmann::json subscribed_events = nlohmann::json::array();
 		//单条订阅事件标识
-		nlohmann::json subscribed_event;
+		nlohmann::json subscribed_event = nlohmann::json::object();
 		subscribed_event["category"] = subscribe_category;
 		subscribed_event["tag"] = subscribe_tag;
 		subscribed_events.push_back(subscribed_event);
 
-		//构造订阅事件载荷
-		nlohmann::json payload;
-		payload["object"] = object_name;
-		payload["acl_key"] = object_key;
-		payload["subscribed_events"] = subscribed_events;
+		//构造订阅登记事件（定向中转站）
+		std::shared_ptr<SilverEngine::Event> evt = std::make_shared<SilverEngine::Event>(
+			SilverEngine::Event_Identity("Subscribed_Events", "Add"));
+		evt->path.receiver = broker_key;
+		evt->path.sender = user_key;
+		evt->config["user_key"] = user_key;
+		evt->config["terminal_key"] = object_key + 1;
+		evt->config["subscribed_events"] = subscribed_events;
 		//送交中转站（由中转站自身登记该订阅清单）
-		broker.receive(std::make_shared<SilverEngine::Event>("", "", "Subscribed_Events", "Add", payload));
+		broker.receive(evt);
+		//剔除订阅应答，只保留后续投递的配置事件
+		delivered.clear();
 	}
 
-	//事件发送（定向到配置加载器）
+	//事件发送（组播；配置加载器已订阅对应类别）
 	void event_send(const std::string& category, const std::string& tag,
 		const nlohmann::json& config)
 	{
-		//构造定向事件
-		auto evt = loader.event_terminal.build("", "Config_Loader", category, tag);
+		//构造事件
+		auto evt = loader.event_terminal.build(SilverEngine::Event_Identity(category, tag));
 		//填充载荷
 		evt->config = config;
 		//送交中转站
