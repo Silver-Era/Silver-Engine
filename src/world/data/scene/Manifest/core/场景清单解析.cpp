@@ -30,6 +30,28 @@ namespace SilverEngine
 			return !path_out.empty();
 		}
 
+		/*
+		资产标识引用解析（资产导入及管理系统 · 一期）
+		路径列以 '@' 开头视为标识引用：只校验 32 位标识文本格式，存在性由装配期解析；
+		非 '@' 前缀保持既有路径语义。
+		*/
+		bool asset_reference_read(const string& text, bool& by_asset, Asset_Id& asset)
+		{
+			//普通路径
+			if (text.empty() || text.front() != '@')
+			{
+				by_asset = false;
+				return true;
+			}
+			//标识文本解析
+			Asset_Id id{};
+			if (!asset_id_parse(text.substr(1), id))
+				return false;
+			by_asset = true;
+			asset = id;
+			return true;
+		}
+
 		//清单清空（失败契约）
 		void manifest_reset(Scene_Manifest& manifest)
 		{
@@ -63,6 +85,12 @@ namespace SilverEngine
 					logger.warn("场景清单:: mesh 行缺字段");
 					return false;
 				}
+				//资产标识引用（@ 前缀）
+				if (!asset_reference_read(ref.path, ref.by_asset, ref.asset))
+				{
+					logger.warn("场景清单:: mesh 资产标识非法（{}）", ref.path);
+					return false;
+				}
 				//ID 重复
 				for (const Scene_Mesh_Ref& existing : out.meshes)
 				{
@@ -81,6 +109,12 @@ namespace SilverEngine
 				if (!id_and_path_read(stream, ref.id, ref.path))
 				{
 					logger.warn("场景清单:: mtl 行缺字段");
+					return false;
+				}
+				//资产标识引用（@ 前缀）
+				if (!asset_reference_read(ref.path, ref.by_asset, ref.asset))
+				{
+					logger.warn("场景清单:: mtl 资产标识非法（{}）", ref.path);
 					return false;
 				}
 				//ID 重复

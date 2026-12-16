@@ -1,6 +1,8 @@
 #pragma once
 //预编译头
 #include "Engine/EngineSystem/common/前置头文件包含.h"
+//资产标识（清单可按下标引用资产）
+#include "Engine/EngineFoundation/src/asset/资产标识.h"
 
 /*
 场景清单（第四百二十四轮迁入系统层）
@@ -19,8 +21,12 @@ namespace SilverEngine
 	{
 		//网格 ID（清单内唯一）
 		std::string id;
-		//OBJ 路径（相对清单目录）
+		//OBJ 路径（相对清单目录；GUID 引用时保留 "@<标识>" 原文）
 		std::string path;
+		//是否按资产标识引用（资产导入及管理系统 · 一期）
+		bool by_asset = false;
+		//被引用的资产标识（by_asset 为真时有效）
+		Asset_Id asset{};
 	};
 
 	//清单里的材质库引用
@@ -28,8 +34,12 @@ namespace SilverEngine
 	{
 		//材质 ID（清单内唯一）
 		std::string id;
-		//MTL 路径（相对清单目录）
+		//MTL 路径（相对清单目录；GUID 引用时保留 "@<标识>" 原文）
 		std::string path;
+		//是否按资产标识引用（资产导入及管理系统 · 一期）
+		bool by_asset = false;
+		//被引用的资产标识（by_asset 为真时有效）
+		Asset_Id asset{};
 	};
 
 	//清单里的一个摆放记录
