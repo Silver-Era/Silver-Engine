@@ -22,6 +22,8 @@
 # =============================================================================
 #
 target_sources(EngineFoundation PRIVATE
+    "src/asset/core/元数据读写.cpp"
+    "src/asset/core/资产标识.cpp"
     "src/event/Event_Broker/core/事件中转器.cpp"
     "src/event/Event_Terminal/core/事件终端.cpp"
     "src/loader/assets/Gltf_Loader/core/gltf加载器.cpp"
@@ -29,6 +31,7 @@ target_sources(EngineFoundation PRIVATE
     "src/loader/assets/Gltf_Loader/core/tinygltf实现.cpp"
     "src/loader/assets/Mesh_Loader/core/网格加载器.cpp"
     "src/loader/assets/Mtl_Loader/core/材质加载器.cpp"
+    "src/loader/assets/Texture_Loader/core/图像加载器.cpp"
     "src/loader/config/Config_Loader/core/事件处理.cpp"
     "src/loader/config/Config_Loader/core/缓存清除.cpp"
     "src/loader/config/Config_Loader/core/脏标记.cpp"
@@ -36,8 +39,6 @@ target_sources(EngineFoundation PRIVATE
     "src/loader/config/Config_Loader/core/路由文件操作.cpp"
     "src/loader/config/Config_Loader/core/配置加载.cpp"
     "src/log/Logging_Config_Bridge/core/日志配置桥接.cpp"
-    
-    
     "src/time/Timer/core/计时器.cpp"
 )
 
@@ -45,6 +46,9 @@ target_sources(EngineFoundation PRIVATE
 # 使头文件改名 / 迁移时 VS 也能改写引用
 target_sources(EngineFoundation PRIVATE
     "common/前置头文件包含.h"
+    "src/asset/局部命名空间使用.h"
+    "src/asset/资产元数据.h"
+    "src/asset/资产标识.h"
     "src/detail/class/Number_Pool/数值池.h"
     "src/detail/class/Random_Generator/随机数生成器.h"
     "src/detail/methods/json字段可用性校验.h"
@@ -77,6 +81,8 @@ target_sources(EngineFoundation PRIVATE
     "src/loader/assets/Mesh_Loader/网格加载器.h"
     "src/loader/assets/Mtl_Loader/局部命名空间使用.h"
     "src/loader/assets/Mtl_Loader/材质加载器.h"
+    "src/loader/assets/Texture_Loader/图像加载器.h"
+    "src/loader/assets/Texture_Loader/局部命名空间使用.h"
     "src/loader/config/Config_Loader/Common/配置事件.h"
     "src/loader/config/Config_Loader/局部命名空间使用.h"
     "src/loader/config/Config_Loader/配置加载器.h"
