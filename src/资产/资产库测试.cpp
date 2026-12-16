@@ -147,29 +147,90 @@ TEST(Asset_Library_Test, 依赖闭包与拓扑序)
 	EXPECT_EQ(library.asset_dependency_list(id_of(id_b)).size(), 1u);
 }
 
-//配置：应用根与导入选项、回退默认
-TEST(Asset_Library_Test, 配置应用与回退)
+//配置：应用根与导入选项、分级回退（仅导入 / 同时回退资产根）
+TEST(Asset_Library_Test, 配置应用与分级回退)
 {
-	//配置内容
+	//资产库与调用方显式添加的根（不属于配置，回退时应保留）
 	SilverEngine::Asset_Library library;
+	ASSERT_TRUE(library.asset_root_add(asset_test::root_text("显式根")));
+
+	//配置内容
 	nlohmann::json config;
 	config["roots"] = nlohmann::json::array({ "库D" });
 	config["import"] = nlohmann::json::object({
 		{"write_meta", false},
 		{"texture_max_size", 512u}
 		});
-	//应用（相对基准目录）
+	//应用（相对基准目录）：显式根 ＋ 配置根
 	ASSERT_TRUE(library.asset_config_apply(config, "out/资产测试"));
-	ASSERT_EQ(library.asset_root_list().size(), 1u);
+	ASSERT_EQ(library.asset_root_list().size(), 2u);
 	//导入选项生效
 	SilverEngine::Asset_Import_Defaults defaults = library.import_defaults_get();
 	EXPECT_FALSE(defaults.write_meta);
 	EXPECT_EQ(defaults.texture_max_size, 512u);
-	//回退默认
-	library.asset_config_reset();
+
+	//仅回退导入：导入选项回默认，配置根保留
+	library.asset_config_reset(SilverEngine::Asset_Config_Reset_Scope::Import_Only);
 	defaults = library.import_defaults_get();
 	EXPECT_TRUE(defaults.write_meta);
 	EXPECT_EQ(defaults.texture_max_size, 16384u);
+	EXPECT_EQ(library.asset_root_list().size(), 2u);
+
+	//重新应用后完整回退：只移除配置根，显式根保留
+	ASSERT_TRUE(library.asset_config_apply(config, "out/资产测试"));
+	library.asset_config_reset(SilverEngine::Asset_Config_Reset_Scope::Import_And_Roots);
+	ASSERT_EQ(library.asset_root_list().size(), 1u);
+	EXPECT_NE(library.asset_root_list()[0].find("显式根"), std::string::npos);
+
+	//配置再次投递时替换旧配置根（不会累积）
+	nlohmann::json another = config;
+	another["roots"] = nlohmann::json::array({ "库F" });
+	ASSERT_TRUE(library.asset_config_apply(another, "out/资产测试"));
+	ASSERT_EQ(library.asset_root_list().size(), 2u);
+}
+
+//事件：配置投递与卸载的分级回退（事件路径与 API 路径等价）
+TEST(Asset_Library_Test, 配置事件分级回退)
+{
+	//中转站与资产库接线
+	SilverEngine::Event_Broker broker;
+	SilverEngine::Asset_Library library;
+	broker_bind(library.event_terminal, broker);
+	ASSERT_TRUE(library.attach());
+
+	//观察者终端（发送配置事件）
+	SilverEngine::Event_Terminal observer;
+	broker_bind(observer, broker);
+	//先生成权限密钥再接入（接入需携带密钥）
+	const uint64_t observer_key = observer.key().value();
+	ASSERT_TRUE(observer.attach(observer_key));
+
+	//投递配置（带根与基准目录）
+	std::shared_ptr<SilverEngine::Event> config_evt = observer.build(
+		SilverEngine::Event_Identity("Asset", "Config"));
+	ASSERT_NE(config_evt, nullptr);
+	config_evt->config["roots"] = nlohmann::json::array({ "库G" });
+	config_evt->config["base"] = "out/资产测试";
+	config_evt->config["import"] = nlohmann::json::object({ {"write_meta", false} });
+	ASSERT_TRUE(observer.send(config_evt, observer_key));
+	ASSERT_EQ(library.asset_root_list().size(), 1u);
+	EXPECT_FALSE(library.import_defaults_get().write_meta);
+
+	//仅回退导入
+	const std::shared_ptr<SilverEngine::Event> unload_import = observer.build(
+		SilverEngine::Event_Identity("Asset", "ConfigUnload"));
+	ASSERT_NE(unload_import, nullptr);
+	unload_import->config["scope"] = "import";
+	ASSERT_TRUE(observer.send(unload_import, observer_key));
+	EXPECT_EQ(library.asset_root_list().size(), 1u);
+	EXPECT_TRUE(library.import_defaults_get().write_meta);
+
+	//完整回退（默认）
+	const std::shared_ptr<SilverEngine::Event> unload_all = observer.build(
+		SilverEngine::Event_Identity("Asset", "ConfigUnload"));
+	ASSERT_NE(unload_all, nullptr);
+	ASSERT_TRUE(observer.send(unload_all, observer_key));
+	EXPECT_TRUE(library.asset_root_list().empty());
 }
 
 //事件：扫描与查询经事件协议与 public API 结果一致（接口双轨）
