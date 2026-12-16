@@ -118,7 +118,8 @@ TEST_F(Ui_Local_Bus_Test, 外部终端接入后可发送)
 	ASSERT_TRUE(key.has_value());
 	bus.attach_node(node);
 	//节点发送一条域内事件
-	auto evt = node.build("节点", "", SilverEngine::ui_event::category, SilverEngine::ui_event::toggle);
+	auto evt = node.build(SilverEngine::Event_Identity(SilverEngine::ui_event::category,
+		SilverEngine::ui_event::toggle));
 	ASSERT_TRUE(node.send(evt, key.value()));
 	//入队但未派发
 	EXPECT_EQ(bus.pending_count(), std::size_t{1});
@@ -138,7 +139,7 @@ TEST_F(Ui_Local_Bus_Test, 非域内分类被拒收)
 	auto key = node.key();
 	ASSERT_TRUE(key.has_value());
 	bus.attach_node(node);
-	auto evt = node.build("节点", "", "Input", "Command");
+	auto evt = node.build(SilverEngine::Event_Identity("Input", "Command"));
 	ASSERT_TRUE(node.send(evt, key.value()));
 	//总线不入队、不派发
 	EXPECT_EQ(bus.pending_count(), std::size_t{0});

@@ -56,16 +56,16 @@ protected:
 	{
 		//输入管理器端口
 		input.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		input.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(input.attach());
 
 		//焦点系统端口
 		focus.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		focus.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(focus.attach());
@@ -73,8 +73,8 @@ protected:
 		//事件桥端口（接收入口由桥自行绑定）
 		Event_Terminal& terminal = bridge.event_terminal;
 		terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(bridge.attach("Renderer_UI"));
@@ -115,7 +115,8 @@ protected:
 	//发送输入对象创建事件
 	void object_create(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Create", config);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "Create"));
+	evt->config = config;
 		broker.receive(evt);
 	}
 
@@ -152,7 +153,8 @@ protected:
 		//构造载荷（失败则跳过）
 		if (!input_bridge::raw_build(frame, ui.text_focus_active(), payload))
 			return;
-		auto evt = std::make_shared<Event>("Input_Aggregator", "", "Input", "Raw", payload);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "Raw"));
+	evt->config = payload;
 		broker.receive(evt);
 	}
 
@@ -174,7 +176,8 @@ protected:
 	//发送一条输入事件到中转站（模拟其他系统 / 应用层上报）
 	void event_post(const std::string& tag, const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Focus_System", "Input", tag, config);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", tag));
+	evt->config = config;
 		broker.receive(evt);
 	}
 };
@@ -456,7 +459,12 @@ TEST_F(Ui_Event_Bridge_Test, 域内点击翻译为对外命令)
 	uint32_t ui_clicks = 0;
 	uint32_t commands = 0;
 	std::string last_command{};
-	broker.attach("观察者", observer_key,
+	//构造观察者接入信息
+	std::shared_ptr<Event> observer_info = std::make_shared<Event>();
+	observer_info->config["user_key"] = observer_key;
+	observer_info->config["terminal_key"] = observer_key + 1;
+	//接入中转站
+	std::shared_ptr<Event> observer_reply = broker.attach(observer_info,
 		[&ui_clicks, &commands, &last_command](std::shared_ptr<Event> evt)
 		{
 			if (!evt)
@@ -471,6 +479,10 @@ TEST_F(Ui_Event_Bridge_Test, 域内点击翻译为对外命令)
 				last_command = evt->config.value("command", std::string{});
 			}
 		});
+	ASSERT_NE(observer_reply, nullptr);
+	//读取分配的用户身份密钥与中转站密钥
+	const uint64_t observer_user_key = observer_reply->config["user_key"].get<uint64_t>();
+	const uint64_t broker_key = observer_reply->config["broker_key"].get<uint64_t>();
 	//登记两条订阅（UI/Click 即使登记也不应收到，因为域内事件不发总线）
 	nlohmann::json items = nlohmann::json::array();
 	for (const auto& pair : { std::pair<const char*, const char*>{ ui_event::category, ui_event::click },
@@ -481,9 +493,12 @@ TEST_F(Ui_Event_Bridge_Test, 域内点击翻译为对外命令)
 		item[event_protocol::field_tag] = pair.second;
 		items.push_back(item);
 	}
-	auto add = std::make_shared<Event>("", "", event_protocol::subscribed_events, event_protocol::add);
-	add->config[event_protocol::field_object] = "观察者";
-	add->config[event_protocol::field_acl_key] = observer_key;
+	std::shared_ptr<Event> add = std::make_shared<Event>(
+		Event_Identity(event_protocol::subscribed_events, event_protocol::add));
+	add->path.receiver = broker_key;
+	add->path.sender = observer_user_key;
+	add->config["user_key"] = observer_user_key;
+	add->config["terminal_key"] = observer_key + 1;
 	add->config[event_protocol::field_subscribed_events] = std::move(items);
 	broker.receive(add);
 
