@@ -46,6 +46,15 @@ namespace SilverEngine
 		uint32_t texture_max_size = 16384;
 	};
 
+	//配置回退层级（资产导入及管理系统 · 一期）
+	enum class Asset_Config_Reset_Scope : uint8_t
+	{
+		//仅回退导入默认选项
+		Import_Only = 0,
+		//同时回退导入默认选项与配置登记的资产根
+		Import_And_Roots = 1,
+	};
+
 	/*
 	资产库
 	公开接口为一等入口；事件协议（Asset/Scan、Asset/Query、Asset/Config 等）只做载荷解析与转调。
@@ -74,6 +83,8 @@ namespace SilverEngine
 		Asset_Import_Defaults import_defaults;
 		//上次有效配置（卸载回退用）
 		nlohmann::json config_snapshot = nlohmann::json();
+		//配置登记的资产根（规范化绝对路径；用于分级回退）
+		std::vector<std::string> config_roots;
 
 		//事件接收入口
 		void event_process(std::shared_ptr<Event> request);
@@ -153,8 +164,13 @@ namespace SilverEngine
 
 		//应用配置（roots / import / reload；base_dir 用于解析相对根）
 		bool asset_config_apply(const nlohmann::json& config, const std::string& base_dir = {});
-		//回退默认配置
-		void asset_config_reset(void);
+		/*
+		回退配置（分级）
+		Import_Only        仅回退导入默认选项与配置留档，保留已登记资产根；
+		Import_And_Roots   同时移除由配置登记过的资产根（连带其下登记项），
+		                   调用方显式添加的根不受影响。
+		*/
+		void asset_config_reset(Asset_Config_Reset_Scope scope = Asset_Config_Reset_Scope::Import_Only);
 		//取导入默认选项
 		Asset_Import_Defaults import_defaults_get(void) const;
 	};

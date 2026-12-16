@@ -135,7 +135,19 @@ namespace SilverEngine
 		//配置卸载
 		if (request->identity.tag == asset_event::config_unload)
 		{
-			asset_config_reset();
+			//默认完整回退（导入选项 ＋ 配置登记的资产根）
+			Asset_Config_Reset_Scope scope = Asset_Config_Reset_Scope::Import_And_Roots;
+			//可选 scope 字段：import 仅回退导入选项
+			if (request->config.contains(asset_event::field_scope) &&
+				request->config[asset_event::field_scope].is_string())
+			{
+				const string scope_text = request->config[asset_event::field_scope].get<string>();
+				if (scope_text == asset_event::scope_import)
+					scope = Asset_Config_Reset_Scope::Import_Only;
+				else if (scope_text != asset_event::scope_all)
+					logger.warn("Asset_Library::未知配置回退层级，按完整回退处理: {}", scope_text);
+			}
+			asset_config_reset(scope);
 			return;
 		}
 

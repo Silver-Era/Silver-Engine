@@ -78,5 +78,14 @@ namespace SilverEngine
 		inline constexpr const char* field_all = "all";
 		//配置基准目录
 		inline constexpr const char* field_base = "base";
+		//配置回退层级
+		inline constexpr const char* field_scope = "scope";
+
+		// ———— 配置回退层级取值 ————
+
+		//仅回退导入默认选项
+		inline constexpr const char* scope_import = "import";
+		//同时回退导入默认选项与配置登记的资产根
+		inline constexpr const char* scope_all = "all";
 	}
 }
