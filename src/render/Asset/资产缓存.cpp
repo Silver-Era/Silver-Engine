@@ -28,6 +28,24 @@ namespace SilverEngine
 			std::map<std::string, 缓存条目> mesh;
 			//纹理缓存（键形如 "texture:<路径>"）
 			std::map<std::string, 缓存条目> texture;
+			//材质库缓存（键形如 "material:<路径>"）
+			struct 材质条目
+			{
+				//材质句柄集合
+				std::vector<Material_Handle> handles;
+				//引用计数（≥ 1）
+				uint32_t refs = 0;
+			};
+			std::map<std::string, 材质条目> material;
+			//动画片段缓存（键形如 "anim:<路径>"）
+			struct 动画条目
+			{
+				//片段（共享所有权）
+				std::shared_ptr<Animation_Clip> clip;
+				//引用计数（≥ 1）
+				uint32_t refs = 0;
+			};
+			std::map<std::string, 动画条目> animation;
 		};
 
 		/*
@@ -197,7 +215,8 @@ namespace SilverEngine
 	uint32_t asset_cache_count(Renderer& renderer)
 	{
 		渲染器缓存& 缓存 = 缓存取值(renderer);
-		return static_cast<uint32_t>(缓存.mesh.size() + 缓存.texture.size());
+		return static_cast<uint32_t>(缓存.mesh.size() + 缓存.texture.size()
+			+ 缓存.material.size() + 缓存.animation.size());
 	}
 
 	//清空缓存登记
@@ -274,5 +293,151 @@ namespace SilverEngine
 		state->built = true;
 		handle_out = 句柄;
 		return true;
+	}
+
+	//共享加载材质库
+	bool asset_material_library_load(Renderer& renderer, const std::string& path,
+		std::vector<Material_Handle>& handles_out)
+	{
+		//默认无句柄
+		handles_out.clear();
+		渲染器缓存& 缓存 = 缓存取值(renderer);
+		const std::string key = 缓存键构建("material", path);
+		auto found = 缓存.material.find(key);
+		//命中：仅引用计数加一
+		if (found != 缓存.material.end())
+		{
+			found->second.refs += 1;
+			handles_out = found->second.handles;
+			return true;
+		}
+		//首次：解析并登记
+		std::vector<Material_Handle> handles;
+		if (!renderer.resource().material_load_mtl(handles, path))
+			return false;
+		渲染器缓存::材质条目 entry;
+		entry.handles = handles;
+		entry.refs = 1;
+		缓存.material.emplace(key, entry);
+		handles_out = handles;
+		return true;
+	}
+
+	//释放材质库
+	void asset_material_library_release(Renderer& renderer, const std::string& path)
+	{
+		渲染器缓存& 缓存 = 缓存取值(renderer);
+		const std::string key = 缓存键构建("material", path);
+			auto found = 缓存.material.find(key);
+		if (found == 缓存.material.end())
+			return;
+		//仍有其它引用：只减计数
+		if (found->second.refs > 1)
+		{
+			found->second.refs -= 1;
+			return;
+		}
+		//归零：卸载全部材质并删条目
+		for (Material_Handle handle : found->second.handles)
+			renderer.resource().material_unload(handle);
+		缓存.material.erase(found);
+	}
+
+	//共享加载动画片段
+	bool asset_animation_shared_load(Renderer& renderer, const std::string& path,
+		std::shared_ptr<Animation_Clip>& clip_out)
+	{
+		//默认无片段
+		clip_out.reset();
+		渲染器缓存& 缓存 = 缓存取值(renderer);
+		const std::string key = 缓存键构建("anim", path);
+		auto found = 缓存.animation.find(key);
+		//命中：仅引用计数加一
+		if (found != 缓存.animation.end())
+		{
+			found->second.refs += 1;
+			clip_out = found->second.clip;
+			return true;
+		}
+		//首次：解析并登记（禁用抛出式分配）
+		std::shared_ptr<Animation_Clip> clip(new(std::nothrow) Animation_Clip());
+		if (!clip)
+			return false;
+		if (!animation_clip_load_file(path, *clip))
+			return false;
+		渲染器缓存::动画条目 entry;
+		entry.clip = clip;
+		entry.refs = 1;
+		缓存.animation.emplace(key, entry);
+		clip_out = clip;
+		return true;
+	}
+
+	//释放动画片段
+	void asset_animation_release(Renderer& renderer, const std::string& path)
+	{
+		渲染器缓存& 缓存 = 缓存取值(renderer);
+		const std::string key = 缓存键构建("anim", path);
+		auto found = 缓存.animation.find(key);
+		if (found == 缓存.animation.end())
+			return;
+		//仍有其它引用：只减计数
+		if (found->second.refs > 1)
+		{
+			found->second.refs -= 1;
+			return;
+		}
+		//归零：移除条目（片段由共享指针释放）
+		缓存.animation.erase(found);
+	}
+
+	//强制移除缓存条目并卸载资源
+	bool asset_cache_entry_evict(Renderer& renderer, const char* kind, const std::string& path)
+	{
+		渲染器缓存& 缓存 = 缓存取值(renderer);
+		const std::string key = 缓存键构建(kind, path);
+		const std::string kind_text(kind);
+
+		//网格
+		if (kind_text == "mesh")
+		{
+			auto found = 缓存.mesh.find(key);
+			if (found == 缓存.mesh.end())
+				return false;
+			renderer.resource().mesh_unload(static_cast<Mesh_Handle>(found->second.handle));
+			缓存.mesh.erase(found);
+			return true;
+		}
+		//纹理
+		if (kind_text == "texture")
+		{
+			auto found = 缓存.texture.find(key);
+			if (found == 缓存.texture.end())
+				return false;
+			renderer.resource().texture_unload(found->second.handle);
+			缓存.texture.erase(found);
+			return true;
+		}
+		//材质库
+		if (kind_text == "material")
+		{
+			auto found = 缓存.material.find(key);
+			if (found == 缓存.material.end())
+				return false;
+			for (Material_Handle handle : found->second.handles)
+				renderer.resource().material_unload(handle);
+			缓存.material.erase(found);
+			return true;
+		}
+		//动画片段
+		if (kind_text == "anim")
+		{
+			auto found = 缓存.animation.find(key);
+			if (found == 缓存.animation.end())
+				return false;
+			缓存.animation.erase(found);
+			return true;
+		}
+		return false;
 	}
 }

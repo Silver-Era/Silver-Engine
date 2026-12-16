@@ -3,6 +3,8 @@
 #include "Engine/EngineRenderer/common/前置头文件包含.h"
 //渲染器门面（资源创建 / 卸载 / 绘制登记）
 #include "Engine/EngineRenderer/src/render/Renderer/渲染器.h"
+//动画片段（动画缓存）
+#include "Engine/EngineRenderer/src/render/Animation/动画片段.h"
 
 /*
 资产缓存（渲染层；2026-11-07 自 EngineSystem 归位）
@@ -46,6 +48,32 @@ namespace SilverEngine
 
 	//释放共享纹理（引用计数 -1；归零才真正卸载）
 	void asset_texture_release(Renderer& renderer, uint64_t handle);
+
+	/*
+	共享加载材质库（资产导入及管理系统 · 一期）
+	同一路径只解析一次；返回该 MTL 的全部材质句柄。释放须走 `asset_material_library_release`。
+	*/
+	bool asset_material_library_load(Renderer& renderer, const std::string& path,
+		std::vector<Material_Handle>& handles_out);
+
+	//释放材质库（引用计数 -1；归零才卸载全部材质）
+	void asset_material_library_release(Renderer& renderer, const std::string& path);
+
+	/*
+	共享加载动画片段（资产导入及管理系统 · 一期）
+	同一路径只解析一次；返回缓存内片段（调用方不得修改）。释放须走 `asset_animation_release`。
+	*/
+	bool asset_animation_shared_load(Renderer& renderer, const std::string& path,
+		std::shared_ptr<Animation_Clip>& clip_out);
+
+	//释放动画片段（引用计数 -1；归零才移除缓存条目）
+	void asset_animation_release(Renderer& renderer, const std::string& path);
+
+	/*
+	强制移除缓存条目并卸载资源（热重载专用；忽略引用计数）
+	kind 取 "mesh" / "texture" / "material" / "anim"；条目不存在返回假。
+	*/
+	bool asset_cache_entry_evict(Renderer& renderer, const char* kind, const std::string& path);
 
 	//当前缓存条目数（网格 ＋ 纹理；只读诊断）
 	uint32_t asset_cache_count(Renderer& renderer);
