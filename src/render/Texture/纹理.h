@@ -73,7 +73,7 @@ namespace SilverEngine
 		bool texture_create_cube(uint64_t& handle_out, const uint8_t* six_faces, uint32_t width, uint32_t height);
 		/*
 		从文件创建纹理（解码 PNG / JPG / BMP 等为 RGBA8 后走内存像素路径）
-		解码由外部库 stb_image 承担（唯一定义 STB_IMAGE_IMPLEMENTATION 的编译单元见 core/纹理解码.cpp）；
+		解码统一由 EngineFoundation 的图像加载器承担（`texture_image_load`）；
 		文件不存在、为空、解码失败或解码尺寸非法时返回假，且**不留下任何半初始化纹理记录**。
 		*/
 		bool texture_create_from_file(uint64_t& handle_out, const std::string& path);
