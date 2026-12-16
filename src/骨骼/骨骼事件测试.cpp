@@ -14,7 +14,11 @@ namespace
 	std::shared_ptr<SilverEngine::Event> skeleton_event_make(const std::string& tag,
 		const nlohmann::json& config)
 	{
-		return std::make_shared<SilverEngine::Event>("", "", "Collision", tag, config);
+		//构造事件并写入载荷
+	std::shared_ptr<SilverEngine::Event> evt = std::make_shared<SilverEngine::Event>(
+		SilverEngine::Event_Identity("Collision", tag));
+	evt->config = config;
+	return evt;
 	}
 
 	//空间事件载荷
@@ -43,7 +47,11 @@ namespace
 	std::shared_ptr<SilverEngine::Event> skeleton_module_event(const std::string& tag,
 		const nlohmann::json& config)
 	{
-		return std::make_shared<SilverEngine::Event>("", "", "Skeleton", tag, config);
+		//构造事件并写入载荷
+	std::shared_ptr<SilverEngine::Event> evt = std::make_shared<SilverEngine::Event>(
+		SilverEngine::Event_Identity("Skeleton", tag));
+	evt->config = config;
+	return evt;
 	}
 
 	//查找指定标签的结果事件
@@ -86,7 +94,15 @@ TEST_F(Skeleton_Test, 根部整体运动发布为运动事件)
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	//占位接入入口（本用例只验证发布）
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[](auto&&, auto&&, auto&&) {});
+		[](auto&&, auto&&) -> std::shared_ptr<SilverEngine::Event>
+		{
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	skeleton.attach();
 
 	//登记资产并挂载
@@ -128,7 +144,15 @@ TEST_F(Skeleton_Test, 部件运动发布为部件项且可关闭)
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[](auto&&, auto&&, auto&&) {});
+		[](auto&&, auto&&) -> std::shared_ptr<SilverEngine::Event>
+		{
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	skeleton.attach();
 
 	//登记资产并挂载
@@ -179,7 +203,16 @@ TEST_F(Skeleton_Test, 根骨骼平移事件驱动碰撞检测)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&proxy_sent](std::shared_ptr<SilverEngine::Event> evt) { proxy_sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -187,7 +220,15 @@ TEST_F(Skeleton_Test, 根骨骼平移事件驱动碰撞检测)
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&entry](std::shared_ptr<SilverEngine::Event> evt) { entry(evt); });
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[](auto&&, auto&&, auto&&) {});
+		[](auto&&, auto&&) -> std::shared_ptr<SilverEngine::Event>
+		{
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	skeleton.attach();
 
 	//构建空间与两个碰撞体
@@ -262,7 +303,16 @@ TEST_F(Skeleton_Test, 子骨骼旋转事件驱动部件碰撞)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&proxy_sent](std::shared_ptr<SilverEngine::Event> evt) { proxy_sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -270,7 +320,15 @@ TEST_F(Skeleton_Test, 子骨骼旋转事件驱动部件碰撞)
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&entry](std::shared_ptr<SilverEngine::Event> evt) { entry(evt); });
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[](auto&&, auto&&, auto&&) {});
+		[](auto&&, auto&&) -> std::shared_ptr<SilverEngine::Event>
+		{
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	skeleton.attach();
 
 	//构建空间与两个碰撞体
@@ -343,7 +401,16 @@ TEST_F(Skeleton_Test, 事件命令驱动资产演员与姿态)
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	//绑定存储并接入
 	skeleton.store_bind(store);
 	skeleton.attach();
@@ -430,7 +497,16 @@ TEST_F(Skeleton_Test, 未绑定存储时演员指令回告失败)
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	//只接入，不绑定存储
 	skeleton.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));

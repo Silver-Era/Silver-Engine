@@ -94,7 +94,16 @@ TEST_F(Collision_Proxy_Test, 转移携带检测方式与豁免标记)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 	sent.clear();
@@ -175,7 +184,16 @@ TEST_F(Collision_Proxy_Test, 镜像携带检测方式与豁免标记并返回新
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 	sent.clear();
@@ -279,28 +297,29 @@ TEST_F(Collision_Proxy_Test, 未注册接入入口时不接入)
 //碰撞代理器：事件接入时登记模块名与权限密钥
 TEST_F(Collision_Proxy_Test, 事件接入登记权限密钥)
 {
-	//中转站接入入口接到的模块名
-	std::string attached_name;
-	//中转站接入入口接到的权限密钥
-	uint64_t attached_key = 0;
+	//接入信息中的终端身份密钥
+	uint64_t attached_terminal_key = 0;
 
-	//注册中转站接入入口（新签名：模块名 + 权限密钥 + 接收器）
+	//注册中转站接入入口（新签名：接入信息 + 接收器，回传分配结果）
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&](auto&& module_name, auto&& acl_key, auto&& event_entry)
+		[&](auto&& info, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
 		{
-			//留存模块名
-			attached_name = module_name;
-			//留存权限密钥
-			attached_key = acl_key;
+			//留存接入信息中的终端身份密钥
+			if (info && info->config.contains("terminal_key"))
+				attached_terminal_key = info->config["terminal_key"].get<uint64_t>();
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(4321);
+			response->config["broker_key"] = static_cast<uint64_t>(8765);
+			return response;
 		});
 
 	//接入事件中转站
 	proxy.attach();
 
-	//模块名应为碰撞代理器
-	EXPECT_EQ(attached_name, "Collision_Proxy");
-	//接入时应携带非空权限密钥
-	EXPECT_NE(attached_key, 0u);
+	//接入时应携带非空终端身份密钥
+	EXPECT_NE(attached_terminal_key, 0u);
 }
 
 //碰撞代理器：事件驱动构建空间与碰撞体，并回告编号
@@ -315,7 +334,16 @@ TEST_F(Collision_Proxy_Test, 事件驱动碰撞体构建)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -353,7 +381,16 @@ TEST_F(Collision_Proxy_Test, 事件驱动检测链路)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -437,7 +474,16 @@ TEST_F(Collision_Proxy_Test, 运动事件持续生效)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -493,7 +539,16 @@ TEST_F(Collision_Proxy_Test, 几何体集合经事件设置生效)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -564,7 +619,16 @@ TEST_F(Collision_Proxy_Test, 简略结果事件开关)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -613,7 +677,16 @@ TEST_F(Collision_Proxy_Test, 旋转运动缺步数被拒绝)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -693,7 +766,16 @@ TEST_F(Collision_Proxy_Test, 部件运动与几何重建清空)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -811,7 +893,16 @@ TEST_F(Collision_Proxy_Test, 离散步长归零清除旋转登记)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 
@@ -897,7 +988,16 @@ TEST_F(Collision_Proxy_Test, 跨越状态查询事件返回快照)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 	//排除接入时发出的订阅登记事件
@@ -964,7 +1064,16 @@ TEST_F(Collision_Proxy_Test, 新载荷事件覆盖旧运动登记)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 	//排除接入时发出的订阅登记事件
@@ -1034,7 +1143,16 @@ TEST_F(Collision_Proxy_Test, 卸载后编号复用不继承旧运动)
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	proxy.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	proxy.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));
 	//排除接入时发出的订阅登记事件

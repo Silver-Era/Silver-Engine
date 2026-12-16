@@ -11,7 +11,11 @@ namespace
 	std::shared_ptr<SilverEngine::Event> skeleton_support_event(const std::string& tag,
 		const nlohmann::json& config)
 	{
-		return std::make_shared<SilverEngine::Event>("", "", "Skeleton", tag, config);
+		//构造事件并写入载荷
+	std::shared_ptr<SilverEngine::Event> evt = std::make_shared<SilverEngine::Event>(
+		SilverEngine::Event_Identity("Skeleton", tag));
+	evt->config = config;
+	return evt;
 	}
 
 	//查找指定标签的骨骼结果事件
@@ -128,7 +132,16 @@ TEST_F(Skeleton_Test, 事件批量姿态写入与骨骼查询)
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[&sent](std::shared_ptr<SilverEngine::Event> evt) { sent.push_back(evt); });
 	skeleton.event_terminal->bind(SilverEngine::Port_ID::Broker_Attacher,
-		[&entry](auto&&, auto&&, auto&& event_entry) { entry = event_entry; });
+		[&entry](auto&&, auto&& event_entry) -> std::shared_ptr<SilverEngine::Event>
+		{
+			entry = event_entry;
+			//构造接入成功应答
+			auto response = std::make_shared<SilverEngine::Event>();
+			response->config["subscribed"] = true;
+			response->config["user_key"] = static_cast<uint64_t>(1234);
+			response->config["broker_key"] = static_cast<uint64_t>(5678);
+			return response;
+		});
 	skeleton.store_bind(store);
 	skeleton.attach();
 	ASSERT_TRUE(static_cast<bool>(entry));

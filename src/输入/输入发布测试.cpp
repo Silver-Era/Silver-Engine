@@ -37,8 +37,8 @@ TEST(Input_Publish_Test, 文本模式随原始帧组播)
 
 	//发布者端口
 	aggregator.event_terminal->bind(Port_ID::Broker_Attacher,
-		[&broker](const std::string& name, const uint64_t& key, auto receiver) -> void
-		{ broker.attach(name, key, receiver); });
+		[&broker](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+		{ return broker.attach(info, receiver); });
 	aggregator.event_terminal->bind(Port_ID::Evt_Sender,
 		[&broker](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 	ASSERT_TRUE(aggregator.attach());
@@ -48,22 +48,21 @@ TEST(Input_Publish_Test, 文本模式随原始帧组播)
 	ASSERT_TRUE(capture_key.has_value());
 	Event_Terminal& capture_ref = capture;
 	capture_ref->bind(Port_ID::Broker_Attacher,
-		[&broker](const std::string& name, const uint64_t& key, auto receiver) -> void
-		{ broker.attach(name, key, receiver); });
+		[&broker](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+		{ return broker.attach(info, receiver); });
 	capture_ref->bind(Port_ID::Evt_Sender,
 		[&broker](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
-	ASSERT_TRUE(capture.attach("Capture", capture_key.value()));
+	ASSERT_TRUE(capture.attach(capture_key.value()).has_value());
 
-	//订阅 Input/Raw
+	//订阅 Input/Raw（定向中转站）
 	nlohmann::json subscription = nlohmann::json::object();
-	subscription["object"] = "Capture";
-	subscription["acl_key"] = static_cast<uint64_t>(capture_key.value());
 	nlohmann::json item = nlohmann::json::object();
 	item["category"] = "Input";
 	item["tag"] = "Raw";
 	subscription["subscribed_events"] = nlohmann::json::array({ item });
-	auto sub_event = capture.build("", "", "Subscribed_Events", "Add");
+	auto sub_event = capture.build(Event_Identity("Subscribed_Events", "Add"));
 	ASSERT_TRUE(sub_event);
+	sub_event->path.receiver = capture.broker();
 	sub_event->config = subscription;
 	ASSERT_TRUE(capture.send(sub_event, capture_key.value()));
 
@@ -75,7 +74,7 @@ TEST(Input_Publish_Test, 文本模式随原始帧组播)
 			//原始帧载荷含 keys 字段
 			if (evt->config.contains("keys"))
 				raws.push_back(evt->config);
-		});
+		}, capture_key.value());
 
 	//开启文本模式并喂入 W 按下
 	aggregator.raw_text_mode_set(true);

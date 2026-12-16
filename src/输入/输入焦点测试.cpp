@@ -32,9 +32,9 @@ protected:
 	{
 		//绑定输入系统中转站接入端口
 		input.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
 			{
-				this->broker.attach(name, key, receiver);
+				return this->broker.attach(info, receiver);
 			});
 		//绑定输入系统事件发送端口（订阅登记需要）
 		input.event_terminal->bind(Port_ID::Evt_Sender,
@@ -47,9 +47,9 @@ protected:
 
 		//绑定焦点系统中转站接入端口
 		focus.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
 			{
-				this->broker.attach(name, key, receiver);
+				return this->broker.attach(info, receiver);
 			});
 		//绑定焦点系统事件发送端口
 		focus.event_terminal->bind(Port_ID::Evt_Sender,
@@ -75,11 +75,22 @@ protected:
 		return item;
 	}
 
+	//构造并投递事件（组播）
+	void publish(const std::string& category, const std::string& tag,
+		const nlohmann::json& config = nlohmann::json::object())
+	{
+		//构造事件
+		auto evt = std::make_shared<Event>(Event_Identity(category, tag));
+		//写入载荷
+		evt->config = config;
+		//投递
+		broker.receive(evt);
+	}
+
 	//发送对象创建事件
 	void object_create(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Create", config);
-		broker.receive(evt);
+		publish("Input", "Create", config);
 	}
 
 	//发送对象销毁事件
@@ -87,8 +98,7 @@ protected:
 	{
 		nlohmann::json config = nlohmann::json::object();
 		config["object"] = name;
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Destroy", config);
-		broker.receive(evt);
+		publish("Input", "Destroy", config);
 	}
 
 	//发送映射表重载事件
@@ -97,8 +107,7 @@ protected:
 		nlohmann::json config = nlohmann::json::object();
 		config["object"] = name;
 		config["mapping"] = mapping;
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Reload", config);
-		broker.receive(evt);
+		publish("Input", "Reload", config);
 	}
 
 	//发送原始输入
@@ -107,8 +116,7 @@ protected:
 		nlohmann::json config = nlohmann::json::object();
 		config["frame"] = frame;
 		config["keys"] = keys;
-		auto evt = std::make_shared<Event>("Renderer", "Focus_System", "Input", "Raw", config);
-		broker.receive(evt);
+		publish("Input", "Raw", config);
 	}
 
 	//发送鼠标焦点事件
@@ -116,15 +124,13 @@ protected:
 	{
 		nlohmann::json config = nlohmann::json::object();
 		config["object"] = name;
-		auto evt = std::make_shared<Event>("UI", "Focus_System", "Input", "MouseFocus", config);
-		broker.receive(evt);
+		publish("Input", "MouseFocus", config);
 	}
 
 	//发送原始输入帧（完整载荷）
 	void raw_frame(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Renderer", "Focus_System", "Input", "Raw", config);
-		broker.receive(evt);
+		publish("Input", "Raw", config);
 	}
 
 	//发送模态压栈
@@ -132,30 +138,25 @@ protected:
 	{
 		nlohmann::json config = nlohmann::json::object();
 		config["object"] = name;
-		auto evt = std::make_shared<Event>("UI", "Focus_System", "Input", "ModalPush", config);
-		broker.receive(evt);
+		publish("Input", "ModalPush", config);
 	}
 
 	//发送模态弹栈
 	void modal_pop(void)
 	{
-		auto evt = std::make_shared<Event>("UI", "Focus_System", "Input", "ModalPop",
-			nlohmann::json::object());
-		broker.receive(evt);
+		publish("Input", "ModalPop");
 	}
 
 	//发送重载事件（任意字段）
 	void object_reload_raw(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Reload", config);
-		broker.receive(evt);
+		publish("Input", "Reload", config);
 	}
 
 	//发送配置加载事件
 	void config_load(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Config", "Load", config);
-		broker.receive(evt);
+		publish("Config", "Load", config);
 	}
 
 	//构造单条按键边沿

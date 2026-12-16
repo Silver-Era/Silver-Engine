@@ -34,7 +34,7 @@ protected:
 	//命令监听终端
 	Event_Terminal listener{};
 	//命令监听密钥
-	int64_t listener_key = 0;
+	uint64_t listener_key = 0;
 	//收到的语义命令
 	std::vector<std::shared_ptr<Event>> commands{};
 
@@ -43,9 +43,9 @@ protected:
 	{
 		// —— 输入系统接线 ——
 		input.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
 			{
-				this->broker.attach(name, key, receiver);
+				return this->broker.attach(info, receiver);
 			});
 		input.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void
@@ -56,9 +56,9 @@ protected:
 
 		// —— 焦点系统接线 ——
 		focus.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
 			{
-				this->broker.attach(name, key, receiver);
+				return this->broker.attach(info, receiver);
 			});
 		focus.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void
@@ -69,33 +69,35 @@ protected:
 
 		// —— 命令监听接线 ——
 		listener->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
 			{
-				this->broker.attach(name, key, receiver);
+				return this->broker.attach(info, receiver);
 			});
 		listener->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void
 			{
 				this->broker.receive(evt);
 			});
+		//生成并登记监听密钥
+		listener_key = listener.key().value_or(0);
 		listener->bind(Port_ID::Evt_Receiver,
 			[this](std::shared_ptr<Event> evt) -> void
 			{
-				this->commands.push_back(evt);
-			});
-		//生成并登记监听密钥
-		listener_key = listener.key().value_or(0);
-		ASSERT_TRUE(listener.attach("Command_Listener", listener_key));
+				//只收集语义命令（忽略订阅应答事件）
+				if (evt->identity.category == "Input" && evt->identity.tag == "Command")
+					this->commands.push_back(evt);
+			}, listener_key);
+		ASSERT_TRUE(listener.attach(listener_key).has_value());
 
-		//订阅语义命令
-		auto subscribe_evt = listener.build("", "", event_protocol::subscribed_events, event_protocol::add);
+		//订阅语义命令（定向中转站）
+		std::shared_ptr<Event> subscribe_evt = listener.build(
+			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
 		ASSERT_TRUE(subscribe_evt != nullptr);
+		subscribe_evt->path.receiver = listener.broker();
 		//订阅项：Input / Command
 		nlohmann::json subscribed_event = nlohmann::json::object();
 		subscribed_event[event_protocol::field_category] = "Input";
 		subscribed_event[event_protocol::field_tag] = "Command";
-		subscribe_evt->config[event_protocol::field_object] = "Command_Listener";
-		subscribe_evt->config[event_protocol::field_acl_key] = static_cast<uint64_t>(listener_key);
 		subscribe_evt->config[event_protocol::field_subscribed_events] =
 			nlohmann::json::array({ subscribed_event });
 		ASSERT_TRUE(listener.send(subscribe_evt, listener_key));
@@ -149,7 +151,8 @@ protected:
 	//发送对象创建事件
 	void object_create(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Create", config);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "Create"));
+		evt->config = config;
 		broker.receive(evt);
 	}
 
@@ -159,14 +162,16 @@ protected:
 		nlohmann::json config = nlohmann::json::object();
 		config["object"] = name;
 		config["mapping"] = mapping;
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Reload", config);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "Reload"));
+		evt->config = config;
 		broker.receive(evt);
 	}
 
 	//发送原始输入帧（完整载荷）
 	void raw_frame(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Renderer", "Focus_System", "Input", "Raw", config);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "Raw"));
+		evt->config = config;
 		broker.receive(evt);
 	}
 
@@ -184,15 +189,21 @@ protected:
 	{
 		nlohmann::json config = nlohmann::json::object();
 		config["object"] = name;
-		auto evt = std::make_shared<Event>(sender, "Focus_System", "Input", "ModalPush", config);
+		//记录发起对象名（替代旧事件字符串发起者）
+		config[input_event::field_sender] = sender;
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "ModalPush"));
+		evt->config = config;
 		broker.receive(evt);
 	}
 
 	//发送模态弹栈（指定发送者）
 	void modal_pop_by(const std::string& sender)
 	{
-		auto evt = std::make_shared<Event>(sender, "Focus_System", "Input", "ModalPop",
-			nlohmann::json::object());
+		nlohmann::json config = nlohmann::json::object();
+		//记录发起对象名（替代旧事件字符串发起者）
+		config[input_event::field_sender] = sender;
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "ModalPop"));
+		evt->config = config;
 		broker.receive(evt);
 	}
 };

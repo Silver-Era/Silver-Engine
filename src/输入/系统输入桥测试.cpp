@@ -199,24 +199,24 @@ protected:
 	{
 		//采集器端口
 		aggregator.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		aggregator.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(aggregator.attach());
 
 		//输入管理器端口
 		input.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		input.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(input.attach());
 
 		//焦点系统端口
 		focus.event_terminal->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		focus.event_terminal->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(focus.attach());
@@ -234,18 +234,16 @@ protected:
 				//原始帧载荷含 keys 字段
 				else if (evt->config.contains("keys"))
 					raws.push_back(evt->config);
-			});
+			}, capture_key.value());
 		capture_ref->bind(Port_ID::Broker_Attacher,
-			[this](const std::string& name, const uint64_t& key, auto receiver) -> void
-			{ broker.attach(name, key, receiver); });
+			[this](std::shared_ptr<Event> info, auto receiver) -> std::shared_ptr<Event>
+			{ return broker.attach(info, receiver); });
 		capture_ref->bind(Port_ID::Evt_Sender,
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
-		ASSERT_TRUE(capture.attach("Capture", capture_key.value()));
+		ASSERT_TRUE(capture.attach(capture_key.value()).has_value());
 
-		//订阅 Input/Command 与 Input/Raw
+		//订阅 Input/Command 与 Input/Raw（定向中转站）
 		nlohmann::json sub = nlohmann::json::object();
-		sub["object"] = "Capture";
-		sub["acl_key"] = static_cast<uint64_t>(capture_key.value());
 		nlohmann::json list = nlohmann::json::array();
 		for (const char* tag : { "Command", "Raw" })
 		{
@@ -255,8 +253,9 @@ protected:
 			list.push_back(item);
 		}
 		sub["subscribed_events"] = list;
-		auto sub_evt = capture.build("", "", "Subscribed_Events", "Add");
+		auto sub_evt = capture.build(Event_Identity("Subscribed_Events", "Add"));
 		ASSERT_TRUE(sub_evt);
+		sub_evt->path.receiver = capture.broker();
 		sub_evt->config = sub;
 		ASSERT_TRUE(capture.send(sub_evt, capture_key.value()));
 	}
@@ -270,7 +269,8 @@ protected:
 	//发送输入对象创建事件
 	void object_create(const nlohmann::json& config)
 	{
-		auto evt = std::make_shared<Event>("Test", "Input_Manager", "Input", "Create", config);
+		auto evt = std::make_shared<Event>(Event_Identity("Input", "Create"));
+		evt->config = config;
 		broker.receive(evt);
 	}
 
@@ -305,7 +305,8 @@ TEST_F(Input_Bridge_EndToEnd_Test, 手工原始帧产出命令)
 	//构造 Raw 载荷并投给焦点系统
 	nlohmann::json payload;
 	ASSERT_TRUE(input_bridge::raw_build(frame, false, payload));
-	auto raw_evt = std::make_shared<Event>("Renderer", "Focus_System", "Input", "Raw", payload);
+	auto raw_evt = std::make_shared<Event>(Event_Identity("Input", "Raw"));
+	raw_evt->config = payload;
 	broker.receive(raw_evt);
 
 	//应产出一条 Move 命令
@@ -396,7 +397,12 @@ TEST_F(Input_Bridge_EndToEnd_Test, 文本焦点校验)
 	request["host"] = "Host";
 	request["child"] = "Box";
 	request[input_event::field_text_input] = true;
-	broker.receive(std::make_shared<Event>("UI", "Focus_System", "Input", "ChildFocus", request));
+	{
+		//构造子焦点请求事件
+		auto child_evt = std::make_shared<Event>(Event_Identity("Input", "ChildFocus"));
+		child_evt->config = request;
+		broker.receive(child_evt);
+	}
 	focus.frame_begin();
 	EXPECT_TRUE(focus.current_child_get().empty());
 
@@ -409,7 +415,12 @@ TEST_F(Input_Bridge_EndToEnd_Test, 文本焦点校验)
 
 	//同一请求应被接受
 	request["child"] = "Box2";
-	broker.receive(std::make_shared<Event>("UI", "Focus_System", "Input", "ChildFocus", request));
+	{
+		//构造子焦点请求事件
+		auto child_evt = std::make_shared<Event>(Event_Identity("Input", "ChildFocus"));
+		child_evt->config = request;
+		broker.receive(child_evt);
+	}
 	focus.frame_begin();
 	EXPECT_EQ(focus.current_child_get(), "Box2");
 }

@@ -45,7 +45,11 @@ static nlohmann::json collider_payload(const std::string& region, const uint64_t
 static std::shared_ptr<SilverEngine::Event> make_event(const std::string& tag,
 	const nlohmann::json& config)
 {
-	return std::make_shared<SilverEngine::Event>("", "", "Collision", tag, config);
+	//构造事件并写入载荷
+	std::shared_ptr<SilverEngine::Event> evt = std::make_shared<SilverEngine::Event>(
+		SilverEngine::Event_Identity("Collision", tag));
+	evt->config = config;
+	return evt;
 }
 
 //临时网格文件（相对可执行文件目录）
