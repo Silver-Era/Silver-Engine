@@ -67,6 +67,7 @@ namespace SilverEngine
         case Asset_Type::Level:     return "level";
         case Asset_Type::Manifest:  return "manifest";
         case Asset_Type::Config:    return "config";
+        case Asset_Type::Fbx:       return "fbx";
         }
         //未知类型
         return "";
@@ -84,6 +85,7 @@ namespace SilverEngine
         else if (text == "level")     out = Asset_Type::Level;
         else if (text == "manifest")  out = Asset_Type::Manifest;
         else if (text == "config")    out = Asset_Type::Config;
+        else if (text == "fbx")       out = Asset_Type::Fbx;
         else
             return false;
         return true;

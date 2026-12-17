@@ -189,6 +189,14 @@ byjy_source_list_sync(
 add_library(EngineFoundation STATIC)
 include("${PROJECT_ROOT_DIR}/源文件列表.cmake")
 
+# ---------- ufbx ---------- FBX 单文件解析库（C 源；external 下 .c 不参与 GLOB，显式登记）
+# 来源 / 版本 / 使用范围见 external/ufbx/README.md；仅本层 Fbx_Loader 使用，不对外暴露类型。
+set(UFBX_SOURCE "${PROJECT_ROOT_DIR}/external/ufbx/ufbx.c")
+if(MSVC)
+    set_source_files_properties("${UFBX_SOURCE}" PROPERTIES COMPILE_OPTIONS "/std:c11")
+endif()
+target_sources(EngineFoundation PRIVATE "${UFBX_SOURCE}")
+
 # =============================================================================
 # 3.2 版次锚点（头 / 库同版次由链接期符号强制）
 # =============================================================================

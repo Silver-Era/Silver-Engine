@@ -592,6 +592,15 @@ namespace SilverEngine
     bool gltf_detail::model_convert(const tinygltf::Model& model, Gltf_Asset& receiver)
     {
         receiver = Gltf_Asset{};
+        //不支持的必需扩展（Draco 压缩网格等；2026-12-16 新增明确拒绝原因）
+        for (const string& extension : model.extensionsRequired)
+        {
+            if (extension == "KHR_draco_mesh_compression")
+            {
+                logger.warn("Gltf_Loader:: 不支持的必需扩展（{}）：网格经 Draco 压缩，当前静态子集无法解码", extension);
+                return false;
+            }
+        }
         //集合数量超限
         if (model.nodes.size() > gltf_detail::max_objects
             || model.meshes.size() > gltf_detail::max_objects
@@ -633,6 +642,22 @@ namespace SilverEngine
             {
                 logger.warn("Gltf_Loader::图像 bufferView 非法");
                 return false;
+            }
+            //内嵌图像字节（bufferView 切片；越界按空处理，由调用方按外部路径或失败回退）
+            if (target.buffer_view >= 0)
+            {
+                const tinygltf::BufferView& view = model.bufferViews[static_cast<size_t>(target.buffer_view)];
+                if (view.buffer >= 0 && static_cast<size_t>(view.buffer) < model.buffers.size())
+                {
+                    const vector<unsigned char>& buffer = model.buffers[static_cast<size_t>(view.buffer)].data;
+                    if (view.byteOffset <= buffer.size()
+                        && view.byteLength <= buffer.size() - view.byteOffset)
+                    {
+                        target.embedded_bytes.assign(
+                            buffer.begin() + static_cast<std::ptrdiff_t>(view.byteOffset),
+                            buffer.begin() + static_cast<std::ptrdiff_t>(view.byteOffset + view.byteLength));
+                    }
+                }
             }
         }
 

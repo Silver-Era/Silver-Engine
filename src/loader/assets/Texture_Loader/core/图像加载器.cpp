@@ -165,6 +165,69 @@ namespace SilverEngine
         return true;
     }
 
+    //解码内存图像为 RGBA8
+    bool texture_image_load_memory(const uint8_t* bytes, size_t size,
+        std::vector<uint8_t>& pixels_rgba8, Texture_Image_Info& out,
+        std::string* error, uint32_t max_size)
+    {
+        //清零输出
+        pixels_rgba8.clear();
+        out = Texture_Image_Info{};
+        //空内存或超 int 体量
+        if (bytes == nullptr || size == 0 || size > static_cast<size_t>(std::numeric_limits<int>::max()))
+        {
+            error_set(error, "图像内存为空或体量超限");
+            return false;
+        }
+        //文件头探测
+        int width = 0;
+        int height = 0;
+        int channels = 0;
+        if (!stbi_info_from_memory(bytes, static_cast<int>(size), &width, &height, &channels))
+        {
+            error_set(error, "图像格式无法识别");
+            return false;
+        }
+        if (width <= 0 || height <= 0 || channels <= 0)
+        {
+            error_set(error, "图像尺寸或通道数非法");
+            return false;
+        }
+        //构造信息并检查尺寸上限
+        Texture_Image_Info info;
+        info.width = static_cast<uint32_t>(width);
+        info.height = static_cast<uint32_t>(height);
+        info.channels = static_cast<uint32_t>(channels);
+        info.is_hdr = stbi_is_hdr_from_memory(bytes, static_cast<int>(size)) != 0;
+        info.bits_per_channel = info.is_hdr ? 32u : 8u;
+        if (!image_size_check(info, max_size, error))
+            return false;
+        //解码为 RGBA8
+        stbi_uc* decoded = stbi_load_from_memory(bytes, static_cast<int>(size),
+            &width, &height, &channels, 4);
+        if (decoded == nullptr)
+        {
+            error_set(error, stbi_failure_reason());
+            return false;
+        }
+        if (width <= 0 || height <= 0)
+        {
+            stbi_image_free(decoded);
+            error_set(error, "解码尺寸非法");
+            return false;
+        }
+        //复制像素并释放解码缓冲
+        const size_t pixel_count = static_cast<size_t>(width) * static_cast<size_t>(height) * 4u;
+        pixels_rgba8.assign(decoded, decoded + pixel_count);
+        stbi_image_free(decoded);
+        //写出实际尺寸
+        out = info;
+        out.width = static_cast<uint32_t>(width);
+        out.height = static_cast<uint32_t>(height);
+        out.channels = static_cast<uint32_t>(channels);
+        return true;
+    }
+
     //图像文件内容哈希
     bool texture_image_hash(const std::string& path_text, uint64_t& out)
     {

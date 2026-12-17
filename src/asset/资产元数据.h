@@ -32,6 +32,8 @@ namespace SilverEngine
         Manifest = 6,
         //配置文件
         Config = 7,
+        //FBX 模型（网格 / 骨架 / 动画，2026-12-16 新增）
+        Fbx = 8,
     };
 
     //资产类型文本化（小写；未知类型返回空串）

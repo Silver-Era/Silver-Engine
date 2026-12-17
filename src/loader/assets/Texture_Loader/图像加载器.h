@@ -40,6 +40,15 @@ namespace SilverEngine
     bool texture_image_load(const std::string& path, std::vector<uint8_t>& pixels_rgba8,
         Texture_Image_Info& out, std::string* error = nullptr, uint32_t max_size = 16384);
 
+    /*
+    解码内存图像为 RGBA8（2026-12-16 新增）
+    语义同 texture_image_load：输入为编码后的图像字节（PNG / JPG / BMP / TGA / HDR 等）；
+    供内嵌贴图（FBX 内嵌图像 / glTF bufferView）解码使用；失败清空输出。
+    */
+    bool texture_image_load_memory(const uint8_t* bytes, size_t size,
+        std::vector<uint8_t>& pixels_rgba8, Texture_Image_Info& out,
+        std::string* error = nullptr, uint32_t max_size = 16384);
+
     //图像文件内容哈希（整文件字节 FNV-1a 64；读取失败返回假）
     bool texture_image_hash(const std::string& path, uint64_t& out);
 }

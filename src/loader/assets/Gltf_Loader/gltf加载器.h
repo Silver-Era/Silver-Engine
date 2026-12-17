@@ -124,6 +124,8 @@ namespace SilverEngine
         std::string mime_type;
         //内嵌图像所在 bufferView 下标（-1 表示外部）
         int buffer_view = -1;
+        //内嵌图像字节（bufferView 切片；空表示外部 uri 或未提供；2026-12-16 新增）
+        std::vector<uint8_t> embedded_bytes;
     };
 
     /*
