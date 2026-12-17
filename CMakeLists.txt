@@ -83,6 +83,9 @@ target_include_directories(EngineFoundationTests PRIVATE
     "${PROJECT_ROOT}"
     "${TESTS_ROOT}"
     ${BYJY_ENGINE_FOUNDATION_OUT_INC}
+    # Draco 测试夹具（仅在测试内用编码器生成压缩 GLB；引擎侧只使用解码器）
+    "${LAYER_ROOT}/external/draco"
+    "${LAYER_ROOT}/external/draco/src"
 )
 target_link_libraries(EngineFoundationTests PRIVATE EngineFoundation GTest::gtest)
 

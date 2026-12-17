@@ -205,3 +205,102 @@ TEST(Fbx_Loader_Test, 非法输入拒绝并清空)
 	EXPECT_FALSE(SilverEngine::Fbx_Loader::load_file(fbx_text("损坏.fbx"), asset));
 	EXPECT_TRUE(asset.meshes.empty());
 }
+
+//最小 ASCII FBX 动画夹具（动画栈 ＋ 单平移曲线：0 → 10）
+std::string minimal_ascii_animation_fbx(void)
+{
+	return
+		"; FBX 7.4.0 project file\n"
+		"FBXHeaderExtension:  {\n"
+		"\tFBXHeaderVersion: 1003\n"
+		"\tFBXVersion: 7400\n"
+		"}\n"
+		"GlobalSettings:  {\n"
+		"\tVersion: 1000\n"
+		"\tProperties70:  {\n"
+		"\t\tP: \"UnitScaleFactor\", \"double\", \"Number\", \"\",1\n"
+		"\t}\n"
+		"}\n"
+		"Objects:  {\n"
+		"\tAnimationStack: 400, \"AnimStack::Take 001\", \"\" {\n"
+		"\t\tProperties70:  {\n"
+		"\t\t\tP: \"LocalStart\", \"KTime\", \"Time\", \"\",0\n"
+		"\t\t\tP: \"LocalStop\", \"KTime\", \"Time\", \"\",46186158000\n"
+		"\t\t\tP: \"ReferenceStart\", \"KTime\", \"Time\", \"\",0\n"
+		"\t\t\tP: \"ReferenceStop\", \"KTime\", \"Time\", \"\",46186158000\n"
+		"\t\t}\n"
+		"\t}\n"
+		"\tAnimationLayer: 401, \"AnimLayer::BaseLayer\", \"\" {\n"
+		"\t}\n"
+		"\tAnimationCurveNode: 402, \"AnimCurveNode::T\", \"\" {\n"
+		"\t\tProperties70:  {\n"
+		"\t\t\tP: \"d|X\", \"Number\", \"\", \"A\",0\n"
+		"\t\t\tP: \"d|Y\", \"Number\", \"\", \"A\",0\n"
+		"\t\t\tP: \"d|Z\", \"Number\", \"\", \"A\",0\n"
+		"\t\t}\n"
+		"\t}\n"
+		"\tAnimationCurve: 403, \"AnimCurve::\", \"\" {\n"
+		"\t\tDefault: 0\n"
+		"\t\tKeyVer: 4008\n"
+		"\t\tKeyTime: *2 {\n"
+		"\t\t\ta: 0,46186158000\n"
+		"\t\t}\n"
+		"\t\tKeyValueFloat: *2 {\n"
+		"\t\t\ta: 0,10\n"
+		"\t\t}\n"
+		"\t\tKeyAttrFlags: *1 {\n"
+		"\t\t\ta: 24836\n"
+		"\t\t}\n"
+		"\t\tKeyAttrDataFloat: *4 {\n"
+		"\t\t\ta: 0,0,0,0\n"
+		"\t\t}\n"
+		"\t\tKeyAttrRefCount: *1 {\n"
+		"\t\t\ta: 2\n"
+		"\t\t}\n"
+		"\t}\n"
+		"\tModel: 200, \"Model::Bone\", \"LimbNode\" {\n"
+		"\t\tVersion: 232\n"
+		"\t\tProperties70:  {\n"
+		"\t\t\tP: \"Lcl Translation\", \"Lcl Translation\", \"\", \"A\",0,0,0\n"
+		"\t\t}\n"
+		"\t}\n"
+		"}\n"
+		"Connections:  {\n"
+		"\tC: \"OO\",200,0\n"
+		"\tC: \"OO\",403,402\n"
+		"\tC: \"OP\",403,402, \"d|X\"\n"
+		"\tC: \"OO\",402,401\n"
+		"\tC: \"OO\",401,400\n"
+		"\tC: \"OP\",402,200, \"Lcl Translation\"\n"
+		"}\n";
+}
+
+//最小动画：轨道骨骼名 / 通道 / 时间转秒 / 平移关键帧按单位归一化缩放
+TEST(Fbx_Loader_Test, 最小动画解析与归一化)
+{
+	write_text("动画.fbx", minimal_ascii_animation_fbx());
+	SilverEngine::Fbx_Asset asset;
+	ASSERT_TRUE(SilverEngine::Fbx_Loader::load_file(fbx_text("动画.fbx"), asset));
+	ASSERT_EQ(asset.animations.size(), 1u);
+	const SilverEngine::Fbx_Animation& animation = asset.animations[0];
+	EXPECT_EQ(animation.name, "Take 001");
+	EXPECT_NEAR(animation.duration, 1.0f, 1e-3f);
+	ASSERT_EQ(animation.tracks.size(), 3u);
+	const SilverEngine::Fbx_Animation_Track& translation = animation.tracks[0];
+	EXPECT_EQ(translation.bone, "Bone");
+	EXPECT_EQ(translation.channel, SilverEngine::Fbx_Channel::Translation);
+	ASSERT_EQ(translation.keys.size(), 2u);
+	EXPECT_NEAR(translation.keys.front().time, 0.0f, 1e-4f);
+	EXPECT_NEAR(translation.keys.back().time, 1.0f, 1e-3f);
+	//原始 10 经厘米口径归一化 ×0.01 → 0.1
+	EXPECT_NEAR(translation.keys.back().value[0], 0.1f, 1e-3f);
+
+	//关闭归一化：保留原始 10
+	SilverEngine::Fbx_Load_Options raw_options;
+	raw_options.normalize_units = false;
+	SilverEngine::Fbx_Asset raw_asset;
+	ASSERT_TRUE(SilverEngine::Fbx_Loader::load_file(fbx_text("动画.fbx"), raw_asset, raw_options));
+	ASSERT_EQ(raw_asset.animations.size(), 1u);
+	ASSERT_FALSE(raw_asset.animations[0].tracks.empty());
+	EXPECT_NEAR(raw_asset.animations[0].tracks[0].keys.back().value[0], 10.0f, 1e-3f);
+}

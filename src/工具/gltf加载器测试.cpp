@@ -7,6 +7,9 @@
 #include "Engine/EngineFoundation/src/detail/methods/文件路径获取.h"
 //获取路径字符串转化方法
 #include "Engine/EngineFoundation/src/detail/methods/路径字符串转换.h"
+//Draco 编码器（仅测试内构造压缩夹具）
+#include "draco/compression/encode.h"
+#include "draco/mesh/mesh.h"
 
 //临时文件所在目录（相对可执行文件目录）
 static const std::string gltf_temp_dir = "src/工具/";
@@ -515,17 +518,125 @@ TEST_F(Gltf_Loader_Test, 重复加载结果一致)
 	gltf_remove(bin_path);
 }
 
-//必需扩展 Draco：明确拒绝并清空输出
-TEST_F(Gltf_Loader_Test, Draco必需扩展拒绝)
+//未知必需扩展：明确拒绝并清空输出
+TEST_F(Gltf_Loader_Test, 未知必需扩展拒绝)
 {
-	//带 KHR_draco_mesh_compression 必需扩展的最小 glTF
-	const std::string path = gltf_text_write("draco.gltf",
+	//带未知必需扩展的最小 glTF
+	const std::string path = gltf_text_write("unknown_ext.gltf",
 		"{\"asset\":{\"version\":\"2.0\"},"
-		"\"extensionsRequired\":[\"KHR_draco_mesh_compression\"],"
+		"\"extensionsRequired\":[\"KHR_unknown_test_extension\"],"
 		"\"meshes\":[{\"primitives\":[{\"attributes\":{}}]}]}");
 	SilverEngine::Gltf_Asset asset;
 	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(path, asset));
 	EXPECT_TRUE(asset.meshes.empty());
+	//清理临时文件
+	gltf_remove(path);
+}
+
+//Draco 压缩图元：编码器生成四边形压缩 GLB，加载器解码出顶点与索引并补齐法线
+TEST_F(Gltf_Loader_Test, Draco压缩图元解码)
+{
+	//用 Draco 编码器构造压缩四边形（4 顶点 / 2 三角形 / 仅 POSITION）
+	draco::Mesh mesh;
+	mesh.set_num_points(4);
+	draco::GeometryAttribute position_attribute;
+	position_attribute.Init(draco::GeometryAttribute::POSITION, nullptr, 3,
+		draco::DT_FLOAT32, false, static_cast<int64_t>(sizeof(float) * 3), 0);
+	const int attribute_id = mesh.AddAttribute(position_attribute, true, 4);
+	ASSERT_GE(attribute_id, 0);
+	const float positions[4][3] = {
+		{ 0.0f, 0.0f, 0.0f },
+		{ 1.0f, 0.0f, 0.0f },
+		{ 1.0f, 1.0f, 0.0f },
+		{ 0.0f, 1.0f, 0.0f } };
+	for (int index = 0; index < 4; ++index)
+		mesh.attribute(attribute_id)->SetAttributeValue(draco::AttributeValueIndex(index), positions[index]);
+	mesh.AddFace({ draco::PointIndex(0), draco::PointIndex(1), draco::PointIndex(2) });
+	mesh.AddFace({ draco::PointIndex(0), draco::PointIndex(2), draco::PointIndex(3) });
+	draco::Encoder encoder;
+	encoder.SetSpeedOptions(5, 5);
+	encoder.SetAttributeQuantization(draco::GeometryAttribute::POSITION, 14);
+	draco::EncoderBuffer encoded;
+	ASSERT_TRUE(encoder.EncodeMeshToBuffer(mesh, &encoded).ok());
+	const std::vector<unsigned char> compressed(encoded.data(),
+		encoded.data() + encoded.size());
+	ASSERT_FALSE(compressed.empty());
+
+	//封装为最小 GLB（JSON 块 ＋ BIN 块）
+	const std::string compressed_size = std::to_string(compressed.size());
+	const std::string json_text =
+		"{\"asset\":{\"version\":\"2.0\"},"
+		"\"extensionsUsed\":[\"KHR_draco_mesh_compression\"],"
+		"\"extensionsRequired\":[\"KHR_draco_mesh_compression\"],"
+		"\"buffers\":[{\"byteLength\":" + compressed_size + "}],"
+		"\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":" + compressed_size + "}],"
+		"\"accessors\":[{\"componentType\":5126,\"count\":4,\"type\":\"VEC3\",\"min\":[0,0,0],\"max\":[1,1,0]},"
+		"{\"componentType\":5125,\"count\":6,\"type\":\"SCALAR\"}],"
+		"\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0},\"indices\":1,\"mode\":4,"
+		"\"extensions\":{\"KHR_draco_mesh_compression\":{\"bufferView\":0,\"attributes\":{\"POSITION\":0}}}}]}],"
+		"\"nodes\":[{\"mesh\":0}],\"scenes\":[{\"nodes\":[0]}],\"scene\":0}";
+	std::vector<unsigned char> glb;
+	//文件头（magic ＋ 版本 ＋ 总长稍后回填）
+	glb.push_back('g'); glb.push_back('l'); glb.push_back('T'); glb.push_back('F');
+	glb.resize(12, 0u);
+	const uint32_t version = 2u;
+	std::memcpy(glb.data() + 4, &version, 4);
+	//JSON 块（空格补齐）
+	std::vector<unsigned char> json_bytes(json_text.begin(), json_text.end());
+	while (json_bytes.size() % 4u != 0u)
+		json_bytes.push_back(static_cast<unsigned char>(' '));
+	const uint32_t json_length = static_cast<uint32_t>(json_bytes.size());
+	const uint32_t json_type = 0x4E4F534Au;
+	glb.insert(glb.end(), reinterpret_cast<const unsigned char*>(&json_length),
+		reinterpret_cast<const unsigned char*>(&json_length) + 4);
+	glb.insert(glb.end(), reinterpret_cast<const unsigned char*>(&json_type),
+		reinterpret_cast<const unsigned char*>(&json_type) + 4);
+	glb.insert(glb.end(), json_bytes.begin(), json_bytes.end());
+	//BIN 块（零补齐）
+	std::vector<unsigned char> bin_bytes = compressed;
+	while (bin_bytes.size() % 4u != 0u)
+		bin_bytes.push_back(0u);
+	const uint32_t bin_length = static_cast<uint32_t>(bin_bytes.size());
+	const uint32_t bin_type = 0x004E4942u;
+	glb.insert(glb.end(), reinterpret_cast<const unsigned char*>(&bin_length),
+		reinterpret_cast<const unsigned char*>(&bin_length) + 4);
+	glb.insert(glb.end(), reinterpret_cast<const unsigned char*>(&bin_type),
+		reinterpret_cast<const unsigned char*>(&bin_type) + 4);
+	glb.insert(glb.end(), bin_bytes.begin(), bin_bytes.end());
+	const uint32_t total_length = static_cast<uint32_t>(glb.size());
+	std::memcpy(glb.data() + 8, &total_length, 4);
+
+	//写入并加载
+	const std::string path = gltf_bin_write("draco_quad.glb", glb);
+	SilverEngine::Gltf_Asset asset;
+	ASSERT_TRUE(SilverEngine::Gltf_Loader::load_file(path, asset));
+	EXPECT_TRUE(asset.draco_compressed);
+	ASSERT_EQ(asset.meshes.size(), 1u);
+	ASSERT_EQ(asset.meshes[0].primitives.size(), 1u);
+	const SilverEngine::Gltf_Primitive& primitive = asset.meshes[0].primitives[0];
+	EXPECT_EQ(primitive.data.vertices.size(), 4u);
+	EXPECT_EQ(primitive.data.indices.size(), 6u);
+	//仅 POSITION：法线补齐为 +Z，UV 为 0
+	for (const SilverEngine::Vertex& vertex : primitive.data.vertices)
+	{
+		EXPECT_NEAR(vertex.normal[0], 0.0f, 1e-4f);
+		EXPECT_NEAR(vertex.normal[1], 0.0f, 1e-4f);
+		EXPECT_NEAR(vertex.normal[2], 1.0f, 1e-4f);
+		EXPECT_FLOAT_EQ(vertex.uv[0], 0.0f);
+		EXPECT_FLOAT_EQ(vertex.uv[1], 0.0f);
+	}
+	//位置（量化误差容忍）
+	bool corner_found = false;
+	for (const SilverEngine::Vertex& vertex : primitive.data.vertices)
+	{
+		if (std::fabs(vertex.position[0] - 1.0f) < 0.01f
+			&& std::fabs(vertex.position[1] - 1.0f) < 0.01f)
+			corner_found = true;
+	}
+	EXPECT_TRUE(corner_found);
+	//索引越界检查
+	for (const uint32_t index : primitive.data.indices)
+		EXPECT_LT(index, primitive.data.vertices.size());
 	//清理临时文件
 	gltf_remove(path);
 }
