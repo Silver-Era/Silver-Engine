@@ -281,7 +281,7 @@ namespace SilverEngine
         构建骨架（骨骼节点 ＋ 蒙皮簇骨骼节点 ＋ 其祖先）
         按节点深度升序登记，保证父下标小于自身下标；骨骼名重复时追加序号保证唯一。
         */
-        bool skeleton_build(const ufbx_scene* scene, Fbx_Asset& asset,
+        bool skeleton_build(const ufbx_scene* scene, double unit_scale, Fbx_Asset& asset,
             unordered_map<const ufbx_node*, int32_t>& bone_map)
         {
             //候选节点集合与簇映射
@@ -355,10 +355,10 @@ namespace SilverEngine
                     if (parent_it != bone_map.end())
                         bone.parent = parent_it->second;
                 }
-                //局部绑定变换
-                bone.bind_translation[0] = static_cast<float>(node->local_transform.translation.x);
-                bone.bind_translation[1] = static_cast<float>(node->local_transform.translation.y);
-                bone.bind_translation[2] = static_cast<float>(node->local_transform.translation.z);
+                //局部绑定变换（平移按单位归一化缩放）
+                bone.bind_translation[0] = static_cast<float>(node->local_transform.translation.x * unit_scale);
+                bone.bind_translation[1] = static_cast<float>(node->local_transform.translation.y * unit_scale);
+                bone.bind_translation[2] = static_cast<float>(node->local_transform.translation.z * unit_scale);
                 bone.bind_rotation[0] = static_cast<float>(node->local_transform.rotation.x);
                 bone.bind_rotation[1] = static_cast<float>(node->local_transform.rotation.y);
                 bone.bind_rotation[2] = static_cast<float>(node->local_transform.rotation.z);
@@ -369,7 +369,20 @@ namespace SilverEngine
                 //逆绑定矩阵（蒙皮簇的几何到骨骼矩阵；无簇保持单位阵）
                 auto cluster_it = cluster_of.find(node);
                 if (cluster_it != cluster_of.end())
+                {
                     matrix_to_column_major(cluster_it->second->geometry_to_bone, bone.inverse_bind);
+                    //单位归一化：左乘均匀缩放 S（前三行（含平移列）按比例缩放，底行保持不变）
+                    if (unit_scale != 1.0)
+                    {
+                        for (size_t component = 0; component < 16; ++component)
+                        {
+                            if (component % 4 == 3)
+                                continue;
+                            bone.inverse_bind[component] = static_cast<float>(
+                                static_cast<double>(bone.inverse_bind[component]) * unit_scale);
+                        }
+                    }
+                }
                 bone_map.emplace(node, static_cast<int32_t>(asset.bones.size()));
                 asset.bones.push_back(std::move(bone));
             }
@@ -389,7 +402,7 @@ namespace SilverEngine
         提取单个节点网格
         按面材质分组为图元；静态图元烘焙节点几何世界变换，蒙皮图元保留局部坐标（由逆绑定矩阵承载绑定姿态）。
         */
-        bool mesh_extract(const ufbx_node* node, Fbx_Asset& asset,
+        bool mesh_extract(const ufbx_node* node, double unit_scale, Fbx_Asset& asset,
             const unordered_map<const ufbx_material*, int>& material_map,
             const unordered_map<const ufbx_node*, int32_t>& bone_map, Fbx_Mesh& mesh_out)
         {
@@ -469,10 +482,15 @@ namespace SilverEngine
                         else
                         {
                             vertex_index = static_cast<uint32_t>(builder.primitive.data.vertices.size());
-                            //位置
+                            //位置（静态图元烘焙节点世界变换后按单位归一化缩放）
                             ufbx_vec3 position = ufbx_get_vertex_vec3(&mesh->vertex_position, mesh_index);
                             if (bake_transform)
+                            {
                                 position = matrix_point(node->geometry_to_world, position);
+                                position.x = static_cast<ufbx_real>(static_cast<double>(position.x) * unit_scale);
+                                position.y = static_cast<ufbx_real>(static_cast<double>(position.y) * unit_scale);
+                                position.z = static_cast<ufbx_real>(static_cast<double>(position.z) * unit_scale);
+                            }
                             //法线
                             ufbx_vec3 normal{};
                             normal.x = 0.0f;
@@ -664,9 +682,9 @@ namespace SilverEngine
             return true;
         }
 
-        //追加 vec3 通道轨道（时间转秒、严格递增；重复时间以较晚关键帧覆盖）
+        //追加 vec3 通道轨道（时间转秒、严格递增；重复时间以较晚关键帧覆盖；平移通道按单位归一化缩放）
         bool track_append_vec3(Fbx_Animation& animation, const string& bone_name, Fbx_Channel channel,
-            const ufbx_baked_vec3* keys, size_t count, float& max_time)
+            const ufbx_baked_vec3* keys, size_t count, float& max_time, double unit_scale)
         {
             Fbx_Animation_Track track;
             track.bone = bone_name;
@@ -680,10 +698,11 @@ namespace SilverEngine
                 const float time = raw_time < 0.0 ? 0.0f : static_cast<float>(raw_time);
                 if (!std::isfinite(time))
                     continue;
+                const double value_scale = channel == Fbx_Channel::Translation ? unit_scale : 1.0;
                 const float value[4] = {
-                    static_cast<float>(keys[index].value.x),
-                    static_cast<float>(keys[index].value.y),
-                    static_cast<float>(keys[index].value.z),
+                    static_cast<float>(keys[index].value.x * value_scale),
+                    static_cast<float>(keys[index].value.y * value_scale),
+                    static_cast<float>(keys[index].value.z * value_scale),
                     0.0f };
                 if (!std::isfinite(value[0]) || !std::isfinite(value[1]) || !std::isfinite(value[2]))
                     continue;
@@ -761,7 +780,7 @@ namespace SilverEngine
         提取动画（逐动画栈烘焙为线性关键帧）
         trim_start_time 把各段起点归零；烘焙失败或时长非法返回假（整体拒绝，不做部分构建）。
         */
-        bool animations_extract(const ufbx_scene* scene, vector<Fbx_Animation>& animations_out)
+        bool animations_extract(const ufbx_scene* scene, double unit_scale, vector<Fbx_Animation>& animations_out)
         {
             for (size_t stack_index = 0; stack_index < scene->anim_stacks.count; ++stack_index)
             {
@@ -808,11 +827,11 @@ namespace SilverEngine
                     if (bone_name.empty())
                         continue;
                     track_append_vec3(animation, bone_name, Fbx_Channel::Translation,
-                        baked_node.translation_keys.data, baked_node.translation_keys.count, max_time);
+                        baked_node.translation_keys.data, baked_node.translation_keys.count, max_time, unit_scale);
                     track_append_quat(animation, bone_name, Fbx_Channel::Rotation,
                         baked_node.rotation_keys.data, baked_node.rotation_keys.count, max_time);
                     track_append_vec3(animation, bone_name, Fbx_Channel::Scale,
-                        baked_node.scale_keys.data, baked_node.scale_keys.count, max_time);
+                        baked_node.scale_keys.data, baked_node.scale_keys.count, max_time, 1.0);
                 }
 
                 //时长取烘焙播放时长与最大关键帧时间较大者
@@ -882,6 +901,15 @@ namespace SilverEngine
         }
         std::unique_ptr<ufbx_scene, void(*)(ufbx_scene*)> scene_guard(scene, ufbx_free_scene);
 
+        //单位归一化比例（1 世界单位 = unit_meters 米；目标为 1 米，坐标乘 unit_meters）
+        double unit_scale = 1.0;
+        if (options.normalize_units)
+        {
+            const double unit_meters = static_cast<double>(scene->settings.unit_meters);
+            if (std::isfinite(unit_meters) && unit_meters > 0.0)
+                unit_scale = unit_meters;
+        }
+
         Fbx_Asset asset;
         //纹理
         unordered_map<const ufbx_texture*, int> texture_map;
@@ -900,7 +928,7 @@ namespace SilverEngine
         unordered_map<const ufbx_node*, int32_t> bone_map;
         if (options.load_skeleton)
         {
-            if (!skeleton_build(scene, asset, bone_map))
+            if (!skeleton_build(scene, unit_scale, asset, bone_map))
                 return false;
         }
         //网格（逐节点提取）
@@ -911,7 +939,7 @@ namespace SilverEngine
                 || node->is_geometry_transform_helper)
                 continue;
             Fbx_Mesh mesh;
-            if (!mesh_extract(node, asset, material_map, bone_map, mesh))
+            if (!mesh_extract(node, unit_scale, asset, material_map, bone_map, mesh))
                 return false;
             if (!mesh.primitives.empty())
                 asset.meshes.push_back(std::move(mesh));
@@ -919,7 +947,7 @@ namespace SilverEngine
         //动画
         if (options.load_animation)
         {
-            if (!animations_extract(scene, asset.animations))
+            if (!animations_extract(scene, unit_scale, asset.animations))
                 return false;
         }
 

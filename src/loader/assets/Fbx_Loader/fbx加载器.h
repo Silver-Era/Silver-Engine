@@ -189,6 +189,14 @@ namespace SilverEngine
         bool load_skeleton = true;
         //是否解析动画
         bool load_animation = true;
+        /*
+        是否把世界单位自动归一化为米（默认开启，2026-12-17 新增）
+        按 FBX GlobalSettings 的 UnitScaleFactor（ufbx settings.unit_meters）缩放：
+        厘米口径（unit_meters = 0.01）整体 ×0.01，米口径（1.0）保持不变。
+        缩放范围：静态图元顶点位置、骨骼绑定平移、逆绑定矩阵线性与平移、动画平移关键帧；
+        旋转、缩放、法线与蒙皮网格局部顶点不变（蒙皮公式下等价于世界整体缩放）。
+        */
+        bool normalize_units = true;
     };
 
     /*
