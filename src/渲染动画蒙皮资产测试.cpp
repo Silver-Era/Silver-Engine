@@ -7,6 +7,8 @@
 #include <gtest/gtest.h>
 
 #include "Engine/EngineRenderer/src/render/Asset/蒙皮资产.h"
+//单演员骨骼数上限
+#include "Engine/EngineRenderer/src/render/Animation/动画数据.h"
 
 namespace
 {
@@ -124,7 +126,7 @@ TEST_F(Renderer_Animation_SkinAsset_Test, 非法侧车拒绝)
 	write_text(std::string(TEST_DIR) + "zero.json", skin_json(0, 3));
 	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "zero.json", data, bone_count));
-	write_text(std::string(TEST_DIR) + "over.json", skin_json(65, 3));
+	write_text(std::string(TEST_DIR) + "over.json", skin_json(SilverEngine::ANIMATION_ACTOR_BONES_MAX + 1, 3));
 	EXPECT_FALSE(SilverEngine::skinned_asset_load(std::string(TEST_DIR) + "tri.obj",
 		std::string(TEST_DIR) + "over.json", data, bone_count));
 	EXPECT_EQ(bone_count, 0u);
