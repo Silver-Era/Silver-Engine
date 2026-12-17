@@ -514,3 +514,18 @@ TEST_F(Gltf_Loader_Test, 重复加载结果一致)
 	gltf_remove(gltf_path);
 	gltf_remove(bin_path);
 }
+
+//必需扩展 Draco：明确拒绝并清空输出
+TEST_F(Gltf_Loader_Test, Draco必需扩展拒绝)
+{
+	//带 KHR_draco_mesh_compression 必需扩展的最小 glTF
+	const std::string path = gltf_text_write("draco.gltf",
+		"{\"asset\":{\"version\":\"2.0\"},"
+		"\"extensionsRequired\":[\"KHR_draco_mesh_compression\"],"
+		"\"meshes\":[{\"primitives\":[{\"attributes\":{}}]}]}");
+	SilverEngine::Gltf_Asset asset;
+	EXPECT_FALSE(SilverEngine::Gltf_Loader::load_file(path, asset));
+	EXPECT_TRUE(asset.meshes.empty());
+	//清理临时文件
+	gltf_remove(path);
+}

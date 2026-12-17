@@ -221,6 +221,35 @@ TEST(Texture_Image_Test, 尺寸上限拒绝)
 	EXPECT_TRUE(SilverEngine::texture_image_load(image_text("上限.bmp"), pixels, info, &error, 2));
 }
 
+//内存解码：BMP 字节解码为 RGBA8；空内存 / 非法字节 / 超限拒绝
+TEST(Texture_Image_Test, 内存解码)
+{
+	//2×2 纯红 BMP 字节
+	const std::vector<uint8_t> bytes = bmp_build(2, 2);
+	SilverEngine::Texture_Image_Info info;
+	std::vector<uint8_t> pixels;
+	ASSERT_TRUE(SilverEngine::texture_image_load_memory(bytes.data(), bytes.size(), pixels, info));
+	EXPECT_EQ(info.width, 2u);
+	EXPECT_EQ(info.height, 2u);
+	ASSERT_EQ(pixels.size(), 16u);
+	EXPECT_EQ(pixels[0], 255u);
+	EXPECT_EQ(pixels[1], 0u);
+	EXPECT_EQ(pixels[2], 0u);
+	EXPECT_EQ(pixels[3], 255u);
+
+	//空内存拒绝并清空输出
+	pixels.assign(4, 7);
+	std::string error;
+	EXPECT_FALSE(SilverEngine::texture_image_load_memory(nullptr, 0, pixels, info, &error));
+	EXPECT_TRUE(pixels.empty());
+	EXPECT_FALSE(error.empty());
+	//非法字节拒绝
+	const uint8_t junk[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+	EXPECT_FALSE(SilverEngine::texture_image_load_memory(junk, sizeof(junk), pixels, info));
+	//尺寸上限拒绝
+	EXPECT_FALSE(SilverEngine::texture_image_load_memory(bytes.data(), bytes.size(), pixels, info, &error, 1));
+}
+
 //内容哈希：同文件稳定、不同文件不同
 TEST(Texture_Image_Test, 内容哈希稳定)
 {
