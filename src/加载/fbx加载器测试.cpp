@@ -111,10 +111,10 @@ TEST(Fbx_Loader_Test, 最小ASCII解析)
 	EXPECT_TRUE(primitive.skinned_vertices.empty());
 	EXPECT_EQ(primitive.bone_count, 0u);
 
-	//位置与 UV（缺 UV 填 0）
+	//位置与 UV（缺 UV 填 0；默认单位归一化：UnitScaleFactor = 1 → 厘米口径 ×0.01）
 	EXPECT_FLOAT_EQ(primitive.data.vertices[0].position[0], 0.0f);
-	EXPECT_FLOAT_EQ(primitive.data.vertices[1].position[0], 1.0f);
-	EXPECT_FLOAT_EQ(primitive.data.vertices[2].position[1], 1.0f);
+	EXPECT_FLOAT_EQ(primitive.data.vertices[1].position[0], 0.01f);
+	EXPECT_FLOAT_EQ(primitive.data.vertices[2].position[1], 0.01f);
 	EXPECT_FLOAT_EQ(primitive.data.vertices[0].uv[0], 0.0f);
 	EXPECT_FLOAT_EQ(primitive.data.vertices[0].uv[1], 0.0f);
 
@@ -151,6 +151,15 @@ TEST(Fbx_Loader_Test, 选项与体量上限)
 	ASSERT_TRUE(SilverEngine::Fbx_Loader::load_file(fbx_text("三角选项.fbx"), asset, options));
 	EXPECT_EQ(asset.meshes.size(), 1u);
 	EXPECT_TRUE(asset.animations.empty());
+
+	//关闭单位归一化：保留 FBX 原始数值
+	SilverEngine::Fbx_Load_Options raw_options;
+	raw_options.normalize_units = false;
+	SilverEngine::Fbx_Asset raw_asset;
+	ASSERT_TRUE(SilverEngine::Fbx_Loader::load_file(fbx_text("三角选项.fbx"), raw_asset, raw_options));
+	ASSERT_EQ(raw_asset.meshes.size(), 1u);
+	ASSERT_FALSE(raw_asset.meshes[0].primitives.empty());
+	EXPECT_FLOAT_EQ(raw_asset.meshes[0].primitives[0].data.vertices[1].position[0], 1.0f);
 
 	//体量上限小于文件实际大小
 	options.file_size_limit = 8;
