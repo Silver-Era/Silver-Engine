@@ -5,6 +5,12 @@
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 //OBJ 解析结果类型（后台线程解析，主线程建资源）
 #include "Engine/EngineRenderer/src/render/Asset/资产加载.h"
+//FBX / glTF 渲染加载（按扩展名分派）
+#include "Engine/EngineRenderer/src/render/Asset/渲染fbx加载.h"
+#include "Engine/EngineRenderer/src/render/Asset/渲染gltf加载.h"
+//FBX / glTF 解析器（异步解析）
+#include "Engine/EngineFoundation/src/loader/assets/Fbx_Loader/fbx加载器.h"
+#include "Engine/EngineFoundation/src/loader/assets/Gltf_Loader/gltf加载器.h"
 
 //异步任务与容器
 
@@ -33,6 +39,8 @@ namespace SilverEngine
 			{
 				//材质句柄集合
 				std::vector<Material_Handle> handles;
+				//材质创建时一并产生的贴图句柄（FBX / glTF；卸载时一并释放）
+				std::vector<uint64_t> textures;
 				//引用计数（≥ 1）
 				uint32_t refs = 0;
 			};
@@ -48,16 +56,33 @@ namespace SilverEngine
 			std::map<std::string, 动画条目> animation;
 		};
 
+		//异步解析格式
+		enum class 异步格式
+		{
+			//OBJ
+			obj,
+			//FBX
+			fbx,
+			//glTF / GLB
+			gltf
+		};
+
 		/*
 		异步网格任务状态
-		future 完成后才读取 data；handle / built 只在主线程轮询里写，故无需加锁。
+		future 完成后才读取 data / fbx / gltf；handle / built 只在主线程轮询里写，故无需加锁。
 		*/
 		struct 异步网格状态
 		{
 			//后台解析任务（结果为「是否解析成功」）
 			std::future<bool> future;
-			//解析结果（顶点 / 索引 / 分段 / 材质名）
+			//解析格式
+			异步格式 format = 异步格式::obj;
+			//解析结果（OBJ：顶点 / 索引 / 分段 / 材质名）
 			Mesh_File_Data data;
+			//解析结果（FBX）
+			Fbx_Asset fbx;
+			//解析结果（glTF / GLB）
+			Gltf_Asset gltf;
 			//是否已取过 future 结果
 			bool settled = false;
 			//解析是否成功
@@ -99,6 +124,22 @@ namespace SilverEngine
 			}
 			return key;
 		}
+
+		//取路径扩展名（小写含点；忽略 # 选择器；无扩展名返回空串）
+		std::string 缓存扩展名小写(const std::string& path)
+		{
+			//剥离 # 选择器（.fbx#0 / .fbx#idle）
+			const std::size_t 井号 = path.rfind('#');
+			const std::string 文件路径 = 井号 == std::string::npos ? path : path.substr(0, 井号);
+			const std::size_t 点 = 文件路径.find_last_of('.');
+			if (点 == std::string::npos)
+				return std::string();
+			std::string extension = 文件路径.substr(点);
+			for (char& ch : extension)
+				if (ch >= 'A' && ch <= 'Z')
+					ch = static_cast<char>(ch - 'A' + 'a');
+			return extension;
+		}
 	}
 
 	//共享加载网格
@@ -117,9 +158,17 @@ namespace SilverEngine
 			handle_out = static_cast<Mesh_Handle>(found->second.handle);
 			return true;
 		}
-		//首次：正常加载后登记（失败不入缓存）
+		//首次：按扩展名分派加载后登记（失败不入缓存）
 		Mesh_Handle 句柄 = 0;
-		if (!renderer.resource().mesh_load_obj(句柄, path))
+		const std::string 扩展 = 缓存扩展名小写(path);
+		bool 成功 = false;
+		if (扩展 == ".fbx")
+			成功 = fbx_mesh_load(renderer, path, 句柄);
+		else if (扩展 == ".gltf" || 扩展 == ".glb")
+			成功 = gltf_mesh_load(renderer, path, 句柄);
+		else
+			成功 = renderer.resource().mesh_load_obj(句柄, path);
+		if (!成功)
 			return false;
 		缓存条目 entry;
 		entry.handle = 句柄;
@@ -234,11 +283,34 @@ namespace SilverEngine
 			return false;
 		//任务状态
 		auto state = std::make_shared<异步网格状态>();
-		//后台解析（结果直接写进 state->data；future 的同步语义保证轮询时可见）
-		state->future = std::async(std::launch::async, [state, path]() -> bool
+		//按扩展名分派后台解析
+		const std::string 扩展 = 缓存扩展名小写(path);
+		if (扩展 == ".fbx")
 		{
-			return obj_mesh_load(path, state->data);
-		});
+			state->format = 异步格式::fbx;
+			state->future = std::async(std::launch::async, [state, path]() -> bool
+			{
+				Fbx_Load_Options 选项;
+				选项.load_animation = false;
+				return Fbx_Loader::load_file(path, state->fbx, 选项);
+			});
+		}
+		else if (扩展 == ".gltf" || 扩展 == ".glb")
+		{
+			state->format = 异步格式::gltf;
+			state->future = std::async(std::launch::async, [state, path]() -> bool
+			{
+				return Gltf_Loader::load_file(path, state->gltf);
+			});
+		}
+		else
+		{
+			//后台解析（结果直接写进 state->data；future 的同步语义保证轮询时可见）
+			state->future = std::async(std::launch::async, [state, path]() -> bool
+			{
+				return obj_mesh_load(path, state->data);
+			});
+		}
 		task.state = state;
 		return true;
 	}
@@ -274,9 +346,21 @@ namespace SilverEngine
 			if (!state->parse_ok)
 				return false;
 		}
-		//成功：主线程建网格（分段随数据一并提交）
+		//成功：主线程按格式建网格
 		Mesh_Handle 句柄 = 0;
-		if (state->data.sections.empty())
+		if (state->format == 异步格式::fbx)
+		{
+			//FBX：静态分段或蒙皮网格
+			if (!fbx_mesh_build(renderer, state->fbx, 句柄))
+				return false;
+		}
+		else if (state->format == 异步格式::gltf)
+		{
+			//glTF / GLB：静态分段网格
+			if (!gltf_mesh_build(renderer, state->gltf, 句柄))
+				return false;
+		}
+		else if (state->data.sections.empty())
 		{
 			//无分段：按纯网格创建
 			if (!renderer.resource().mesh_load(句柄, state->data.data))
@@ -311,12 +395,22 @@ namespace SilverEngine
 			handles_out = found->second.handles;
 			return true;
 		}
-		//首次：解析并登记
+		//首次：按扩展名分派解析并登记
 		std::vector<Material_Handle> handles;
-		if (!renderer.resource().material_load_mtl(handles, path))
+		std::vector<uint64_t> textures;
+		const std::string 扩展 = 缓存扩展名小写(path);
+		bool 成功 = false;
+		if (扩展 == ".fbx")
+			成功 = fbx_material_load(renderer, path, handles, nullptr, &textures);
+		else if (扩展 == ".gltf" || 扩展 == ".glb")
+			成功 = gltf_material_load(renderer, path, handles, nullptr, &textures);
+		else
+			成功 = renderer.resource().material_load_mtl(handles, path);
+		if (!成功)
 			return false;
 		渲染器缓存::材质条目 entry;
 		entry.handles = handles;
+		entry.textures = std::move(textures);
 		entry.refs = 1;
 		缓存.material.emplace(key, entry);
 		handles_out = handles;
@@ -337,9 +431,11 @@ namespace SilverEngine
 			found->second.refs -= 1;
 			return;
 		}
-		//归零：卸载全部材质并删条目
+		//归零：卸载全部材质与配套贴图并删条目
 		for (Material_Handle handle : found->second.handles)
 			renderer.resource().material_unload(handle);
+		for (uint64_t texture : found->second.textures)
+			renderer.resource().texture_unload(texture);
 		缓存.material.erase(found);
 	}
 
@@ -359,11 +455,64 @@ namespace SilverEngine
 			clip_out = found->second.clip;
 			return true;
 		}
-		//首次：解析并登记（禁用抛出式分配）
+		//首次：按格式分派解析并登记（禁用抛出式分配）
 		std::shared_ptr<Animation_Clip> clip(new(std::nothrow) Animation_Clip());
 		if (!clip)
 			return false;
-		if (!animation_clip_load_file(path, *clip))
+		//分离可选选择器（.fbx#下标 / .fbx#动画名）
+		std::string 文件路径 = path;
+		std::string 选择器;
+		const std::size_t 井号 = path.rfind('#');
+		if (井号 != std::string::npos)
+		{
+			文件路径 = path.substr(0, 井号);
+			选择器 = path.substr(井号 + 1);
+		}
+		if (缓存扩展名小写(文件路径) == ".fbx")
+		{
+			//FBX 动画：解析一次后按选择器选段（缺省首段）
+			Fbx_Load_Options 选项;
+			选项.load_skeleton = false;
+			Fbx_Asset 资产;
+			if (!Fbx_Loader::load_file(文件路径, 资产, 选项))
+				return false;
+			uint32_t 下标 = 0;
+			if (!选择器.empty())
+			{
+				//判断是否纯数字
+				bool 纯数字 = true;
+				for (char 字符 : 选择器)
+					if (字符 < '0' || 字符 > '9')
+						纯数字 = false;
+				if (纯数字)
+				{
+					//数字选择器按下标解析（限制合理范围避免溢出）
+					for (char 字符 : 选择器)
+					{
+						下标 = 下标 * 10u + static_cast<uint32_t>(字符 - '0');
+						if (下标 > 100000u)
+							return false;
+					}
+				}
+				else
+				{
+					//名称选择器按动画名匹配
+					bool 命中 = false;
+					for (std::size_t 索引 = 0; 索引 < 资产.animations.size(); ++索引)
+						if (资产.animations[索引].name == 选择器)
+						{
+							下标 = static_cast<uint32_t>(索引);
+							命中 = true;
+							break;
+						}
+					if (!命中)
+						return false;
+				}
+			}
+			if (!fbx_animation_build(资产, 下标, *clip))
+				return false;
+		}
+		else if (!animation_clip_load_file(path, *clip))
 			return false;
 		渲染器缓存::动画条目 entry;
 		entry.clip = clip;
@@ -426,6 +575,8 @@ namespace SilverEngine
 				return false;
 			for (Material_Handle handle : found->second.handles)
 				renderer.resource().material_unload(handle);
+			for (uint64_t texture : found->second.textures)
+				renderer.resource().texture_unload(texture);
 			缓存.material.erase(found);
 			return true;
 		}
