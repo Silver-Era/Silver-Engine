@@ -197,6 +197,17 @@ if(MSVC)
 endif()
 target_sources(EngineFoundation PRIVATE "${UFBX_SOURCE}")
 
+# ---------- Draco ---------- glTF KHR_draco_mesh_compression 解码库（源码直接编入本层静态库）
+# 来源 / 版本 / 使用范围见 external/draco/README.md；不生成独立库目标，避免改变层间链接契约。
+set(DRACO_ROOT "${PROJECT_ROOT_DIR}/external/draco")
+file(GLOB_RECURSE DRACO_SOURCES CONFIGURE_DEPENDS "${DRACO_ROOT}/src/draco/*.cc")
+list(FILTER DRACO_SOURCES EXCLUDE REGEX "/draco/(tools|maya|unity|javascript|io|scene|material|texture|animation)/")
+list(FILTER DRACO_SOURCES EXCLUDE REGEX "/[^/]*test[^/]*\\.cc$")
+set_source_files_properties(${DRACO_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+target_include_directories(EngineFoundation PRIVATE "${DRACO_ROOT}" "${DRACO_ROOT}/src")
+target_compile_definitions(EngineFoundation PRIVATE DRACO_CMAKE=1)
+target_sources(EngineFoundation PRIVATE ${DRACO_SOURCES})
+
 # =============================================================================
 # 3.2 版次锚点（头 / 库同版次由链接期符号强制）
 # =============================================================================

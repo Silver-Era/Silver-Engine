@@ -6,6 +6,9 @@
 #include "gltf转换.h"
 //日志系统
 #include "src/log/日志系统运行包.h"
+//Draco 解码器（仅本实现单元使用，不进入对外头）
+#include "draco/compression/decode.h"
+#include "draco/mesh/mesh.h"
 
 namespace SilverEngine
 {
@@ -443,6 +446,264 @@ namespace SilverEngine
             matrix[15] = 1.0f;
         }
 
+        //Draco 压缩扩展名
+        const char* const draco_extension_name = "KHR_draco_mesh_compression";
+
+        //Draco 顶点去重键（各属性映射值下标）
+        struct Draco_Vertex_Key
+        {
+            //位置属性值下标
+            uint32_t position = 0;
+            //法线属性值下标
+            uint32_t normal = 0;
+            //纹理坐标属性值下标
+            uint32_t uv = 0;
+
+            //相等比较
+            bool operator==(const Draco_Vertex_Key& other) const
+            {
+                return position == other.position && normal == other.normal && uv == other.uv;
+            }
+        };
+
+        //Draco 顶点去重键哈希
+        struct Draco_Vertex_Key_Hash
+        {
+            //哈希计算（FNV 变体混合三下标）
+            size_t operator()(const Draco_Vertex_Key& key) const
+            {
+                uint64_t value = key.position;
+                value = value * 1099511628211ull ^ key.normal;
+                value = value * 1099511628211ull ^ key.uv;
+                return static_cast<size_t>(value);
+            }
+        };
+
+        //取图元的 Draco 压缩扩展（不存在返回空）
+        const tinygltf::Value* draco_extension_get(const tinygltf::Primitive& primitive)
+        {
+            auto found = primitive.extensions.find(draco_extension_name);
+            if (found == primitive.extensions.end())
+                return nullptr;
+            return &found->second;
+        }
+
+        //取 Draco 扩展属性映射中的唯一属性 id（未提供返回 -1）
+        int draco_attribute_id_get(const tinygltf::Value& extension, const char* semantic)
+        {
+            if (!extension.IsObject() || !extension.Has("attributes"))
+                return -1;
+            const tinygltf::Value& attributes = extension.Get("attributes");
+            if (!attributes.IsObject() || !attributes.Has(semantic))
+                return -1;
+            const tinygltf::Value& value = attributes.Get(semantic);
+            if (!value.IsInt())
+                return -1;
+            return value.Get<int>();
+        }
+
+        //取 Draco 压缩数据切片
+        bool draco_buffer_view_get(const tinygltf::Model& model, int view_index,
+            const unsigned char*& data_out, size_t& size_out, string& error)
+        {
+            //bufferView 下标非法
+            if (view_index < 0 || static_cast<size_t>(view_index) >= model.bufferViews.size())
+            {
+                error = "Draco bufferView 下标非法";
+                return false;
+            }
+            const tinygltf::BufferView& view = model.bufferViews[static_cast<size_t>(view_index)];
+            //bufferView 指向的缓冲区非法
+            if (view.buffer < 0 || static_cast<size_t>(view.buffer) >= model.buffers.size())
+            {
+                error = "Draco bufferView 缓冲区非法";
+                return false;
+            }
+            const vector<unsigned char>& buffer = model.buffers[static_cast<size_t>(view.buffer)].data;
+            //压缩数据越界或为空
+            if (view.byteOffset > buffer.size() || view.byteLength > buffer.size() - view.byteOffset)
+            {
+                error = "Draco 压缩数据越界";
+                return false;
+            }
+            if (view.byteLength == 0)
+            {
+                error = "Draco 压缩数据为空";
+                return false;
+            }
+            data_out = buffer.data() + view.byteOffset;
+            size_out = static_cast<size_t>(view.byteLength);
+            return true;
+        }
+
+        //读取 Draco 属性值（按属性映射值下标转 float）
+        bool draco_attribute_value_read(const draco::PointAttribute* attribute, uint32_t value_index,
+            int components, float* out)
+        {
+            //属性为空或分量不足
+            if (attribute == nullptr || attribute->num_components() < components)
+                return false;
+            //属性值下标越界
+            if (static_cast<size_t>(value_index) >= attribute->size())
+                return false;
+            return attribute->ConvertValue<float>(draco::AttributeValueIndex(value_index),
+                static_cast<int8_t>(components), out);
+        }
+
+        /*
+        Draco 压缩图元转换（KHR_draco_mesh_compression）
+        解码为三角网格后按 POSITION / NORMAL / TEXCOORD_0 属性映射值下标去重生成引擎顶点；
+        仅 POSITION 时缺法线由 normals_fill 补齐、缺 UV 填 0；失败整份拒绝。
+        */
+        Primitive_Result draco_primitive_convert(const tinygltf::Model& model,
+            const tinygltf::Primitive& primitive, Gltf_Primitive& out, string& error)
+        {
+            const tinygltf::Value* extension = draco_extension_get(primitive);
+            //扩展结构非法或缺少 bufferView
+            if (extension == nullptr || !extension->IsObject() || !extension->Has("bufferView")
+                || !extension->Get("bufferView").IsInt())
+            {
+                error = "Draco 扩展缺少 bufferView";
+                return Primitive_Result::fail;
+            }
+            //属性映射
+            const int position_id = draco_attribute_id_get(*extension, "POSITION");
+            const int normal_id = draco_attribute_id_get(*extension, "NORMAL");
+            const int texcoord_id = draco_attribute_id_get(*extension, "TEXCOORD_0");
+            if (position_id < 0)
+            {
+                error = "Draco 扩展缺少 POSITION 属性";
+                return Primitive_Result::fail;
+            }
+            //压缩数据切片
+            const unsigned char* compressed = nullptr;
+            size_t compressed_size = 0;
+            const int view_index = extension->Get("bufferView").Get<int>();
+            if (!draco_buffer_view_get(model, view_index, compressed, compressed_size, error))
+                return Primitive_Result::fail;
+
+            //Draco 解码（仅接受三角网格）
+            draco::DecoderBuffer buffer;
+            buffer.Init(reinterpret_cast<const char*>(compressed), compressed_size);
+            draco::Decoder decoder;
+            auto geometry_type = draco::Decoder::GetEncodedGeometryType(&buffer);
+            if (!geometry_type.ok())
+            {
+                error = std::format("Draco 几何类型识别失败（{}）", geometry_type.status().error_msg());
+                return Primitive_Result::fail;
+            }
+            if (geometry_type.value() != draco::TRIANGULAR_MESH)
+            {
+                error = "Draco 数据不是三角网格";
+                return Primitive_Result::fail;
+            }
+            auto decoded = decoder.DecodeMeshFromBuffer(&buffer);
+            if (!decoded.ok() || decoded.value() == nullptr)
+            {
+                error = std::format("Draco 网格解码失败（{}）", decoded.status().error_msg());
+                return Primitive_Result::fail;
+            }
+            std::unique_ptr<draco::Mesh> mesh = std::move(decoded).value();
+            if (mesh->num_points() == 0 || mesh->num_faces() == 0)
+            {
+                error = "Draco 解码结果为空";
+                return Primitive_Result::fail;
+            }
+
+            //属性指针（位置必需，法线与 UV 可缺）
+            const draco::PointAttribute* position_attribute =
+                mesh->GetAttributeByUniqueId(static_cast<uint32_t>(position_id));
+            if (position_attribute == nullptr || position_attribute->num_components() < 3)
+            {
+                error = "Draco POSITION 属性无效";
+                return Primitive_Result::fail;
+            }
+            const draco::PointAttribute* normal_attribute = normal_id >= 0
+                ? mesh->GetAttributeByUniqueId(static_cast<uint32_t>(normal_id)) : nullptr;
+            if (normal_attribute != nullptr && normal_attribute->num_components() < 3)
+                normal_attribute = nullptr;
+            const draco::PointAttribute* texcoord_attribute = texcoord_id >= 0
+                ? mesh->GetAttributeByUniqueId(static_cast<uint32_t>(texcoord_id)) : nullptr;
+            if (texcoord_attribute != nullptr && texcoord_attribute->num_components() < 2)
+                texcoord_attribute = nullptr;
+
+            //索引数量上限
+            const size_t face_count = static_cast<size_t>(mesh->num_faces());
+            if (face_count * 3u > gltf_detail::max_indices)
+            {
+                error = "Draco 图元索引数量超限";
+                return Primitive_Result::fail;
+            }
+
+            //逐面装配并去重
+            Mesh_Data data;
+            data.indices.reserve(face_count * 3u);
+            std::unordered_map<Draco_Vertex_Key, uint32_t, Draco_Vertex_Key_Hash> vertex_map;
+            vertex_map.reserve(static_cast<size_t>(mesh->num_points()));
+            for (size_t face_index = 0; face_index < face_count; ++face_index)
+            {
+                const draco::Mesh::Face& face =
+                    mesh->face(draco::FaceIndex(static_cast<uint32_t>(face_index)));
+                for (size_t corner = 0; corner < 3; ++corner)
+                {
+                    const draco::PointIndex point_index = face[corner];
+                    Draco_Vertex_Key key;
+                    key.position = position_attribute->mapped_index(point_index).value();
+                    if (normal_attribute != nullptr)
+                        key.normal = normal_attribute->mapped_index(point_index).value();
+                    if (texcoord_attribute != nullptr)
+                        key.uv = texcoord_attribute->mapped_index(point_index).value();
+                    auto found = vertex_map.find(key);
+                    uint32_t vertex_index = 0;
+                    //已有同属性组合：复用顶点
+                    if (found != vertex_map.end())
+                        vertex_index = found->second;
+                    else
+                    {
+                        //顶点数量超限
+                        if (data.vertices.size() >= gltf_detail::max_attributes)
+                        {
+                            error = "Draco 图元顶点数量超限";
+                            return Primitive_Result::fail;
+                        }
+                        vertex_index = static_cast<uint32_t>(data.vertices.size());
+                        Vertex vertex{};
+                        if (!draco_attribute_value_read(position_attribute, key.position, 3, vertex.position))
+                        {
+                            error = "Draco POSITION 读取失败";
+                            return Primitive_Result::fail;
+                        }
+                        if (normal_attribute != nullptr
+                            && !draco_attribute_value_read(normal_attribute, key.normal, 3, vertex.normal))
+                        {
+                            error = "Draco NORMAL 读取失败";
+                            return Primitive_Result::fail;
+                        }
+                        if (texcoord_attribute != nullptr
+                            && !draco_attribute_value_read(texcoord_attribute, key.uv, 2, vertex.uv))
+                        {
+                            error = "Draco TEXCOORD_0 读取失败";
+                            return Primitive_Result::fail;
+                        }
+                        data.vertices.push_back(vertex);
+                        vertex_map.emplace(key, vertex_index);
+                    }
+                    data.indices.push_back(vertex_index);
+                }
+            }
+            //空数据或索引非法
+            if (data.vertices.empty() || data.indices.empty() || data.indices.size() % 3u != 0)
+            {
+                error = "Draco 图元数据为空或索引非法";
+                return Primitive_Result::fail;
+            }
+            //补全缺失法线
+            normals_fill(data);
+            out.data = std::move(data);
+            out.material = primitive.material;
+            return Primitive_Result::ok;
+        }
+
         //单个图元转换（三角面）
         Primitive_Result primitive_convert(const tinygltf::Model& model,
             const tinygltf::Primitive& primitive, Gltf_Primitive& out, string& error)
@@ -453,6 +714,9 @@ namespace SilverEngine
                 logger.warn("Gltf_Loader::跳过非三角面图元（mode={}）", primitive.mode);
                 return Primitive_Result::skip;
             }
+            //Draco 压缩图元走专用解码
+            if (draco_extension_get(primitive) != nullptr)
+                return draco_primitive_convert(model, primitive, out, error);
             //缺少位置属性
             auto position_found = primitive.attributes.find("POSITION");
             if (position_found == primitive.attributes.end())
@@ -592,14 +856,13 @@ namespace SilverEngine
     bool gltf_detail::model_convert(const tinygltf::Model& model, Gltf_Asset& receiver)
     {
         receiver = Gltf_Asset{};
-        //不支持的必需扩展（Draco 压缩网格等；2026-12-16 新增明确拒绝原因）
+        //不支持的必需扩展（Draco 压缩网格已支持，其余仍拒绝）
         for (const string& extension : model.extensionsRequired)
         {
-            if (extension == "KHR_draco_mesh_compression")
-            {
-                logger.warn("Gltf_Loader:: 不支持的必需扩展（{}）：网格经 Draco 压缩，当前静态子集无法解码", extension);
-                return false;
-            }
+            if (extension == draco_extension_name)
+                continue;
+            logger.warn("Gltf_Loader:: 不支持的必需扩展（{}）", extension);
+            return false;
         }
         //集合数量超限
         if (model.nodes.size() > gltf_detail::max_objects
@@ -765,6 +1028,9 @@ namespace SilverEngine
                 //不支持的图元：跳过
                 if (result == Primitive_Result::skip)
                     continue;
+                //记录 Draco 压缩标记
+                if (draco_extension_get(primitive) != nullptr)
+                    receiver.draco_compressed = true;
                 target.primitives.push_back(std::move(converted));
             }
         }

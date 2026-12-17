@@ -175,6 +175,8 @@ namespace SilverEngine
         std::vector<Gltf_Scene> scenes;
         //默认场景下标（-1 表示未指定）
         int default_scene = -1;
+        //是否含 Draco 压缩图元（2026-12-17 新增）
+        bool draco_compressed = false;
     };
 
     /*
