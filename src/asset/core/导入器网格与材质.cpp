@@ -48,7 +48,33 @@ namespace SilverEngine
 				for (const auto& mesh : asset.meshes)
 					primitive_count += static_cast<uint32_t>(mesh.primitives.size());
 				out.item_count = primitive_count;
-				out.import = nlohmann::json::object({ {"format", "gltf"} });
+				//统计节点 / 网格 / 材质 / 纹理 / 图像与 Draco 标记
+				out.import = nlohmann::json::object({
+					{"format", "gltf"},
+					{"nodes", static_cast<uint32_t>(asset.nodes.size())},
+					{"meshes", static_cast<uint32_t>(asset.meshes.size())},
+					{"materials", static_cast<uint32_t>(asset.materials.size())},
+					{"textures", static_cast<uint32_t>(asset.textures.size())},
+					{"images", static_cast<uint32_t>(asset.images.size())},
+					{"draco", asset.draco_compressed}
+					});
+				//外部图像依赖（uri 非空且非 data: 内嵌；相对 glTF 所在目录收集）
+				const std::filesystem::path base = string_to_path(path_text).parent_path();
+				for (const Gltf_Image& image : asset.images)
+				{
+					//内嵌或无 uri 跳过
+					if (image.uri.empty() || image.uri.rfind("data:", 0) == 0)
+						continue;
+					std::string uri = image.uri;
+					for (char& ch : uri)
+					{
+						if (ch == '\\')
+							ch = '/';
+					}
+					const std::string absolute = path_to_string(
+						path_normalize(base / string_to_path(uri)));
+					import_dependency_collect(absolute, out.dependencies);
+				}
 				return true;
 			}
 
