@@ -689,6 +689,8 @@ namespace SilverEngine
 		std::vector<Mesh_Handle> meshes;
 		//本次创建的材质（同上）
 		std::vector<Material_Handle> materials;
+		//本次创建的纹理（材质贴图；由装配层释放；2026-12-16 新增）
+		std::vector<uint64_t> textures;
 		//演员动画登记（方向十 · 收敛轮 861；由装配层创建并释放调色板区间）
 		std::vector<Asset_Actor> actors;
 	};

@@ -6,6 +6,11 @@
 //骨架 / 片段资产加载与姿态求值（演员装配）
 #include "Engine/EngineRenderer/src/render/Animation/动画片段.h"
 #include "Engine/EngineRenderer/src/render/Animation/动画姿态.h"
+//FBX / glTF 渲染加载（按扩展名分派）
+#include "Engine/EngineRenderer/src/render/Asset/渲染fbx加载.h"
+#include "Engine/EngineRenderer/src/render/Asset/渲染gltf加载.h"
+//FBX 解析器（演员动画 .fbx 分派）
+#include "Engine/EngineFoundation/src/loader/assets/Fbx_Loader/fbx加载器.h"
 
 //浮动与整数
 
@@ -13,6 +18,19 @@ namespace SilverEngine
 {
 	namespace
 	{
+		//扩展名转小写（含点；无扩展名返回空串）
+		std::string 扩展名小写(const std::string& path)
+		{
+			const std::size_t cut = path.find_last_of('.');
+			if (cut == std::string::npos)
+				return std::string();
+			std::string extension = path.substr(cut);
+			for (char& ch : extension)
+				if (ch >= 'A' && ch <= 'Z')
+					ch = static_cast<char>(ch - 'A' + 'a');
+			return extension;
+		}
+
 		//材质库项（材质名与句柄按下标对齐，供实例按模板名解析）
 		struct 材质库项
 		{
@@ -43,10 +61,14 @@ namespace SilverEngine
 			//回退网格
 			for (const std::pair<std::string, Mesh_Handle>& item : 网格表)
 				renderer.resource().mesh_unload(item.second);
+			//回退材质贴图（FBX / glTF 材质创建）
+			for (uint64_t 贴图 : scene_out.textures)
+				renderer.resource().texture_unload(贴图);
 			//回退演员调色板区间
 			演员回退(renderer, scene_out);
 			scene_out.meshes.clear();
 			scene_out.materials.clear();
+			scene_out.textures.clear();
 			scene_out.objects.clear();
 		}
 	}
@@ -71,7 +93,16 @@ namespace SilverEngine
 			for (const Scene_Mesh_Ref& ref : 清单.meshes)
 			{
 				Mesh_Handle 句柄 = 0;
-				if (!renderer.resource().mesh_load_obj(句柄, 目录 + ref.path))
+				//按扩展名分派网格加载（FBX / glTF 静态；其余保持 OBJ）
+				const std::string 扩展 = 扩展名小写(ref.path);
+				bool 网格成功 = false;
+				if (扩展 == ".fbx")
+					网格成功 = fbx_mesh_load(renderer, 目录 + ref.path, 句柄);
+				else if (扩展 == ".gltf" || 扩展 == ".glb")
+					网格成功 = gltf_mesh_load(renderer, 目录 + ref.path, 句柄);
+				else
+					网格成功 = renderer.resource().mesh_load_obj(句柄, 目录 + ref.path);
+				if (!网格成功)
 				{
 					logger.warn("关卡装配:: 清单网格加载失败（{}），整体回退", ref.path);
 					//此时尚未建任何材质库
@@ -90,14 +121,29 @@ namespace SilverEngine
 			{
 				材质库项 项;
 				项.id = ref.id;
-				if (!renderer.resource().material_load_mtl(项.handles, 目录 + ref.path, &项.names))
+				//按扩展名分派材质库加载（FBX / glTF；其余保持 MTL）
+				const std::string 扩展 = 扩展名小写(ref.path);
+				std::vector<uint64_t> 贴图表;
+				bool 材质成功 = false;
+				if (扩展 == ".fbx")
+					材质成功 = fbx_material_load(renderer, 目录 + ref.path, 项.handles, &项.names, &贴图表);
+				else if (扩展 == ".gltf" || 扩展 == ".glb")
+					材质成功 = gltf_material_load(renderer, 目录 + ref.path, 项.handles, &项.names, &贴图表);
+				else
+					材质成功 = renderer.resource().material_load_mtl(项.handles, 目录 + ref.path, &项.names);
+				if (!材质成功)
 				{
 					logger.warn("关卡装配:: 清单材质库加载失败（{}），整体回退", ref.path);
+					//回退本项已建贴图
+					for (uint64_t 贴图 : 贴图表)
+						renderer.resource().texture_unload(贴图);
 					资产回退(renderer, 网格表, 材质表, scene_out);
 					return false;
 				}
 				for (Material_Handle 句柄 : 项.handles)
 					scene_out.materials.push_back(句柄);
+				for (uint64_t 贴图 : 贴图表)
+					scene_out.textures.push_back(贴图);
 				材质表.push_back(std::move(项));
 			}
 
@@ -204,8 +250,80 @@ namespace SilverEngine
 		}
 
 		/*
+		演员片段加载（2026-12-16：支持 .fbx 动画）
+		.fbx 路径可带 "#下标" 或 "#动画名" 选择动画（缺省取首段）；其余按既有 .anim JSON 加载。
+		*/
+		bool 演员片段加载(const std::string& 路径, std::shared_ptr<const Animation_Clip>& 片段)
+		{
+			片段.reset();
+			//分离可选选择器（#下标或#名称）
+			std::string 文件路径 = 路径;
+			std::string 选择器;
+			const std::size_t 井号 = 路径.rfind('#');
+			if (井号 != std::string::npos)
+			{
+				文件路径 = 路径.substr(0, 井号);
+				选择器 = 路径.substr(井号 + 1);
+			}
+			//FBX 动画分派
+			if (扩展名小写(文件路径) == ".fbx")
+			{
+				Fbx_Load_Options 选项;
+				选项.load_skeleton = false;
+				Fbx_Asset 资产;
+				if (!Fbx_Loader::load_file(文件路径, 资产, 选项))
+					return false;
+				uint32_t 下标 = 0;
+				if (!选择器.empty())
+				{
+					//判断是否纯数字
+					bool 纯数字 = true;
+					for (char 字符 : 选择器)
+						if (字符 < '0' || 字符 > '9')
+							纯数字 = false;
+					if (纯数字)
+					{
+						//数字选择器按下标解析（限制合理范围避免溢出）
+						for (char 字符 : 选择器)
+						{
+							下标 = 下标 * 10u + static_cast<uint32_t>(字符 - '0');
+							if (下标 > 100000u)
+								return false;
+						}
+					}
+					else
+					{
+						//名称选择器按动画名匹配
+						bool 命中 = false;
+						for (std::size_t 索引 = 0; 索引 < 资产.animations.size(); ++索引)
+							if (资产.animations[索引].name == 选择器)
+							{
+								下标 = static_cast<uint32_t>(索引);
+								命中 = true;
+								break;
+							}
+						if (!命中)
+							return false;
+					}
+				}
+				Animation_Clip 数据;
+				if (!fbx_animation_build(资产, 下标, 数据))
+					return false;
+				片段 = std::make_shared<const Animation_Clip>(std::move(数据));
+				return true;
+			}
+			//既有 JSON 片段
+			auto 数据 = std::make_shared<Animation_Clip>();
+			if (!animation_clip_load_file(路径, *数据))
+				return false;
+			片段 = 数据;
+			return true;
+		}
+
+		/*
 		按关卡演员声明装配（方向十 · 收敛轮 861）
 		逐演员加载骨架（必需）与片段（可选），分配调色板区间并登记到场景。
+		骨架 / 片段按扩展名分派：.fbx 走 FBX 转换，其余保持既有 JSON 加载。
 		任一演员失败即返回假；调用方统一回退（资产回退会一并回收已登记的演员区间）。
 		*/
 		bool 演员装配(Renderer& renderer, const std::vector<Level_Actor>& 声明, const std::string& 目录,
@@ -219,9 +337,12 @@ namespace SilverEngine
 					logger.warn("关卡装配:: 演员 {} 未声明骨架", 项.名称);
 					return false;
 				}
-				//骨架资产（复用系统层骨骼资产加载）
+				//骨架资产（.fbx 走 FBX 转换；其余复用系统层骨骼资产加载）
 				auto 骨架 = std::make_shared<Animation_Skeleton>();
-				if (!Animation_Skeleton::load_file(目录 + 项.骨架, *骨架))
+				const bool 骨架成功 = 扩展名小写(项.骨架) == ".fbx"
+					? fbx_skeleton_load(目录 + 项.骨架, *骨架)
+					: Animation_Skeleton::load_file(目录 + 项.骨架, *骨架);
+				if (!骨架成功)
 				{
 					logger.warn("关卡装配:: 演员 {} 骨架加载失败（{}）", 项.名称, 项.骨架);
 					return false;
@@ -230,13 +351,11 @@ namespace SilverEngine
 				std::shared_ptr<const Animation_Clip> 片段;
 				if (!项.动画.empty())
 				{
-					auto 数据 = std::make_shared<Animation_Clip>();
-					if (!animation_clip_load_file(目录 + 项.动画, *数据))
+					if (!演员片段加载(目录 + 项.动画, 片段))
 					{
 						logger.warn("关卡装配:: 演员 {} 片段加载失败（{}）", 项.名称, 项.动画);
 						return false;
 					}
-					片段 = 数据;
 				}
 				//分配调色板区间
 				uint32_t 偏移 = 0;
@@ -334,10 +453,14 @@ namespace SilverEngine
 		//材质
 		for (Material_Handle 句柄 : scene.materials)
 			renderer.resource().material_unload(句柄);
+		//材质贴图（FBX / glTF 材质创建）
+		for (uint64_t 贴图 : scene.textures)
+			renderer.resource().texture_unload(贴图);
 		//演员调色板区间（方向十 · 收敛轮 861）
 		演员回退(renderer, scene);
 		scene.meshes.clear();
 		scene.materials.clear();
+		scene.textures.clear();
 		scene.objects.clear();
 	}
 
