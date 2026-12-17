@@ -148,6 +148,8 @@ namespace SilverEngine
 		//逐类匹配
 		if (extension == ".obj" || extension == ".gltf" || extension == ".glb")
 			out = Asset_Type::Mesh;
+		else if (extension == ".fbx")
+			out = Asset_Type::Fbx;
 		else if (extension == ".mtl")
 			out = Asset_Type::Material;
 		else if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
@@ -198,6 +200,9 @@ namespace SilverEngine
 			break;
 		case Asset_Type::Manifest:
 			ok = detail::import_manifest(path_text, options, out);
+			break;
+		case Asset_Type::Fbx:
+			ok = detail::import_fbx(path_text, options, out);
 			break;
 		case Asset_Type::Config:
 			//配置文件一期只做 JSON 语法校验

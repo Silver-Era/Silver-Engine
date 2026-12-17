@@ -45,5 +45,8 @@ namespace SilverEngine
 			Import_Report& out);
 		bool import_manifest(const std::string& path_text, const Import_Options& options,
 			Import_Report& out);
+		//FBX 导入器（深度校验 ＋ 统计，2026-12-16 新增）
+		bool import_fbx(const std::string& path_text, const Import_Options& options,
+			Import_Report& out);
 	}
 }

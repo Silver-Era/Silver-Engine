@@ -8,6 +8,8 @@
 #include "Engine/EngineFoundation/src/loader/assets/Gltf_Loader/gltf加载器.h"
 //获取 MTL 解析器
 #include "Engine/EngineFoundation/src/loader/assets/Mtl_Loader/材质加载器.h"
+//获取 FBX 解析器
+#include "Engine/EngineFoundation/src/loader/assets/Fbx_Loader/fbx加载器.h"
 //获取路径字符串转换
 #include "Engine/EngineFoundation/src/detail/methods/路径字符串转换.h"
 //获取路径规范化
@@ -63,6 +65,45 @@ namespace SilverEngine
 				{"format", "obj"},
 				{"sections", static_cast<uint32_t>(data.sections.size())}
 				});
+			return true;
+		}
+
+		//FBX 导入（深度校验 ＋ 统计 ＋ 外部贴图依赖）
+		bool import_fbx(const std::string& path_text, const Import_Options& options,
+			Import_Report& out)
+		{
+			(void)options;
+			//解析 FBX（失败整体拒绝）
+			Fbx_Asset asset;
+			if (!Fbx_Loader::load_file(path_text, asset))
+			{
+				out.message = "FBX 解析失败";
+				return false;
+			}
+			//统计图元数量
+			uint32_t primitive_count = 0;
+			for (const auto& mesh : asset.meshes)
+				primitive_count += static_cast<uint32_t>(mesh.primitives.size());
+			out.item_count = primitive_count;
+			out.import = nlohmann::json::object({
+				{"format", "fbx"},
+				{"meshes", static_cast<uint32_t>(asset.meshes.size())},
+				{"materials", static_cast<uint32_t>(asset.materials.size())},
+				{"textures", static_cast<uint32_t>(asset.textures.size())},
+				{"bones", static_cast<uint32_t>(asset.bones.size())},
+				{"animations", static_cast<uint32_t>(asset.animations.size())}
+				});
+			//外部贴图依赖（内嵌贴图不产生外部依赖；相对 FBX 所在目录收集）
+			const std::filesystem::path base = string_to_path(path_text).parent_path();
+			for (const Fbx_Texture& texture : asset.textures)
+			{
+				//内嵌或无路径跳过
+				if (!texture.embedded_bytes.empty() || texture.relative_path.empty())
+					continue;
+				const std::string absolute = path_to_string(
+					path_normalize(base / string_to_path(texture.relative_path)));
+				import_dependency_collect(absolute, out.dependencies);
+			}
 			return true;
 		}
 
