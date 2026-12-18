@@ -150,12 +150,15 @@ namespace SilverEngine
 			out = Asset_Type::Mesh;
 		else if (extension == ".fbx")
 			out = Asset_Type::Fbx;
+		else if (extension == ".pmx" || extension == ".pmd")
+			out = Asset_Type::Mmd;
 		else if (extension == ".mtl")
 			out = Asset_Type::Material;
 		else if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
-			extension == ".bmp" || extension == ".tga" || extension == ".hdr")
+			extension == ".bmp" || extension == ".tga" || extension == ".hdr" ||
+			extension == ".webp" || extension == ".dds" || extension == ".ktx2")
 			out = Asset_Type::Texture;
-		else if (extension == ".anim")
+		else if (extension == ".anim" || extension == ".vmd")
 			out = Asset_Type::Animation;
 		else if (extension == ".skeleton" || extension == ".skel")
 			out = Asset_Type::Skeleton;
@@ -203,6 +206,9 @@ namespace SilverEngine
 			break;
 		case Asset_Type::Fbx:
 			ok = detail::import_fbx(path_text, options, out);
+			break;
+		case Asset_Type::Mmd:
+			ok = detail::import_pmx(path_text, options, out);
 			break;
 		case Asset_Type::Config:
 			//配置文件一期只做 JSON 语法校验

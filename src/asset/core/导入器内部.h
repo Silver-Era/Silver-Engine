@@ -48,5 +48,11 @@ namespace SilverEngine
 		//FBX 导入器（深度校验 ＋ 统计，2026-12-16 新增）
 		bool import_fbx(const std::string& path_text, const Import_Options& options,
 			Import_Report& out);
+		//PMX 导入器（深度校验 ＋ 统计 ＋ 外部贴图依赖，2026-12-18 新增）
+		bool import_pmx(const std::string& path_text, const Import_Options& options,
+			Import_Report& out);
+		//VMD 导入器（深度校验 ＋ 统计，2026-12-18 新增）
+		bool import_vmd(const std::string& path_text, const Import_Options& options,
+			Import_Report& out);
 	}
 }

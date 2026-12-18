@@ -4,6 +4,8 @@
 #include "导入器内部.h"
 //获取骨架资产
 #include "Engine/EngineSystem/src/world/skeleton/Skeleton_Asset/骨骼资产.h"
+//获取 VMD 解析器
+#include "Engine/EngineFoundation/src/loader/assets/Vmd_Loader/vmd加载器.h"
 
 //游戏引擎命名空间
 namespace SilverEngine
@@ -84,10 +86,50 @@ namespace SilverEngine
 			return true;
 		}
 
+		//VMD 导入（深度校验 ＋ 统计）
+		bool import_vmd(const std::string& path_text, const Import_Options& options,
+			Import_Report& out)
+		{
+			(void)options;
+			//解析 VMD（失败整体拒绝）
+			Vmd_Asset asset;
+			if (!Vmd_Loader::load_file(path_text, asset))
+			{
+				out.message = "VMD 解析失败";
+				return false;
+			}
+			//统计骨骼帧与形态帧数量
+			uint32_t bone_frames = 0;
+			for (const Vmd_Bone_Track& track : asset.bone_tracks)
+				bone_frames += static_cast<uint32_t>(track.keys.size());
+			uint32_t morph_frames = 0;
+			for (const Vmd_Morph_Track& track : asset.morph_tracks)
+				morph_frames += static_cast<uint32_t>(track.keys.size());
+			out.item_count = bone_frames + morph_frames;
+			out.import = nlohmann::json::object({
+				{"format", "vmd"},
+				{"bone_tracks", static_cast<uint32_t>(asset.bone_tracks.size())},
+				{"morph_tracks", static_cast<uint32_t>(asset.morph_tracks.size())},
+				{"bone_frames", bone_frames},
+				{"morph_frames", morph_frames},
+				{"duration", asset.duration}
+				});
+			return true;
+		}
+
 		//动画片段导入
 		bool import_animation(const std::string& path_text, const Import_Options& options,
 			Import_Report& out)
 		{
+			//扩展名转小写（VMD 按扩展名分派到专用解析器）
+			std::string extension = path_to_string(string_to_path(path_text).extension());
+			for (char& ch : extension)
+			{
+				if (ch >= 'A' && ch <= 'Z')
+					ch = static_cast<char>(ch - 'A' + 'a');
+			}
+			if (extension == ".vmd")
+				return import_vmd(path_text, options, out);
 			(void)options;
 			//读取 JSON
 			nlohmann::json config;
