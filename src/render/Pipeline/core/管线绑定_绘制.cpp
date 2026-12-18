@@ -79,9 +79,9 @@ namespace SilverEngine
 			logger.error("管线:: 逐绘制项采样集批量写入参数不完整");
 			return false;
 		}
-		//每条目的描述符数（17）与写记录数（9 条单值 ＋ 1 条数组写 = 10）
-		const uint32_t descriptor_count = 17;
-		const uint32_t record_count = 10;
+		//每条目的描述符数（19 = 17 ＋ toon ramp ＋ sphere）与写记录数（12 = 9 条单值 ＋ 1 条数组写 ＋ 2 条 MMD 单值）
+		const uint32_t descriptor_count = 19;
+		const uint32_t record_count = 12;
 		//复用缓冲（容量不足时扩容一次，之后不再分配）
 		draw_batch_infos.resize(static_cast<std::size_t>(count) * descriptor_count);
 		draw_batch_writes.resize(static_cast<std::size_t>(count) * record_count);
@@ -98,7 +98,8 @@ namespace SilverEngine
 				|| view.spot_shadow[0] == VK_NULL_HANDLE || view.spot_shadow[1] == VK_NULL_HANDLE
 				|| view.spot_shadow[2] == VK_NULL_HANDLE || view.spot_shadow[3] == VK_NULL_HANDLE
 				|| view.spot_shadow[4] == VK_NULL_HANDLE || view.spot_shadow[5] == VK_NULL_HANDLE
-				|| view.spot_shadow[6] == VK_NULL_HANDLE || view.spot_shadow[7] == VK_NULL_HANDLE)
+				|| view.spot_shadow[6] == VK_NULL_HANDLE || view.spot_shadow[7] == VK_NULL_HANDLE
+				|| view.toon_ramp == VK_NULL_HANDLE || view.sphere == VK_NULL_HANDLE)
 			{
 				logger.error("管线:: 逐绘制项采样集批量写入的第 {} 条参数不完整", index);
 				return false;
@@ -109,7 +110,8 @@ namespace SilverEngine
 			const VkImageView images[descriptor_count] = { view.albedo, view.shadow, depth_view, view.normal,
 				view.roughness, view.sky, view.emissive, view.ao, view.metallic,
 				view.spot_shadow[0], view.spot_shadow[1], view.spot_shadow[2], view.spot_shadow[3],
-				view.spot_shadow[4], view.spot_shadow[5], view.spot_shadow[6], view.spot_shadow[7] };
+				view.spot_shadow[4], view.spot_shadow[5], view.spot_shadow[6], view.spot_shadow[7],
+				view.toon_ramp, view.sphere };
 			//图像描述（每项 17 条）
 			const std::size_t info_base = static_cast<std::size_t>(index) * descriptor_count;
 			for (uint32_t descriptor = 0; descriptor < descriptor_count; ++descriptor)
@@ -138,6 +140,21 @@ namespace SilverEngine
 			draw_batch_writes[record_base + 9].descriptorCount = 8;
 			draw_batch_writes[record_base + 9].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 			draw_batch_writes[record_base + 9].pImageInfo = &draw_batch_infos[info_base + 9];
+			//binding 11 / 12：toon ramp 与 sphere map（2026-12-18）
+			draw_batch_writes[record_base + 10].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			draw_batch_writes[record_base + 10].dstSet = target;
+			draw_batch_writes[record_base + 10].dstBinding = 11;
+			draw_batch_writes[record_base + 10].dstArrayElement = 0;
+			draw_batch_writes[record_base + 10].descriptorCount = 1;
+			draw_batch_writes[record_base + 10].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			draw_batch_writes[record_base + 10].pImageInfo = &draw_batch_infos[info_base + 17];
+			draw_batch_writes[record_base + 11].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+			draw_batch_writes[record_base + 11].dstSet = target;
+			draw_batch_writes[record_base + 11].dstBinding = 12;
+			draw_batch_writes[record_base + 11].dstArrayElement = 0;
+			draw_batch_writes[record_base + 11].descriptorCount = 1;
+			draw_batch_writes[record_base + 11].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+			draw_batch_writes[record_base + 11].pImageInfo = &draw_batch_infos[info_base + 18];
 		}
 		//一次提交全部条目
 		vkUpdateDescriptorSets(device, static_cast<uint32_t>(draw_batch_writes.size()), draw_batch_writes.data(), 0, nullptr);

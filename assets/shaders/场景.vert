@@ -37,6 +37,12 @@ x = 覆盖标志（> 0.5 时生效）、y = 位掩码（bit0 多散射 / bit1 Fr
 bit3 皮肤 SSS / bit4 布料 sheen / bit5 光泽度映射）、z/w 保留；零向量表示沿用全局开关。
 */
 layout(location = 10) in vec4 in_pbr_features;
+/*
+MMD 专用着色参数（2026-12-18；按实例步进，步长 144 的第 128..143 字节）
+x = toon ramp 启用标志（> 0.5 时按 ramp 贴图取明暗色阶）、y = sphere 模式（0 = 关闭、1 = 乘算、2 = 加算）；
+零向量表示未启用，片元着色器完全回落既有路径，故旧材质画面逐字节不变。
+*/
+layout(location = 13) in vec4 in_toon_extra;
 
 //传递给片元着色器的纹理坐标
 layout(location = 0) out vec2 out_uv;
@@ -52,6 +58,8 @@ layout(location = 4) flat out vec4 out_toon;
 layout(location = 5) flat out vec4 out_toon_tint;
 //传递给片元着色器的逐物体 PBR 特性覆盖（第 777 轮；整实例恒定，flat）
 layout(location = 6) flat out vec4 out_pbr_features;
+//传递给片元着色器的 MMD 专用着色参数（2026-12-18；整实例恒定，flat）
+layout(location = 7) flat out vec4 out_toon_extra;
 
 //场景缓冲（描述符集 0）：视图投影矩阵 ＋ 光照参数 ＋ 相机位置 ＋ 点光源数组，逐帧更新
 layout(set = 0, binding = 0) uniform Scene_Buffer
@@ -89,5 +97,7 @@ void main()
 	out_toon_tint = in_toon_tint;
 	//逐物体 PBR 特性覆盖原样下传（第 777 轮）
 	out_pbr_features = in_pbr_features;
+	//MMD 专用着色参数原样下传（2026-12-18）
+	out_toon_extra = in_toon_extra;
 	gl_Position = scene.view_proj * world;
 }

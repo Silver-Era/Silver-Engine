@@ -32,6 +32,8 @@ namespace SilverEngine
 		Rotation = 1,
 		//缩放（value 的 xyz 有效）
 		Scale = 2,
+		//形态目标权重（bone 字段为目标名，value 的 x 为权重；2026-12-18 新增）
+		Morph = 3,
 	};
 
 	//关键帧

@@ -13,8 +13,8 @@ Vulkan 头
 //游戏引擎命名空间
 namespace SilverEngine
 {
-	//单个实例的浮点数（模型矩阵 16 ＋ 材质 4 ＋ 逐物体卡通 4 ＋ 逐物体暗部色调 4 ＋ 逐物体 PBR 特性 4；第 777 轮）
-	constexpr uint32_t INSTANCE_FLOAT_COUNT = 32;
+	//单个实例的浮点数（模型矩阵 16 ＋ 材质 4 ＋ 逐物体卡通 4 ＋ 逐物体暗部色调 4 ＋ 逐物体 PBR 特性 4 ＋ MMD 着色 4；2026-12-18）
+	constexpr uint32_t INSTANCE_FLOAT_COUNT = 36;
 	//单个实例的字节步长（图形管线实例绑定步长与渲染层实例缓冲共用，避免两侧漂移）
 	constexpr uint32_t INSTANCE_STRIDE_BYTES = INSTANCE_FLOAT_COUNT * 4;
 	//实例材质在单个实例内的浮点偏移（模型矩阵之后）
@@ -29,6 +29,8 @@ namespace SilverEngine
 	bit2 各向异性 / bit3 皮肤 SSS / bit4 布料 sheen / bit5 光泽度映射）、z/w 保留；默认全 0 = 沿用全局，画面逐字节不变。
 	*/
 	constexpr uint32_t INSTANCE_PBR_FEATURES_OFFSET = 28;
+	//MMD 着色参数（x = toon ramp 启用、y = sphere 模式、zw 保留；2026-12-18）
+	constexpr uint32_t INSTANCE_TOON_EXTRA_OFFSET = 32;
 
 	//图形管线配置
 	struct Pipeline_Config
@@ -308,6 +310,10 @@ namespace SilverEngine
 			VkImageView ao = VK_NULL_HANDLE;
 			//金属度（binding 8）
 			VkImageView metallic = VK_NULL_HANDLE;
+			//toon 渐变贴图（binding 11；2026-12-18）
+			VkImageView toon_ramp = VK_NULL_HANDLE;
+			//sphere map 贴图（binding 12；2026-12-18）
+			VkImageView sphere = VK_NULL_HANDLE;
 			//阴影图（binding 1）
 			VkImageView shadow = VK_NULL_HANDLE;
 			//天空盒（binding 5）

@@ -38,4 +38,15 @@ namespace SilverEngine
 	*/
 	bool animation_pose_layer_apply(const std::shared_ptr<const Animation_Skeleton>& skeleton,
 		const Animation_Pose& base, const Animation_Pose& overlay, float weight, Animation_Pose& pose);
+
+	/*
+	形态目标权重求值（2026-12-18 新增）
+	采样片段内全部 Morph 轨道（bone 字段为目标名，value[0] 为权重），按出现顺序写出目标名与权重；
+	片段非法、时间非有限返回假且清空输出。
+	*/
+	bool animation_clip_morph_weights_evaluate(const Animation_Clip& clip, float time, bool loop,
+		std::vector<std::string>& names_out, std::vector<float>& weights_out);
+	//按目标名取形态权重（未找到该目标轨道返回假）
+	bool animation_clip_morph_weight_get(const Animation_Clip& clip, const std::string& morph_name,
+		float time, bool loop, float& weight_out);
 }

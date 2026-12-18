@@ -17,6 +17,8 @@ layout(location = 7) in vec4 in_material;
 layout(location = 8) in vec4 in_toon;
 layout(location = 9) in vec4 in_toon_tint;
 layout(location = 10) in vec4 in_pbr_features;
+//MMD 专用着色参数（2026-12-18；与静态场景着色器一致）
+layout(location = 13) in vec4 in_toon_extra;
 
 //传递给片元着色器的纹理坐标
 layout(location = 0) out vec2 out_uv;
@@ -29,6 +31,8 @@ layout(location = 3) flat out vec4 out_material;
 layout(location = 4) flat out vec4 out_toon;
 layout(location = 5) flat out vec4 out_toon_tint;
 layout(location = 6) flat out vec4 out_pbr_features;
+//MMD 专用着色参数（整实例恒定，flat）
+layout(location = 7) flat out vec4 out_toon_extra;
 
 //场景缓冲（描述符集 0）：与静态场景着色器同布局
 layout(set = 0, binding = 0) uniform Scene_Buffer
@@ -90,5 +94,6 @@ void main()
 	out_toon = in_toon;
 	out_toon_tint = in_toon_tint;
 	out_pbr_features = in_pbr_features;
+	out_toon_extra = in_toon_extra;
 	gl_Position = scene.view_proj * world;
 }

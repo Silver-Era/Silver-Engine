@@ -46,6 +46,14 @@ namespace SilverEngine
 		float bounds_max[3] = { 0.0f, 0.0f, 0.0f };
 		//分段描述（第四百一十四轮；空表示整段）
 		std::vector<Mesh_Section> sections;
+		/*
+		形态目标（2026-12-18 新增）
+		morph_targets 非空时保存 CPU 侧基准顶点，供 mesh_morph_weights_set 按权重混合后回写顶点缓冲；
+		静态网格用 morph_base_static，蒙皮网格用 morph_base_skinned。
+		*/
+		std::vector<Morph_Target> morph_targets;
+		std::vector<Vertex> morph_base_static;
+		std::vector<Skinned_Vertex> morph_base_skinned;
 		//记录是否有效
 		bool valid = false;
 	};
@@ -124,6 +132,17 @@ namespace SilverEngine
 		*/
 		bool mesh_update_indices(Mesh_Handle handle, uint32_t first_index, uint32_t count,
 			const uint32_t* indices);
+
+		//绑定静态形态目标基准与增量集合（2026-12-18）
+		bool mesh_morph_static_attach(Mesh_Handle handle, const Morph_Set& morphs,
+			const std::vector<Vertex>& base_vertices);
+		//绑定蒙皮形态目标基准与增量集合（2026-12-18）
+		bool mesh_morph_skinned_attach(Mesh_Handle handle, const Morph_Set& morphs,
+			const std::vector<Skinned_Vertex>& base_vertices);
+		//按权重数组混合形态目标并回写顶点缓冲（2026-12-18）
+		bool mesh_morph_weights_apply(Mesh_Handle handle, const float* weights, uint32_t count);
+		//查询形态目标数量（无形态目标返回 0；句柄无效返回假）
+		bool mesh_morph_count_get(Mesh_Handle handle, uint32_t& count_out) const;
 
 		//生成三角形（顶点 3 / 索引 3）
 		static Mesh_Data triangle_generate(void);

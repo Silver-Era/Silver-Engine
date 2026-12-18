@@ -22,6 +22,8 @@ namespace SilverEngine
 				receiver = Animation_Channel::Rotation;
 			else if (text == "scale")
 				receiver = Animation_Channel::Scale;
+			else if (text == "morph")
+				receiver = Animation_Channel::Morph;
 			else
 				return false;
 			return true;

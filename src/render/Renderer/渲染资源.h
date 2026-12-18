@@ -95,6 +95,19 @@ namespace SilverEngine
 		*/
 		bool mesh_load_skinned(Mesh_Handle& handle_out, const Skinned_Mesh_Data& data, uint32_t bone_count = 0);
 		bool mesh_draw_skinned(Mesh_Handle handle, const float* transform, uint32_t palette_offset = 0);
+		//蒙皮分段网格加载 / 绘制（2026-12-18：多材质蒙皮分段）
+		bool mesh_load_skinned_sections(Mesh_Handle& handle_out, const Skinned_Mesh_Data& data,
+			const Mesh_Section* sections, uint32_t count, uint32_t bone_count = 0);
+		bool mesh_draw_skinned_sections(Mesh_Handle handle, const float* transform, uint32_t palette_offset,
+			const Material_Handle* materials, uint32_t count, const Material_Instance_Data* instances = nullptr);
+		//形态目标网格（2026-12-18：静态 / 蒙皮基准 ＋ 权重混合回写）
+		bool mesh_load_morph(Mesh_Handle& handle_out, const Mesh_Data& data, const Morph_Set& morphs,
+			const Mesh_Section* sections = nullptr, uint32_t section_count = 0);
+		bool mesh_load_skinned_morph(Mesh_Handle& handle_out, const Skinned_Mesh_Data& data,
+			const Morph_Set& morphs, const Mesh_Section* sections = nullptr, uint32_t section_count = 0,
+			uint32_t bone_count = 0);
+		bool mesh_morph_weights_set(Mesh_Handle handle, const float* weights, uint32_t count);
+		bool mesh_morph_count(Mesh_Handle handle, uint32_t* count_out) const;
 
 		//=== 原纹理接口方法（签名原样照抄）===
 		//纹理加载（RGBA8 紧排像素）
@@ -147,6 +160,8 @@ namespace SilverEngine
 		bool texture_size_level(uint64_t handle, uint32_t level, uint32_t* width_out, uint32_t* height_out) const;
 		//查询纹理尺寸（第九十轮）
 		bool texture_size(uint64_t handle, uint32_t* width_out, uint32_t* height_out) const;
+		//估算当前全部纹理显存占用（字节；RGBA8 基准含 mip 链，诊断用；2026-12-18）
+		uint64_t texture_memory_estimate(void) const;
 		//设置当前绘制所用纹理（0 或无效句柄回落默认白纹理）
 		void texture_bind_set(uint64_t texture_handle);
 		//设置纹理采样器状态

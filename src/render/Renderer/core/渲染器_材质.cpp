@@ -309,6 +309,10 @@ namespace SilverEngine
 		record.emissive_texture = data.emissive_texture;
 		record.ao_texture = data.ao_texture;
 		record.metallic_texture = data.metallic_texture;
+		//MMD 专用着色贴图与 sphere 模式（2026-12-18）
+		record.toon_ramp_texture = data.toon_ramp_texture;
+		record.sphere_texture = data.sphere_texture;
+		record.sphere_mode = data.sphere_mode <= 2 ? data.sphere_mode : 0;
 		/*
 		贴图 UV 变换（第一百七十一轮）
 		非有限值按默认登记（缩放 1、偏移 0），避免把脏值写进推送常量。
@@ -446,6 +450,9 @@ namespace SilverEngine
 			(*state_ptr).material_toon_tint[0] = 1.0f;
 			(*state_ptr).material_toon_tint[1] = 1.0f;
 			(*state_ptr).material_toon_tint[2] = 1.0f;
+			//清除 MMD 专用着色（2026-12-18）
+			(*state_ptr).material_mmd_toon_active = false;
+			(*state_ptr).material_sphere_mode = 0;
 			return;
 		}
 		//句柄无效则回落默认并告警
@@ -475,6 +482,9 @@ namespace SilverEngine
 			(*state_ptr).material_toon_tint[0] = 1.0f;
 			(*state_ptr).material_toon_tint[1] = 1.0f;
 			(*state_ptr).material_toon_tint[2] = 1.0f;
+			//清除 MMD 专用着色（2026-12-18）
+			(*state_ptr).material_mmd_toon_active = false;
+			(*state_ptr).material_sphere_mode = 0;
 			return;
 		}
 		//取目标记录
@@ -518,6 +528,13 @@ namespace SilverEngine
 			VkImageView metallic_view = white_view;
 			if (record.metallic_texture != 0)
 				(*state_ptr).texture.texture_bind_get(record.metallic_texture, metallic_view, material_sampler);
+			//MMD toon 渐变与 sphere map（2026-12-18；无效则用默认白纹理）
+			VkImageView toon_ramp_view = white_view;
+			if (record.toon_ramp_texture != 0)
+				(*state_ptr).texture.texture_bind_get(record.toon_ramp_texture, toon_ramp_view, material_sampler);
+			VkImageView sphere_view = white_view;
+			if (record.sphere_texture != 0)
+				(*state_ptr).texture.texture_bind_get(record.sphere_texture, sphere_view, material_sampler);
 			/*
 			一次性写入全部材质贴图（第一百七十轮）
 			任一视图取用失败则整次跳过，避免把空句柄写进描述符集。
@@ -534,8 +551,13 @@ namespace SilverEngine
 				(*state_ptr).material_views[2] = emissive_view;
 				(*state_ptr).material_views[3] = ao_view;
 				(*state_ptr).material_views[4] = metallic_view;
+				(*state_ptr).material_views[5] = toon_ramp_view;
+				(*state_ptr).material_views[6] = sphere_view;
 			}
 		}
+		//同步 MMD 专用着色开关与 sphere 模式（2026-12-18）
+		(*state_ptr).material_mmd_toon_active = record.toon_ramp_texture != 0;
+		(*state_ptr).material_sphere_mode = record.sphere_texture != 0 ? record.sphere_mode : 0;
 		//按记录的 PBR 覆盖标志设置 / 清除逐物体材质（第六十八轮）
 		if (record.pbr_override)
 			(*state_ptr).material_pbr_active = true;

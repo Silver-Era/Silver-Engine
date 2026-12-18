@@ -93,6 +93,15 @@ namespace SilverEngine
 		各分量合法域 [0, 1]，越界 / 非有限按 1 登记。
 		*/
 		float toon_shadow_tint[3] = { 1.0f, 1.0f, 1.0f };
+		/*
+		MMD 专用着色（2026-12-18）
+		toon_ramp_texture：toon 渐变贴图句柄（0 = 无，回落 toon_steps 量化）；
+		sphere_texture：sphere map 贴图句柄（0 = 无）；sphere_mode：0 关闭 / 1 乘算 / 2 加算。
+		三者默认关闭时与引入前逐字节一致。
+		*/
+		uint64_t toon_ramp_texture = 0;
+		uint64_t sphere_texture = 0;
+		uint8_t sphere_mode = 0;
 		//是否覆盖反照率色调（第六十九轮；false 时用白色，画面不变）
 		bool tint_override = false;
 		//逐物体反照率色调（RGBA，各分量 0..1；仅 tint_override 为真时生效）

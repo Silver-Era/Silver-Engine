@@ -124,9 +124,9 @@ namespace SilverEngine
 		pool_sizes[1].descriptorCount = config.frame_overlap * 9;
 		pool_sizes[2].type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
 		//采样器类描述符按「场景集 ＋ UI 集 ＋ 后处理集 ＋ 逐绘制项集」四部分计
-		//每帧槽 18 个采样器（10 个单值 ＋ 8 个聚光灯阴影数组元素；第八百一十二轮由 17 扩为 18，含编号附件）
+		//每帧槽 20 个采样器（12 个单值 ＋ 8 个聚光灯阴影数组元素；2026-12-18 由 18 扩为 20，含 MMD toon ramp 与 sphere map）
 		pool_sizes[2].descriptorCount = config.frame_overlap
-			* (1 + UI_SET_PER_SLOT + POST_SET_PER_SLOT + DRAW_SET_PER_SLOT) * 18;
+			* (1 + UI_SET_PER_SLOT + POST_SET_PER_SLOT + DRAW_SET_PER_SLOT) * 20;
 
 		//描述符池创建信息
 		VkDescriptorPoolCreateInfo pool_info{};

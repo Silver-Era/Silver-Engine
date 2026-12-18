@@ -119,46 +119,79 @@ namespace SilverEngine
 			*skinned_out = false;
 		if (bone_count_out != nullptr)
 			*bone_count_out = 0;
-		//收集非空图元
-		vector<const Fbx_Primitive*> primitives;
+		//是否含蒙皮图元
 		bool any_skinned = false;
+		bool any_primitive = false;
 		for (const Fbx_Mesh& mesh : asset.meshes)
 		{
 			for (const Fbx_Primitive& primitive : mesh.primitives)
 			{
 				if (primitive.data.vertices.empty() || primitive.data.indices.empty())
 					continue;
-				//蒙皮图元判定（顶点数对齐且骨骼数大于 0）
+				any_primitive = true;
 				if (!primitive.skinned_vertices.empty()
 					&& primitive.skinned_vertices.size() == primitive.data.vertices.size()
 					&& primitive.bone_count > 0)
 					any_skinned = true;
-				primitives.push_back(&primitive);
 			}
 		}
-		if (primitives.empty())
+		if (!any_primitive)
 		{
 			logger.warn("渲染FBX:: 资产不含可用网格图元");
 			return false;
 		}
 
+		//合并各网格形态目标（顶点下标按网格基准偏移）
+		Morph_Set morph_set;
+		auto collect_morphs = [&](uint32_t base_vertex, const vector<Morph_Target>& targets)
+		{
+			for (const Morph_Target& target : targets)
+			{
+				Morph_Target copy = target;
+				if (copy.name.empty())
+					copy.name = std::format("morph_{}", morph_set.targets.size());
+				//重名追加序号
+				bool duplicate = false;
+				for (const Morph_Target& existing : morph_set.targets)
+					if (existing.name == copy.name)
+						duplicate = true;
+				if (duplicate)
+					copy.name = std::format("{}_{}", copy.name, morph_set.targets.size());
+				for (Morph_Delta& delta : copy.deltas)
+					delta.vertex_index += base_vertex;
+				morph_set.targets.push_back(std::move(copy));
+			}
+		};
+
 		//蒙皮路径（混合文件只取蒙皮图元）
 		if (any_skinned)
 		{
 			Skinned_Mesh_Data merged;
+			vector<Mesh_Section> sections;
 			uint32_t bone_count = 0;
-			for (const Fbx_Primitive* primitive : primitives)
+			for (const Fbx_Mesh& mesh : asset.meshes)
 			{
-				if (primitive->skinned_vertices.empty() || primitive->bone_count == 0
-					|| primitive->skinned_vertices.size() != primitive->data.vertices.size())
-					continue;
-				const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
-				merged.vertices.insert(merged.vertices.end(), primitive->skinned_vertices.begin(),
-					primitive->skinned_vertices.end());
-				for (uint32_t index : primitive->data.indices)
-					merged.indices.push_back(base_vertex + index);
-				if (primitive->bone_count > bone_count)
-					bone_count = primitive->bone_count;
+				const uint32_t mesh_base = static_cast<uint32_t>(merged.vertices.size());
+				for (const Fbx_Primitive& primitive : mesh.primitives)
+				{
+					if (primitive.skinned_vertices.empty() || primitive.bone_count == 0
+						|| primitive.skinned_vertices.size() != primitive.data.vertices.size())
+						continue;
+					const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
+					const uint32_t first_index = static_cast<uint32_t>(merged.indices.size());
+					merged.vertices.insert(merged.vertices.end(), primitive.skinned_vertices.begin(),
+						primitive.skinned_vertices.end());
+					for (uint32_t index : primitive.data.indices)
+						merged.indices.push_back(base_vertex + index);
+					Mesh_Section section;
+					section.first_index = first_index;
+					section.index_count = static_cast<uint32_t>(primitive.data.indices.size());
+					section.material = primitive.material >= 0 ? static_cast<uint32_t>(primitive.material) : 0u;
+					sections.push_back(section);
+					if (primitive.bone_count > bone_count)
+						bone_count = primitive.bone_count;
+				}
+				collect_morphs(mesh_base, mesh.morph_targets);
 			}
 			if (merged.vertices.empty() || merged.indices.empty())
 			{
@@ -166,7 +199,14 @@ namespace SilverEngine
 				return false;
 			}
 			Mesh_Handle handle = 0;
-			if (!renderer.resource().mesh_load_skinned(handle, merged, bone_count))
+			bool loaded = false;
+			if (!morph_set.targets.empty())
+				loaded = renderer.resource().mesh_load_skinned_morph(handle, merged, morph_set,
+					sections.data(), static_cast<uint32_t>(sections.size()), bone_count);
+			else
+				loaded = renderer.resource().mesh_load_skinned_sections(handle, merged,
+					sections.data(), static_cast<uint32_t>(sections.size()), bone_count);
+			if (!loaded)
 				return false;
 			mesh_out = handle;
 			if (skinned_out != nullptr)
@@ -179,23 +219,38 @@ namespace SilverEngine
 		//静态路径（图元合并为分段网格）
 		Mesh_Data merged;
 		vector<Mesh_Section> sections;
-		for (const Fbx_Primitive* primitive : primitives)
+		for (const Fbx_Mesh& mesh : asset.meshes)
 		{
-			const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
-			const uint32_t first_index = static_cast<uint32_t>(merged.indices.size());
-			merged.vertices.insert(merged.vertices.end(), primitive->data.vertices.begin(),
-				primitive->data.vertices.end());
-			for (uint32_t index : primitive->data.indices)
-				merged.indices.push_back(base_vertex + index);
-			Mesh_Section section;
-			section.first_index = first_index;
-			section.index_count = static_cast<uint32_t>(primitive->data.indices.size());
-			section.material = primitive->material >= 0 ? static_cast<uint32_t>(primitive->material) : 0u;
-			sections.push_back(section);
+			const uint32_t mesh_base = static_cast<uint32_t>(merged.vertices.size());
+			for (const Fbx_Primitive& primitive : mesh.primitives)
+			{
+				if (primitive.data.vertices.empty() || primitive.data.indices.empty())
+					continue;
+				const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
+				const uint32_t first_index = static_cast<uint32_t>(merged.indices.size());
+				merged.vertices.insert(merged.vertices.end(), primitive.data.vertices.begin(),
+					primitive.data.vertices.end());
+				for (uint32_t index : primitive.data.indices)
+					merged.indices.push_back(base_vertex + index);
+				Mesh_Section section;
+				section.first_index = first_index;
+				section.index_count = static_cast<uint32_t>(primitive.data.indices.size());
+				section.material = primitive.material >= 0 ? static_cast<uint32_t>(primitive.material) : 0u;
+				sections.push_back(section);
+			}
+			collect_morphs(mesh_base, mesh.morph_targets);
 		}
+		if (merged.vertices.empty() || merged.indices.empty())
+			return false;
 		Mesh_Handle handle = 0;
-		if (!renderer.resource().mesh_load_sections(handle, merged, sections.data(),
-			static_cast<uint32_t>(sections.size())))
+		bool loaded = false;
+		if (!morph_set.targets.empty())
+			loaded = renderer.resource().mesh_load_morph(handle, merged, morph_set,
+				sections.data(), static_cast<uint32_t>(sections.size()));
+		else
+			loaded = renderer.resource().mesh_load_sections(handle, merged, sections.data(),
+				static_cast<uint32_t>(sections.size()));
+		if (!loaded)
 			return false;
 		mesh_out = handle;
 		return true;
@@ -403,6 +458,9 @@ namespace SilverEngine
 				break;
 			case Fbx_Channel::Scale:
 				track.channel = Animation_Channel::Scale;
+				break;
+			case Fbx_Channel::Morph:
+				track.channel = Animation_Channel::Morph;
 				break;
 			default:
 				continue;

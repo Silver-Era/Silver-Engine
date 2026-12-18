@@ -63,6 +63,46 @@ namespace SilverEngine
 		return skeleton_pose_world_update(pose);
 	}
 
+	//形态目标权重求值（2026-12-18）
+	bool animation_clip_morph_weights_evaluate(const Animation_Clip& clip, float time, bool loop,
+		std::vector<std::string>& names_out, std::vector<float>& weights_out)
+	{
+		names_out.clear();
+		weights_out.clear();
+		//片段非法或时间非有限
+		if (!animation_clip_valid(clip) || !std::isfinite(time))
+			return false;
+		//逐 Morph 轨道采样
+		for (const Animation_Track& track : clip.tracks)
+		{
+			if (track.channel != Animation_Channel::Morph)
+				continue;
+			float value[4] = {};
+			if (!animation_track_sample(track, time, clip.duration, loop, value))
+				return false;
+			names_out.push_back(track.bone);
+			weights_out.push_back(value[0]);
+		}
+		return true;
+	}
+
+	//按目标名取形态权重（2026-12-18）
+	bool animation_clip_morph_weight_get(const Animation_Clip& clip, const std::string& morph_name,
+		float time, bool loop, float& weight_out)
+	{
+		weight_out = 0.0f;
+		if (!animation_clip_valid(clip) || !std::isfinite(time))
+			return false;
+		const Animation_Track* track = animation_track_find(clip, morph_name, Animation_Channel::Morph);
+		if (track == nullptr)
+			return false;
+		float value[4] = {};
+		if (!animation_track_sample(*track, time, clip.duration, loop, value))
+			return false;
+		weight_out = value[0];
+		return true;
+	}
+
 	//按两片段混合构建姿态
 	bool animation_clip_pose_blend(const Animation_Clip& clip_a, const Animation_Clip& clip_b,
 		const std::shared_ptr<const Animation_Skeleton>& skeleton, float time_a, float time_b, float weight,

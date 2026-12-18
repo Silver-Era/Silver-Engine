@@ -6,11 +6,14 @@
 //骨架 / 片段资产加载与姿态求值（演员装配）
 #include "Engine/EngineRenderer/src/render/Animation/动画片段.h"
 #include "Engine/EngineRenderer/src/render/Animation/动画姿态.h"
-//FBX / glTF 渲染加载（按扩展名分派）
+//FBX / glTF / PMX 渲染加载（按扩展名分派）
 #include "Engine/EngineRenderer/src/render/Asset/渲染fbx加载.h"
 #include "Engine/EngineRenderer/src/render/Asset/渲染gltf加载.h"
-//FBX 解析器（演员动画 .fbx 分派）
+#include "Engine/EngineRenderer/src/render/Asset/渲染pmx加载.h"
+//FBX / glTF / PMX / VMD 解析器（演员动画分派）
 #include "Engine/EngineFoundation/src/loader/assets/Fbx_Loader/fbx加载器.h"
+#include "Engine/EngineFoundation/src/loader/assets/Gltf_Loader/gltf加载器.h"
+#include "Engine/EngineFoundation/src/loader/assets/Vmd_Loader/vmd加载器.h"
 
 //浮动与整数
 
@@ -100,6 +103,8 @@ namespace SilverEngine
 					网格成功 = fbx_mesh_load(renderer, 目录 + ref.path, 句柄);
 				else if (扩展 == ".gltf" || 扩展 == ".glb")
 					网格成功 = gltf_mesh_load(renderer, 目录 + ref.path, 句柄);
+				else if (扩展 == ".pmx")
+					网格成功 = pmx_mesh_load(renderer, 目录 + ref.path, 句柄);
 				else
 					网格成功 = renderer.resource().mesh_load_obj(句柄, 目录 + ref.path);
 				if (!网格成功)
@@ -129,6 +134,8 @@ namespace SilverEngine
 					材质成功 = fbx_material_load(renderer, 目录 + ref.path, 项.handles, &项.names, &贴图表);
 				else if (扩展 == ".gltf" || 扩展 == ".glb")
 					材质成功 = gltf_material_load(renderer, 目录 + ref.path, 项.handles, &项.names, &贴图表);
+				else if (扩展 == ".pmx")
+					材质成功 = pmx_material_load(renderer, 目录 + ref.path, 项.handles, &项.names, &贴图表);
 				else
 					材质成功 = renderer.resource().material_load_mtl(项.handles, 目录 + ref.path, &项.names);
 				if (!材质成功)
@@ -312,6 +319,55 @@ namespace SilverEngine
 				片段 = std::make_shared<const Animation_Clip>(std::move(数据));
 				return true;
 			}
+			//VMD 动画分派（2026-12-18）
+			if (扩展名小写(文件路径) == ".vmd")
+			{
+				std::shared_ptr<const Animation_Clip> 加载;
+				if (!vmd_animation_load(文件路径, 加载))
+					return false;
+				片段 = 加载;
+				return true;
+			}
+			//glTF / GLB 动画分派（2026-12-18；按选择器选段，缺省首段）
+			if (扩展名小写(文件路径) == ".gltf" || 扩展名小写(文件路径) == ".glb")
+			{
+				uint32_t 下标 = 0;
+				if (!选择器.empty())
+				{
+					bool 纯数字 = true;
+					for (char 字符 : 选择器)
+						if (字符 < '0' || 字符 > '9')
+							纯数字 = false;
+					if (纯数字)
+					{
+						for (char 字符 : 选择器)
+						{
+							下标 = 下标 * 10u + static_cast<uint32_t>(字符 - '0');
+							if (下标 > 100000u)
+								return false;
+						}
+					}
+					else
+					{
+						std::vector<std::string> 名称表;
+						if (!gltf_animation_names_load(文件路径, 名称表))
+							return false;
+						bool 命中 = false;
+						for (std::size_t 索引 = 0; 索引 < 名称表.size(); ++索引)
+							if (名称表[索引] == 选择器)
+							{
+								下标 = static_cast<uint32_t>(索引);
+								命中 = true;
+								break;
+							}
+						if (!命中)
+							return false;
+					}
+				}
+				if (!gltf_animation_load(文件路径, 下标, 片段))
+					return false;
+				return true;
+			}
 			//既有 JSON 片段
 			auto 数据 = std::make_shared<Animation_Clip>();
 			if (!animation_clip_load_file(路径, *数据))
@@ -337,11 +393,18 @@ namespace SilverEngine
 					logger.warn("关卡装配:: 演员 {} 未声明骨架", 项.名称);
 					return false;
 				}
-				//骨架资产（.fbx 走 FBX 转换；其余复用系统层骨骼资产加载）
+				//骨架资产（.fbx / .gltf / .glb / .pmx 按扩展名分派；其余复用系统层骨骼资产加载）
 				auto 骨架 = std::make_shared<Animation_Skeleton>();
-				const bool 骨架成功 = 扩展名小写(项.骨架) == ".fbx"
-					? fbx_skeleton_load(目录 + 项.骨架, *骨架)
-					: Animation_Skeleton::load_file(目录 + 项.骨架, *骨架);
+				const std::string 骨架扩展 = 扩展名小写(项.骨架);
+				bool 骨架成功 = false;
+				if (骨架扩展 == ".fbx")
+					骨架成功 = fbx_skeleton_load(目录 + 项.骨架, *骨架);
+				else if (骨架扩展 == ".gltf" || 骨架扩展 == ".glb")
+					骨架成功 = gltf_skeleton_load(目录 + 项.骨架, 0, *骨架);
+				else if (骨架扩展 == ".pmx")
+					骨架成功 = pmx_skeleton_load(目录 + 项.骨架, *骨架);
+				else
+					骨架成功 = Animation_Skeleton::load_file(目录 + 项.骨架, *骨架);
 				if (!骨架成功)
 				{
 					logger.warn("关卡装配:: 演员 {} 骨架加载失败（{}）", 项.名称, 项.骨架);

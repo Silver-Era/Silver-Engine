@@ -77,6 +77,12 @@ namespace SilverEngine
 		文件不存在、为空、解码失败或解码尺寸非法时返回假，且**不留下任何半初始化纹理记录**。
 		*/
 		bool texture_create_from_file(uint64_t& handle_out, const std::string& path);
+		//设置贴图解码尺寸上限与降采样开关（2026-12-18；默认 16384 / 不降采样）
+		void texture_decode_limit_set(uint32_t max_size, bool downscale);
+		//查询贴图解码尺寸上限与降采样开关
+		void texture_decode_limit_get(uint32_t& max_size_out, bool& downscale_out) const;
+		//估算当前全部纹理显存占用（字节；RGBA8 基准含 mip 链，诊断用；2026-12-18）
+		uint64_t texture_memory_estimate(void) const;
 		//程序生成棋盘格纹理（RGBA8，两种灰度交替）
 		bool texture_create_checkerboard(uint64_t& handle_out, uint32_t width, uint32_t height, uint32_t cell_size);
 		//销毁纹理
@@ -175,5 +181,9 @@ namespace SilverEngine
 		Texture_Sampler_State sampler_state;
 		//纹理记录集合（下标 = 句柄 - 1）
 		std::vector<Texture_Record> records;
+		//贴图解码单边尺寸上限（2026-12-18；0 = 不限制；默认 16384）
+		uint32_t decode_max_size = 16384;
+		//贴图超限时是否 CPU 侧等比降采样（默认 false = 拒绝）
+		bool decode_downscale = false;
 	};
 }

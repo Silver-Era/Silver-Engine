@@ -4,6 +4,10 @@
 #include "src/render/Asset/局部命名空间使用.h"
 //获取图像加载器（内嵌图像内存解码 / 外部图像解码）
 #include "Engine/EngineFoundation/src/loader/assets/Texture_Loader/图像加载器.h"
+//获取系统层 glTF 骨架转换
+#include "Engine/EngineSystem/src/world/skeleton/Skeleton_Asset/gltf骨架转换.h"
+//获取单演员骨骼数上限
+#include "src/render/Animation/动画数据.h"
 
 //游戏引擎命名空间
 namespace SilverEngine
@@ -319,16 +323,182 @@ namespace SilverEngine
 		};
 	}
 
-	//网格构建（节点世界变换烘焙 ＋ 多图元分段合并）
-	bool gltf_mesh_build(Renderer& renderer, const Gltf_Asset& asset, Mesh_Handle& mesh_out)
+	//追加形态目标到合并集合（同名目标合并增量；顶点下标按图元基准偏移；2026-12-18）
+	void gltf_morph_append(Morph_Set& morph_set, uint32_t base_vertex, const vector<Morph_Target>& targets)
+	{
+		for (const Morph_Target& target : targets)
+		{
+			const string name = target.name.empty()
+				? std::format("morph_{}", morph_set.targets.size()) : target.name;
+			Morph_Target* existing = nullptr;
+			for (Morph_Target& candidate : morph_set.targets)
+				if (candidate.name == name)
+				{
+					existing = &candidate;
+					break;
+				}
+			if (existing == nullptr)
+			{
+				Morph_Target copy;
+				copy.name = name;
+				copy.default_weight = target.default_weight;
+				morph_set.targets.push_back(std::move(copy));
+				existing = &morph_set.targets.back();
+			}
+			for (const Morph_Delta& delta : target.deltas)
+			{
+				Morph_Delta shifted = delta;
+				shifted.vertex_index += base_vertex;
+				existing->deltas.push_back(shifted);
+			}
+		}
+	}
+
+	//网格构建（节点世界变换烘焙 / 蒙皮 / 形态目标 ＋ 多图元分段合并）
+	bool gltf_mesh_build(Renderer& renderer, const Gltf_Asset& asset, Mesh_Handle& mesh_out,
+		bool* skinned_out, uint32_t* bone_count_out)
 	{
 		mesh_out = 0;
+		if (skinned_out != nullptr)
+			*skinned_out = false;
+		if (bone_count_out != nullptr)
+			*bone_count_out = 0;
+		//判断是否存在蒙皮节点图元
+		bool any_skinned = false;
+		for (const Gltf_Node& node : asset.nodes)
+		{
+			if (node.mesh < 0 || static_cast<size_t>(node.mesh) >= asset.meshes.size()
+				|| node.skin < 0 || static_cast<size_t>(node.skin) >= asset.skins.size())
+				continue;
+			for (const Gltf_Primitive& primitive : asset.meshes[static_cast<size_t>(node.mesh)].primitives)
+				if (!primitive.skin_joints.empty() && !primitive.skin_weights.empty())
+					any_skinned = true;
+		}
+
+		//蒙皮路径（2026-12-18）
+		if (any_skinned)
+		{
+			Skinned_Mesh_Data merged;
+			vector<Mesh_Section> sections;
+			Morph_Set morph_set;
+			uint32_t bone_count = 0;
+			for (const Gltf_Node& node : asset.nodes)
+			{
+				if (node.mesh < 0 || static_cast<size_t>(node.mesh) >= asset.meshes.size()
+					|| node.skin < 0 || static_cast<size_t>(node.skin) >= asset.skins.size())
+					continue;
+				const Gltf_Skin& skin = asset.skins[static_cast<size_t>(node.skin)];
+				const Gltf_Mesh& mesh = asset.meshes[static_cast<size_t>(node.mesh)];
+				for (const Gltf_Primitive& primitive : mesh.primitives)
+				{
+					if (primitive.data.vertices.empty() || primitive.data.indices.empty())
+						continue;
+					const size_t vertex_count = primitive.data.vertices.size();
+					if (primitive.skin_joints.size() != vertex_count * 4u
+						|| primitive.skin_weights.size() != vertex_count * 4u)
+						continue;
+					const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
+					const uint32_t first_index = static_cast<uint32_t>(merged.indices.size());
+					for (size_t vertex_index = 0; vertex_index < vertex_count; ++vertex_index)
+					{
+						const Vertex& source = primitive.data.vertices[vertex_index];
+						Skinned_Vertex vertex{};
+						for (int component = 0; component < 3; ++component)
+						{
+							vertex.position[component] = source.position[component];
+							vertex.normal[component] = source.normal[component];
+						}
+						vertex.uv[0] = source.uv[0];
+						vertex.uv[1] = source.uv[1];
+						//权重归一化到 65535
+						float weights[4] = {};
+						float total = 0.0f;
+						for (int component = 0; component < 4; ++component)
+						{
+							float weight = primitive.skin_weights[vertex_index * 4u + static_cast<size_t>(component)];
+							if (!std::isfinite(weight) || weight < 0.0f)
+								weight = 0.0f;
+							weights[component] = weight;
+							total += weight;
+						}
+						if (total <= 0.0f)
+						{
+							vertex.joint[0] = 0;
+							vertex.weight[0] = 65535;
+						}
+						else
+						{
+							uint32_t accumulated = 0;
+							for (int component = 0; component < 4; ++component)
+							{
+								const uint32_t joint = primitive.skin_joints[vertex_index * 4u + static_cast<size_t>(component)];
+								//关节下标越界拒绝
+								if (joint >= skin.joints.size())
+								{
+									logger.warn("渲染glTF:: 蒙皮关节下标 {} 越界（关节数 {}）", joint, skin.joints.size());
+									return false;
+								}
+								vertex.joint[component] = static_cast<uint16_t>(joint);
+								const uint16_t encoded = static_cast<uint16_t>(
+									std::min(65535.0f, weights[component] / total * 65535.0f + 0.5f));
+								vertex.weight[component] = encoded;
+								accumulated += encoded;
+							}
+							if (accumulated != 65535)
+							{
+								int32_t adjusted = static_cast<int32_t>(vertex.weight[0])
+									+ (65535 - static_cast<int32_t>(accumulated));
+								if (adjusted < 0)
+									adjusted = 0;
+								if (adjusted > 65535)
+									adjusted = 65535;
+								vertex.weight[0] = static_cast<uint16_t>(adjusted);
+							}
+						}
+						merged.vertices.push_back(vertex);
+					}
+					for (uint32_t index : primitive.data.indices)
+						merged.indices.push_back(base_vertex + index);
+					Mesh_Section section;
+					section.first_index = first_index;
+					section.index_count = static_cast<uint32_t>(primitive.data.indices.size());
+					section.material = primitive.material >= 0 ? static_cast<uint32_t>(primitive.material) : 0u;
+					sections.push_back(section);
+					gltf_morph_append(morph_set, base_vertex, primitive.morph_targets);
+					if (skin.joints.size() > bone_count)
+						bone_count = static_cast<uint32_t>(skin.joints.size());
+				}
+			}
+			if (sections.empty() || merged.vertices.empty() || merged.indices.empty())
+			{
+				logger.warn("渲染glTF:: 资产不含可用蒙皮网格图元");
+				return false;
+			}
+			Mesh_Handle handle = 0;
+			bool loaded = false;
+			if (!morph_set.targets.empty())
+				loaded = renderer.resource().mesh_load_skinned_morph(handle, merged, morph_set,
+					sections.data(), static_cast<uint32_t>(sections.size()), bone_count);
+			else
+				loaded = renderer.resource().mesh_load_skinned_sections(handle, merged,
+					sections.data(), static_cast<uint32_t>(sections.size()), bone_count);
+			if (!loaded)
+				return false;
+			mesh_out = handle;
+			if (skinned_out != nullptr)
+				*skinned_out = true;
+			if (bone_count_out != nullptr)
+				*bone_count_out = bone_count;
+			return true;
+		}
+
+		//静态路径（节点世界变换烘焙 ＋ 多图元分段 ＋ 形态目标）
 		Mesh_Data merged;
 		vector<Mesh_Section> sections;
+		Morph_Set morph_set;
 		//节点世界矩阵缓存（0 未访问 / 1 访问中 / 2 完成）
 		vector<float> world_cache(asset.nodes.size() * 16u, 0.0f);
 		vector<uint8_t> node_state(asset.nodes.size(), 0);
-		//逐节点烘焙世界变换
 		for (size_t node_index = 0; node_index < asset.nodes.size(); ++node_index)
 		{
 			const Gltf_Node& node = asset.nodes[node_index];
@@ -345,7 +515,9 @@ namespace SilverEngine
 			{
 				if (primitive.data.vertices.empty() || primitive.data.indices.empty())
 					continue;
+				const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
 				gltf_primitive_append(primitive, world, merged, sections);
+				gltf_morph_append(morph_set, base_vertex, primitive.morph_targets);
 			}
 		}
 		//无节点引用网格时按网格直接装配（单位变换）
@@ -358,7 +530,9 @@ namespace SilverEngine
 				{
 					if (primitive.data.vertices.empty() || primitive.data.indices.empty())
 						continue;
+					const uint32_t base_vertex = static_cast<uint32_t>(merged.vertices.size());
 					gltf_primitive_append(primitive, identity, merged, sections);
+					gltf_morph_append(morph_set, base_vertex, primitive.morph_targets);
 				}
 		}
 		if (sections.empty() || merged.vertices.empty() || merged.indices.empty())
@@ -367,23 +541,164 @@ namespace SilverEngine
 			return false;
 		}
 		Mesh_Handle handle = 0;
-		if (!renderer.resource().mesh_load_sections(handle, merged, sections.data(),
-			static_cast<uint32_t>(sections.size())))
+		bool loaded = false;
+		if (!morph_set.targets.empty())
+			loaded = renderer.resource().mesh_load_morph(handle, merged, morph_set,
+				sections.data(), static_cast<uint32_t>(sections.size()));
+		else
+			loaded = renderer.resource().mesh_load_sections(handle, merged, sections.data(),
+				static_cast<uint32_t>(sections.size()));
+		if (!loaded)
 			return false;
 		mesh_out = handle;
 		return true;
 	}
 
 	//从 glTF / GLB 文件创建网格
-	bool gltf_mesh_load(Renderer& renderer, const string& path, Mesh_Handle& mesh_out)
+	bool gltf_mesh_load(Renderer& renderer, const string& path, Mesh_Handle& mesh_out,
+		bool* skinned_out, uint32_t* bone_count_out)
 	{
+		mesh_out = 0;
+		if (skinned_out != nullptr)
+			*skinned_out = false;
+		if (bone_count_out != nullptr)
+			*bone_count_out = 0;
 		Gltf_Asset asset;
 		if (!Gltf_Loader::load_file(path, asset))
+			return false;
+		return gltf_mesh_build(renderer, asset, mesh_out, skinned_out, bone_count_out);
+	}
+
+	//骨架构建（Gltf_Asset 指定蒙皮 → Skeleton_Asset）
+	bool gltf_skeleton_build(const Gltf_Asset& asset, int skin_index, Skeleton_Asset& receiver)
+	{
+		if (!gltf_skeleton_asset_build(asset, skin_index, receiver))
+			return false;
+		if (receiver.bone_count() > ANIMATION_ACTOR_BONES_MAX)
 		{
-			mesh_out = 0;
+			logger.warn("渲染glTF:: 骨架骨骼数 {} 超出单演员上限 {}", receiver.bone_count(),
+				ANIMATION_ACTOR_BONES_MAX);
+			receiver = Skeleton_Asset{};
 			return false;
 		}
-		return gltf_mesh_build(renderer, asset, mesh_out);
+		return true;
+	}
+
+	//从 glTF / GLB 文件构建骨架
+	bool gltf_skeleton_load(const string& path, int skin_index, Skeleton_Asset& receiver)
+	{
+		receiver = Skeleton_Asset{};
+		Gltf_Asset asset;
+		if (!Gltf_Loader::load_file(path, asset))
+			return false;
+		return gltf_skeleton_build(asset, skin_index, receiver);
+	}
+
+	//动画片段构建（Gltf_Asset → Animation_Clip）
+	bool gltf_animation_build(const Gltf_Asset& asset, uint32_t animation_index, Animation_Clip& receiver)
+	{
+		receiver = Animation_Clip{};
+		if (animation_index >= asset.animations.size())
+			return false;
+		const Gltf_Animation& source = asset.animations[animation_index];
+		Animation_Clip clip;
+		clip.name = source.name;
+		float duration = 0.0f;
+		for (const Gltf_Animation_Channel& channel : source.channels)
+		{
+			if (channel.node < 0 || static_cast<size_t>(channel.node) >= asset.nodes.size())
+				continue;
+			const Gltf_Node& node = asset.nodes[static_cast<size_t>(channel.node)];
+			const string bone_name = node.name.empty()
+				? std::format("node_{}", channel.node) : node.name;
+			if (channel.times.empty() || channel.times.size() * channel.value_stride != channel.values.size())
+				continue;
+			//形态权重通道：按目标索引拆分多条 Morph 轨道
+			if (channel.path == Gltf_Animation_Path::Weights)
+			{
+				for (uint32_t target = 0; target < channel.value_stride; ++target)
+				{
+					Animation_Track track;
+					track.bone = std::format("{}/morph_{}", bone_name, target);
+					track.channel = Animation_Channel::Morph;
+					track.interpolation = Animation_Interpolation::Linear;
+					for (size_t key = 0; key < channel.times.size(); ++key)
+					{
+						Animation_Key animation_key;
+						animation_key.time = channel.times[key];
+						animation_key.value[0] = channel.values[key * channel.value_stride + target];
+						track.keys.push_back(animation_key);
+						if (animation_key.time > duration)
+							duration = animation_key.time;
+					}
+					if (!track.keys.empty())
+						clip.tracks.push_back(std::move(track));
+				}
+				continue;
+			}
+			Animation_Track track;
+			track.bone = bone_name;
+			if (channel.path == Gltf_Animation_Path::Rotation)
+				track.channel = Animation_Channel::Rotation;
+			else if (channel.path == Gltf_Animation_Path::Scale)
+				track.channel = Animation_Channel::Scale;
+			else
+				track.channel = Animation_Channel::Translation;
+			track.interpolation = Animation_Interpolation::Linear;
+			for (size_t key = 0; key < channel.times.size(); ++key)
+			{
+				Animation_Key animation_key;
+				animation_key.time = channel.times[key];
+				for (size_t component = 0; component < 4; ++component)
+					animation_key.value[component] = channel.values[key * channel.value_stride + component];
+				track.keys.push_back(animation_key);
+				if (animation_key.time > duration)
+					duration = animation_key.time;
+			}
+			if (!track.keys.empty())
+				clip.tracks.push_back(std::move(track));
+		}
+		if (clip.tracks.empty())
+			return false;
+		clip.duration = duration;
+		if (!animation_clip_valid(clip))
+			return false;
+		receiver = std::move(clip);
+		return true;
+	}
+
+	//从 glTF / GLB 文件加载动画片段
+	bool gltf_animation_load(const string& path, uint32_t animation_index,
+		std::shared_ptr<const Animation_Clip>& clip_out)
+	{
+		clip_out.reset();
+		Gltf_Asset asset;
+		if (!Gltf_Loader::load_file(path, asset))
+			return false;
+		Animation_Clip clip;
+		if (!gltf_animation_build(asset, animation_index, clip))
+			return false;
+		clip_out = std::make_shared<const Animation_Clip>(std::move(clip));
+		return true;
+	}
+
+	//读取动画名称清单
+	bool gltf_animation_names(const Gltf_Asset& asset, vector<string>& names_out)
+	{
+		names_out.clear();
+		for (const Gltf_Animation& animation : asset.animations)
+			names_out.push_back(animation.name);
+		return !names_out.empty();
+	}
+
+	//从 glTF / GLB 文件读取动画名称清单
+	bool gltf_animation_names_load(const string& path, vector<string>& names_out)
+	{
+		names_out.clear();
+		Gltf_Asset asset;
+		if (!Gltf_Loader::load_file(path, asset))
+			return false;
+		return gltf_animation_names(asset, names_out);
 	}
 
 	//材质构建（由已解析的 Gltf_Asset 创建材质与贴图）

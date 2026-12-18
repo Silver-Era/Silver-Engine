@@ -12,8 +12,8 @@ namespace SilverEngine
 {
 	//每帧槽调色板容量（mat4 条数）
 	inline constexpr uint32_t ANIMATION_PALETTE_CAPACITY = 1024;
-	//单演员骨骼数上限（按 4 骨骼蒙皮管线预留；2026-12-16 由 64 提升到 128，覆盖 74 骨骼角色）
-	inline constexpr uint32_t ANIMATION_ACTOR_BONES_MAX = 128;
+	//单演员骨骼数上限（按 4 骨骼蒙皮管线预留；2026-12-16 由 64 提升到 128，2026-12-18 由 128 提升到 1024，覆盖 622 骨骼 MMD 模型）
+	inline constexpr uint32_t ANIMATION_ACTOR_BONES_MAX = 1024;
 	//单条调色板矩阵的浮点数（4×4）
 	inline constexpr uint32_t ANIMATION_PALETTE_MATRIX_FLOATS = 16;
 	//单条调色板矩阵的字节数（16 浮点 × 4）

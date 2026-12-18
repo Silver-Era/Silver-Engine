@@ -497,6 +497,162 @@ namespace SilverEngine
 		return true;
 	}
 
+	//绑定静态形态目标基准与增量集合
+	bool Mesh_Context::mesh_morph_static_attach(Mesh_Handle handle, const Morph_Set& morphs,
+		const std::vector<Vertex>& base_vertices)
+	{
+		//句柄越界或记录无效
+		if (handle == 0 || handle > records.size())
+			return false;
+		Mesh_Record& record = records[handle - 1];
+		//记录无效或顶点类型不匹配
+		if (!record.valid || record.vertex_stride != sizeof(Vertex))
+			return false;
+		//基准顶点数量须与网格一致
+		if (base_vertices.size() != record.vertex_count)
+			return false;
+		//校验增量顶点下标
+		for (const Morph_Target& target : morphs.targets)
+			for (const Morph_Delta& delta : target.deltas)
+				if (delta.vertex_index >= record.vertex_count)
+					return false;
+		record.morph_targets = morphs.targets;
+		record.morph_base_static = base_vertices;
+		record.morph_base_skinned.clear();
+		return true;
+	}
+
+	//绑定蒙皮形态目标基准与增量集合
+	bool Mesh_Context::mesh_morph_skinned_attach(Mesh_Handle handle, const Morph_Set& morphs,
+		const std::vector<Skinned_Vertex>& base_vertices)
+	{
+		//句柄越界或记录无效
+		if (handle == 0 || handle > records.size())
+			return false;
+		Mesh_Record& record = records[handle - 1];
+		//记录无效或顶点类型不匹配
+		if (!record.valid || record.vertex_stride != sizeof(Skinned_Vertex))
+			return false;
+		//基准顶点数量须与网格一致
+		if (base_vertices.size() != record.vertex_count)
+			return false;
+		//校验增量顶点下标
+		for (const Morph_Target& target : morphs.targets)
+			for (const Morph_Delta& delta : target.deltas)
+				if (delta.vertex_index >= record.vertex_count)
+					return false;
+		record.morph_targets = morphs.targets;
+		record.morph_base_skinned = base_vertices;
+		record.morph_base_static.clear();
+		return true;
+	}
+
+	//按权重数组混合形态目标并回写顶点缓冲
+	bool Mesh_Context::mesh_morph_weights_apply(Mesh_Handle handle, const float* weights, uint32_t count)
+	{
+		//句柄越界或记录无效
+		if (handle == 0 || handle > records.size())
+			return false;
+		Mesh_Record& record = records[handle - 1];
+		//记录无效或未绑定形态目标
+		if (!record.valid || record.morph_targets.empty() || memory == nullptr)
+			return false;
+		//权重数组为空或数量非法
+		if (weights == nullptr || count == 0 || count > record.morph_targets.size())
+			return false;
+		//权重须有限
+		for (uint32_t index = 0; index < count; ++index)
+			if (!std::isfinite(weights[index]))
+				return false;
+		//静态网格路径
+		if (record.vertex_stride == sizeof(Vertex))
+		{
+			//顶点数须与基准一致
+			if (record.morph_base_static.size() != record.vertex_count)
+				return false;
+			std::vector<Vertex> blended = record.morph_base_static;
+			for (uint32_t target_index = 0; target_index < count; ++target_index)
+			{
+				const float weight = weights[target_index];
+				if (weight == 0.0f)
+					continue;
+				const Morph_Target& target = record.morph_targets[target_index];
+				for (const Morph_Delta& delta : target.deltas)
+				{
+					Vertex& vertex = blended[delta.vertex_index];
+					for (std::size_t axis = 0; axis < 3; ++axis)
+					{
+						vertex.position[axis] += delta.position[axis] * weight;
+						vertex.normal[axis] += delta.normal[axis] * weight;
+					}
+				}
+			}
+			const VkDeviceSize bytes = static_cast<VkDeviceSize>(sizeof(Vertex)) * blended.size();
+			if (!memory->upload_buffer(record.buffer, blended.data(), bytes, 0))
+				return false;
+			//包围盒保守扩张
+			for (const Vertex& vertex : blended)
+				for (std::size_t axis = 0; axis < 3; ++axis)
+				{
+					if (vertex.position[axis] < record.bounds_min[axis])
+						record.bounds_min[axis] = vertex.position[axis];
+					if (vertex.position[axis] > record.bounds_max[axis])
+						record.bounds_max[axis] = vertex.position[axis];
+				}
+			return true;
+		}
+		//蒙皮网格路径
+		if (record.vertex_stride == sizeof(Skinned_Vertex))
+		{
+			if (record.morph_base_skinned.size() != record.vertex_count)
+				return false;
+			std::vector<Skinned_Vertex> blended = record.morph_base_skinned;
+			for (uint32_t target_index = 0; target_index < count; ++target_index)
+			{
+				const float weight = weights[target_index];
+				if (weight == 0.0f)
+					continue;
+				const Morph_Target& target = record.morph_targets[target_index];
+				for (const Morph_Delta& delta : target.deltas)
+				{
+					Skinned_Vertex& vertex = blended[delta.vertex_index];
+					for (std::size_t axis = 0; axis < 3; ++axis)
+					{
+						vertex.position[axis] += delta.position[axis] * weight;
+						vertex.normal[axis] += delta.normal[axis] * weight;
+					}
+				}
+			}
+			const VkDeviceSize bytes = static_cast<VkDeviceSize>(sizeof(Skinned_Vertex)) * blended.size();
+			if (!memory->upload_buffer(record.buffer, blended.data(), bytes, 0))
+				return false;
+			//包围盒保守扩张
+			for (const Skinned_Vertex& vertex : blended)
+				for (std::size_t axis = 0; axis < 3; ++axis)
+				{
+					if (vertex.position[axis] < record.bounds_min[axis])
+						record.bounds_min[axis] = vertex.position[axis];
+					if (vertex.position[axis] > record.bounds_max[axis])
+						record.bounds_max[axis] = vertex.position[axis];
+				}
+			return true;
+		}
+		return false;
+	}
+
+	//查询形态目标数量
+	bool Mesh_Context::mesh_morph_count_get(Mesh_Handle handle, uint32_t& count_out) const
+	{
+		count_out = 0;
+		//句柄越界或记录无效
+		if (handle == 0 || handle > records.size())
+			return false;
+		if (!records[handle - 1].valid)
+			return false;
+		count_out = static_cast<uint32_t>(records[handle - 1].morph_targets.size());
+		return true;
+	}
+
 	//更新网格索引区域（第一百六十轮）
 	bool Mesh_Context::mesh_update_indices(Mesh_Handle handle, uint32_t first_index, uint32_t count,
 		const uint32_t* indices)

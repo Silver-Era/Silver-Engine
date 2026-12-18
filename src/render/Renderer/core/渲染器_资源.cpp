@@ -38,6 +38,8 @@ namespace SilverEngine
 			owner->device().shutdown();
 			return false;
 		}
+		//贴图解码尺寸上限与降采样开关（2026-12-18；默认 16384 / 不降采样）
+		(*state_ptr).texture.texture_decode_limit_set(effective.texture_max_size, effective.texture_downscale);
 		//2×2 全白像素（RGBA8 紧排）
 		const uint8_t white_pixels[16] = {
 			255, 255, 255, 255, 255, 255, 255, 255,
@@ -566,6 +568,8 @@ namespace SilverEngine
 				views.emissive = item.draw_emissive != VK_NULL_HANDLE ? item.draw_emissive : default_view;
 				views.ao = item.draw_ao != VK_NULL_HANDLE ? item.draw_ao : default_view;
 				views.metallic = item.draw_metallic != VK_NULL_HANDLE ? item.draw_metallic : default_view;
+				views.toon_ramp = item.draw_toon_ramp != VK_NULL_HANDLE ? item.draw_toon_ramp : default_view;
+				views.sphere = item.draw_sphere != VK_NULL_HANDLE ? item.draw_sphere : default_view;
 				views.shadow = shadow_view != VK_NULL_HANDLE ? shadow_view : default_view;
 				views.sky = sky_view != VK_NULL_HANDLE ? sky_view : default_view;
 				for (std::size_t tile = 0; tile < 8; ++tile)

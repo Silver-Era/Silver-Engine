@@ -145,6 +145,109 @@ namespace SilverEngine
 		return (*state_ptr).mesh.mesh_create_skinned(handle_out, data, {}, bone_count);
 	}
 
+	//创建蒙皮分段网格（2026-12-18）
+	bool Render_Resource::mesh_load_skinned_sections(Mesh_Handle& handle_out, const Skinned_Mesh_Data& data,
+		const Mesh_Section* sections, uint32_t count, uint32_t bone_count)
+	{
+		handle_out = 0;
+		//未初始化
+		if (owner == nullptr || !owner->device().valid())
+		{
+			logger.error("渲染器:: 蒙皮分段网格加载失败：尚未初始化");
+			return false;
+		}
+		//段数组非法
+		if (sections == nullptr || count == 0)
+		{
+			logger.warn("渲染器:: 蒙皮分段网格加载参数非法（段数组为空或段数 0）");
+			return false;
+		}
+		std::vector<Mesh_Section> 段(sections, sections + count);
+		return (*state_ptr).mesh.mesh_create_skinned(handle_out, data, 段, bone_count);
+	}
+
+	//加载静态形态目标网格（2026-12-18）
+	bool Render_Resource::mesh_load_morph(Mesh_Handle& handle_out, const Mesh_Data& data,
+		const Morph_Set& morphs, const Mesh_Section* sections, uint32_t section_count)
+	{
+		handle_out = 0;
+		//未初始化
+		if (owner == nullptr || !owner->device().valid())
+		{
+			logger.error("渲染器:: 形态目标网格加载失败：尚未初始化");
+			return false;
+		}
+		//先建普通静态网格（可选分段）
+		std::vector<Mesh_Section> 段;
+		if (sections != nullptr && section_count > 0)
+			段.assign(sections, sections + section_count);
+		if (!(*state_ptr).mesh.mesh_create(handle_out, data, 段))
+			return false;
+		//绑定形态目标基准
+		if (!(*state_ptr).mesh.mesh_morph_static_attach(handle_out, morphs, data.vertices))
+		{
+			(*state_ptr).mesh.mesh_destroy(handle_out);
+			handle_out = 0;
+			return false;
+		}
+		return true;
+	}
+
+	//加载蒙皮形态目标网格（2026-12-18）
+	bool Render_Resource::mesh_load_skinned_morph(Mesh_Handle& handle_out, const Skinned_Mesh_Data& data,
+		const Morph_Set& morphs, const Mesh_Section* sections, uint32_t section_count, uint32_t bone_count)
+	{
+		handle_out = 0;
+		//未初始化
+		if (owner == nullptr || !owner->device().valid())
+		{
+			logger.error("渲染器:: 蒙皮形态目标网格加载失败：尚未初始化");
+			return false;
+		}
+		std::vector<Mesh_Section> 段;
+		if (sections != nullptr && section_count > 0)
+			段.assign(sections, sections + section_count);
+		//先建蒙皮网格
+		if (!(*state_ptr).mesh.mesh_create_skinned(handle_out, data, 段, bone_count))
+			return false;
+		//绑定形态目标基准
+		if (!(*state_ptr).mesh.mesh_morph_skinned_attach(handle_out, morphs, data.vertices))
+		{
+			(*state_ptr).mesh.mesh_destroy(handle_out);
+			handle_out = 0;
+			return false;
+		}
+		return true;
+	}
+
+	//按权重混合形态目标并回写顶点缓冲（2026-12-18）
+	bool Render_Resource::mesh_morph_weights_set(Mesh_Handle handle, const float* weights, uint32_t count)
+	{
+		//未初始化
+		if (owner == nullptr || !owner->device().valid())
+			return false;
+		//等待在途帧，避免改写仍在读取的顶点缓冲
+		if (!core->frame.frames_wait())
+			return false;
+		return (*state_ptr).mesh.mesh_morph_weights_apply(handle, weights, count);
+	}
+
+	//查询形态目标数量（2026-12-18）
+	bool Render_Resource::mesh_morph_count(Mesh_Handle handle, uint32_t* count_out) const
+	{
+		if (count_out != nullptr)
+			*count_out = 0;
+		//未初始化
+		if (owner == nullptr || !owner->device().valid())
+			return false;
+		uint32_t count = 0;
+		if (!(*state_ptr).mesh.mesh_morph_count_get(handle, count))
+			return false;
+		if (count_out != nullptr)
+			*count_out = count;
+		return true;
+	}
+
 	bool Render_Resource::mesh_load_sections(Mesh_Handle& handle_out, const Mesh_Data& data,
 		const Mesh_Section* sections, uint32_t count)
 	{

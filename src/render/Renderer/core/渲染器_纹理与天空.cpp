@@ -35,6 +35,15 @@ namespace SilverEngine
 		return (*state_ptr).texture.texture_create_from_file(handle_out, path);
 	}
 
+	//估算当前全部纹理显存占用
+	uint64_t Render_Resource::texture_memory_estimate(void) const
+	{
+		//若尚未初始化
+		if (owner == nullptr || !owner->device().valid())
+			return 0;
+		return (*state_ptr).texture.texture_memory_estimate();
+	}
+
 	//纹理加载
 	bool Render_Resource::texture_load(uint64_t& handle_out, const uint8_t* pixels, uint32_t width, uint32_t height)
 	{

@@ -25,6 +25,12 @@ x = 覆盖标志（> 0.5 时按 y 的位掩码逐特性覆盖全局开关）、y
 bit2 各向异性 / bit3 皮肤 SSS / bit4 布料 sheen / bit5 光泽度映射）；默认全 0 = 沿用全局，画面逐字节不变。
 */
 layout(location = 6) flat in vec4 in_pbr_features;
+/*
+MMD 专用着色参数（2026-12-18）
+x = toon ramp 启用标志（> 0.5 时按 ramp 贴图取明暗色阶）、y = sphere 模式（0 = 关闭、1 = 乘算、2 = 加算）；
+默认全 0 = 未启用，完全回落既有色阶量化路径，画面逐字节不变。
+*/
+layout(location = 7) flat in vec4 in_toon_extra;
 
 //逐物体特性覆盖的当前取值（第 777 轮；由 main 在着色前写入，供各着色函数按位查询）
 vec2 g_pbr_features = vec2(0.0);
@@ -91,6 +97,10 @@ layout(set = 1, binding = 7) uniform sampler2D ao_map;
 layout(set = 1, binding = 8) uniform sampler2D metallic_map;
 //聚光灯阴影图（第四百八十四轮；set 1 binding 9；与方向光阴影图独立；第五百一十三轮扩为 8 瓦片）
 layout(set = 1, binding = 9) uniform sampler2D spot_shadow_map[8];
+//MMD toon 渐变贴图（2026-12-18；set 1 binding 11；默认绑定白纹理，仅 in_toon_extra.x > 0.5 时采样）
+layout(set = 1, binding = 11) uniform sampler2D toon_ramp_map;
+//MMD sphere map（2026-12-18；set 1 binding 12；默认绑定白纹理，仅 in_toon_extra.y > 0.5 时采样）
+layout(set = 1, binding = 12) uniform sampler2D sphere_map;
 
 //场景缓冲（描述符集 0）：视图投影矩阵 ＋ 光照参数 ＋ 相机位置 ＋ 点光源数组，逐帧更新
 layout(set = 0, binding = 0) uniform Scene_Buffer
@@ -337,6 +347,19 @@ float toon_quantize(float ndotl, float steps)
 }
 
 /*
+MMD toon 渐变采样（2026-12-18）
+in_toon_extra.x > 0.5 时按有符号光照因子在 toon ramp 贴图采样明暗系数：
+u = signed_ndotl * 0.5 + 0.5（0 = 最暗、0.5 = 明暗交界、1 = 最亮）；
+未启用（默认）时返回负值，调用方回落既有 toon_quantize 色阶量化，画面逐字节不变。
+*/
+float mmd_toon_ramp(float signed_ndotl)
+{
+	if (in_toon_extra.x <= 0.5)
+		return -1.0;
+	return texture(toon_ramp_map, vec2(clamp(signed_ndotl * 0.5 + 0.5, 0.0, 1.0), 0.5)).r;
+}
+
+/*
 PBR-lite 粗糙度换算（第六十四轮；第六十八轮增加逐物体缩放入参）
 由 Blinn-Phong 光泽度换算 GGX 粗糙度：roughness = sqrt(2 / (shininess + 2))，
 再乘缩放入参并钳到 [0.03, 1]；第 721 轮起可选修正映射（见函数内）。
@@ -559,9 +582,11 @@ void accumulate_point_light(vec3 normal, vec3 to_view, vec3 albedo, float roughn
 	*/
 	if (is_spot && cone_factor <= 0.0)
 		return;
-	float ndotl = max(dot(normal, to_light), 0.0);
-	//色阶量化（第一百七十四轮；关闭时原样返回）
-	ndotl = toon_quantize(ndotl, toon_levels);
+	float ndotl_raw = dot(normal, to_light);
+	float ndotl = max(ndotl_raw, 0.0);
+	//色阶量化（第一百七十四轮；MMD 材质改按 toon ramp 采样，2026-12-18）
+	float toon_ramp_value = mmd_toon_ramp(ndotl_raw);
+	ndotl = toon_ramp_value >= 0.0 ? toon_ramp_value : toon_quantize(ndotl, toon_levels);
 	radiance += color_intensity.rgb * color_intensity.w * ndotl * attenuation * cone_factor;
 	//逐盏光泽度（0 = 跟随全局光泽度）
 	float shininess = shininess_record > 0.0 ? shininess_record : max(scene.light_common.z, 1.0);
@@ -1005,6 +1030,13 @@ void main()
 	float pbr_diffuse_energy = 1.0;
 	//天空盒镜面 IBL 累加（第一百二十五轮；不受全局高光强度缩放）
 	vec3 sky_specular = vec3(0.0);
+	/*
+	MMD sphere map（2026-12-18）
+	y > 0.5 时按视线反射方向采样球面环境贴图；mode 1 = 乘算、mode 2 = 加算；
+	未启用时保持恒等且整段跳过，旧材质画面逐字节不变。
+	*/
+	vec3 sphere_map_color = vec3(1.0);
+	bool sphere_map_add = false;
 	//若提供了法线
 	if (length(in_normal) > 0.000001)
 	{
@@ -1041,6 +1073,14 @@ void main()
 		}
 		//视线方向（相机 → 片元 的反向，即片元指向相机）
 		vec3 to_view = normalize(scene.camera_pos.xyz - in_world);
+		//MMD sphere map 采样（按视线反射方向换算球面贴图 UV）
+		if (in_toon_extra.y > 0.5)
+		{
+			vec3 sphere_reflect = reflect(-to_view, normal);
+			vec2 sphere_uv = clamp(sphere_reflect.xy * 0.5 + 0.5, 0.0, 1.0);
+			sphere_map_color = texture(sphere_map, sphere_uv).rgb;
+			sphere_map_add = in_toon_extra.y > 1.5;
+		}
 		/*
 		菲涅尔能量分摊（第六百七十四轮；仅能量模式 ＋ PBR 开启）
 		视角菲涅尔取 RGB 最大分量；关闭时 pbr_diffuse_energy 恒 1（逐字节不变）。
@@ -1122,7 +1162,8 @@ void main()
 		if (scene.light_dir.w > 0.0)
 		{
 			vec3 to_light = -scene.light_dir.xyz;
-			float ndotl = max(dot(normal, to_light), 0.0);
+			float ndotl_raw = dot(normal, to_light);
+			float ndotl = max(ndotl_raw, 0.0);
 			/*
 			皮肤 SSS-lite wrap 漫反射（第 723 轮；pbr_aniso.z > 0.5）
 			以半兰伯特形式把明暗交界推向背光侧，模拟皮肤次表面透光；
@@ -1132,9 +1173,11 @@ void main()
 			{
 				float wrap = clamp(scene.pbr_aniso.w, 0.0, 1.0) * 0.5 + 0.01;
 				ndotl = clamp((dot(normal, to_light) + wrap) / (1.0 + wrap), 0.0, 1.0);
+				ndotl_raw = ndotl;
 			}
-			//色阶量化（第一百七十四轮；关闭时原样返回）
-			ndotl = toon_quantize(ndotl, toon_levels);
+			//色阶量化（第一百七十四轮；MMD 材质改按 toon ramp 采样，2026-12-18）
+			float toon_ramp_value = mmd_toon_ramp(ndotl_raw);
+			ndotl = toon_ramp_value >= 0.0 ? toon_ramp_value : toon_quantize(ndotl, toon_levels);
 			//记录主方向光受光系数（第一百七十八轮；供暗部色调化使用）
 			toon_primary_shade = ndotl;
 			//方向光阴影系数（第五十二轮；未启用时恒 1；第五十九轮传入法线做偏移）
@@ -1178,9 +1221,11 @@ void main()
 		if (scene.fill_dir_intensity.w > 0.0)
 		{
 			vec3 fill_to_light = -scene.fill_dir_intensity.xyz;
-			float fill_ndotl = max(dot(normal, fill_to_light), 0.0);
-			//色阶量化（第一百七十四轮）
-			fill_ndotl = toon_quantize(fill_ndotl, toon_levels);
+			float fill_ndotl_raw = dot(normal, fill_to_light);
+			float fill_ndotl = max(fill_ndotl_raw, 0.0);
+			//色阶量化（第一百七十四轮；MMD 材质改按 toon ramp 采样，2026-12-18）
+			float fill_ramp_value = mmd_toon_ramp(fill_ndotl_raw);
+			fill_ndotl = fill_ramp_value >= 0.0 ? fill_ramp_value : toon_quantize(fill_ndotl, toon_levels);
 			radiance += scene.fill_color.rgb * scene.fill_dir_intensity.w * fill_ndotl;
 			//高光：PBR 开启走 GGX，否则沿用 Blinn-Phong（第六十四轮）
 			if (scene.pbr_params.x > 0.5)
@@ -1300,6 +1345,14 @@ void main()
 			specular = vec3(0.0);
 		//重新合成以应用阈值化后的高光
 		lit = albedo_color.rgb * radiance * diffuse_weight + specular * scene.light_common.y + sky_specular;
+	}
+	//MMD sphere map 混合（2026-12-18；未启用时整段跳过，乘算 / 加算按模式选择）
+	if (in_toon_extra.y > 0.5)
+	{
+		if (sphere_map_add)
+			lit += sphere_map_color;
+		else
+			lit *= sphere_map_color;
 	}
 	/*
 	二次元风格化 · 暗部色调化（第一百七十八轮）

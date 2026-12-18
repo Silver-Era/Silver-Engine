@@ -51,8 +51,8 @@ namespace SilverEngine
 		只在位集命中时声明对应属性，避免校验层「属性未被消费」告警。
 		*/
 		uint32_t declared_locations = input_locations == 0 ? 0xFF : input_locations;
-		//属性集合（最多 13 条：0..10 静态顶点 / 11..12 蒙皮关节与权重）
-		VkVertexInputAttributeDescription vertex_attributes[13]{};
+		//属性集合（最多 14 条：0..10 静态顶点 / 11..12 蒙皮关节与权重 / 13 MMD 着色参数）
+		VkVertexInputAttributeDescription vertex_attributes[14]{};
 		uint32_t attribute_count = 0;
 		//是否需要顶点绑定 0 / 实例绑定 1
 		bool use_vertex_binding = false;
@@ -89,6 +89,8 @@ namespace SilverEngine
 		add_attribute(9, 1, VK_FORMAT_R32G32B32A32_SFLOAT, INSTANCE_TOON_TINT_OFFSET * 4);
 		//逐物体 PBR 特性覆盖（第 777 轮；location 10，偏移 112）
 		add_attribute(10, 1, VK_FORMAT_R32G32B32A32_SFLOAT, INSTANCE_PBR_FEATURES_OFFSET * 4);
+		//MMD 着色参数（2026-12-18；location 13，偏移 128）
+		add_attribute(13, 1, VK_FORMAT_R32G32B32A32_SFLOAT, INSTANCE_TOON_EXTRA_OFFSET * 4);
 		//蒙皮关节与权重（收敛轮 859；location 11 / 12，顶点绑定 0）
 		if (skinned)
 		{

@@ -65,6 +65,10 @@ namespace SilverEngine
 		uint64_t ao_texture = 0;
 		//金属度贴图句柄（第一百六十九轮；0 = 无）
 		uint64_t metallic_texture = 0;
+		//MMD toon 渐变贴图 / sphere map 句柄与模式（2026-12-18）
+		uint64_t toon_ramp_texture = 0;
+		uint64_t sphere_texture = 0;
+		uint8_t sphere_mode = 0;
 		//贴图 UV 缩放（第一百七十一轮；默认 (1,1)）
 		float uv_scale[2] = { 1.0f, 1.0f };
 		//贴图 UV 偏移（第一百七十一轮；默认 (0,0)）
@@ -152,7 +156,7 @@ namespace SilverEngine
 		当前材质五槽贴图视图
 		依次为 法线 / 粗糙度 / 自发光 / 环境光遮蔽 / 金属度；无贴图时为内置默认白纹理视图。
 		*/
-		VkImageView material_views[5] = {};
+		VkImageView material_views[7] = {};
 
 		//当前 3D LUT 纹理句柄（第一百四十四轮；0 = 未绑定）
 		uint64_t lut_texture = 0;
@@ -228,6 +232,10 @@ namespace SilverEngine
 
 		//逐物体卡通暗部色调（各分量 0..1；默认 (1,1,1) 不色偏；第四百零九轮）
 		float material_toon_tint[3] = { 1.0f, 1.0f, 1.0f };
+
+		//MMD 专用着色开关与 sphere 模式（2026-12-18）
+		bool material_mmd_toon_active = false;
+		uint8_t material_sphere_mode = 0;
 
 		/*
 		当前绑定采样源（第一百七十四轮）

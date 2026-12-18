@@ -23,11 +23,14 @@ namespace SilverEngine
 			return false;
 		}
 
-		//图像解码（RGBA8 紧排 ＋ 尺寸与源通道信息）
+		//图像解码（RGBA8 紧排 ＋ 尺寸与源通道信息；按配置的上限与降采样开关）
 		vector<uint8_t> pixels;
 		Texture_Image_Info info;
 		std::string error;
-		if (!texture_image_load(path, pixels, info, &error, 0))
+		Texture_Load_Options options;
+		options.max_size = decode_max_size;
+		options.downscale = decode_downscale;
+		if (!texture_image_load_with_options(path, pixels, info, options, &error))
 		{
 			logger.error("纹理:: 解码失败 {}（{}）", path, error);
 			return false;
@@ -52,5 +55,44 @@ namespace SilverEngine
 		logger.info("纹理:: 已从文件创建纹理 {}（{} × {}，源通道数 {}）",
 			path, info.width, info.height, info.channels);
 		return true;
+	}
+
+	//设置贴图解码尺寸上限与降采样开关
+	void Texture_Context::texture_decode_limit_set(uint32_t max_size, bool downscale)
+	{
+		decode_max_size = max_size;
+		decode_downscale = downscale;
+	}
+
+	//查询贴图解码尺寸上限与降采样开关
+	void Texture_Context::texture_decode_limit_get(uint32_t& max_size_out, bool& downscale_out) const
+	{
+		max_size_out = decode_max_size;
+		downscale_out = decode_downscale;
+	}
+
+	//估算当前全部纹理显存占用（RGBA8 基准含完整 mip 链）
+	uint64_t Texture_Context::texture_memory_estimate(void) const
+	{
+		uint64_t total = 0;
+		for (const Texture_Record& record : records)
+		{
+			if (!record.valid || record.width == 0 || record.height == 0)
+				continue;
+			//逐级 mip 累加（宽 × 高 × 4 字节，逐级减半直至 1×1）
+			uint32_t width = record.width;
+			uint32_t height = record.height;
+			uint64_t bytes = 0;
+			for (uint32_t level = 0; level < record.mip_levels; ++level)
+			{
+				bytes += static_cast<uint64_t>(width) * height * 4u;
+				if (width > 1)
+					width /= 2;
+				if (height > 1)
+					height /= 2;
+			}
+			total += bytes;
+		}
+		return total;
 	}
 }

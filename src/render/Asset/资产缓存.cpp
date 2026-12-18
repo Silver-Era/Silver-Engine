@@ -5,12 +5,15 @@
 #include "Engine/EngineFoundation/src/log/日志系统运行包.h"
 //OBJ 解析结果类型（后台线程解析，主线程建资源）
 #include "Engine/EngineRenderer/src/render/Asset/资产加载.h"
-//FBX / glTF 渲染加载（按扩展名分派）
+//FBX / glTF / PMX 渲染加载（按扩展名分派）
 #include "Engine/EngineRenderer/src/render/Asset/渲染fbx加载.h"
 #include "Engine/EngineRenderer/src/render/Asset/渲染gltf加载.h"
-//FBX / glTF 解析器（异步解析）
+#include "Engine/EngineRenderer/src/render/Asset/渲染pmx加载.h"
+//FBX / glTF / PMX / VMD 解析器（异步解析）
 #include "Engine/EngineFoundation/src/loader/assets/Fbx_Loader/fbx加载器.h"
 #include "Engine/EngineFoundation/src/loader/assets/Gltf_Loader/gltf加载器.h"
+#include "Engine/EngineFoundation/src/loader/assets/Pmx_Loader/pmx加载器.h"
+#include "Engine/EngineFoundation/src/loader/assets/Vmd_Loader/vmd加载器.h"
 
 //异步任务与容器
 
@@ -64,7 +67,9 @@ namespace SilverEngine
 			//FBX
 			fbx,
 			//glTF / GLB
-			gltf
+			gltf,
+			//PMX（2026-12-18 新增）
+			pmx
 		};
 
 		/*
@@ -83,6 +88,8 @@ namespace SilverEngine
 			Fbx_Asset fbx;
 			//解析结果（glTF / GLB）
 			Gltf_Asset gltf;
+			//解析结果（PMX）
+			Pmx_Asset pmx;
 			//是否已取过 future 结果
 			bool settled = false;
 			//解析是否成功
@@ -166,6 +173,8 @@ namespace SilverEngine
 			成功 = fbx_mesh_load(renderer, path, 句柄);
 		else if (扩展 == ".gltf" || 扩展 == ".glb")
 			成功 = gltf_mesh_load(renderer, path, 句柄);
+		else if (扩展 == ".pmx")
+			成功 = pmx_mesh_load(renderer, path, 句柄);
 		else
 			成功 = renderer.resource().mesh_load_obj(句柄, path);
 		if (!成功)
@@ -303,6 +312,14 @@ namespace SilverEngine
 				return Gltf_Loader::load_file(path, state->gltf);
 			});
 		}
+		else if (扩展 == ".pmx")
+		{
+			state->format = 异步格式::pmx;
+			state->future = std::async(std::launch::async, [state, path]() -> bool
+			{
+				return Pmx_Loader::load_file(path, state->pmx);
+			});
+		}
 		else
 		{
 			//后台解析（结果直接写进 state->data；future 的同步语义保证轮询时可见）
@@ -360,6 +377,12 @@ namespace SilverEngine
 			if (!gltf_mesh_build(renderer, state->gltf, 句柄))
 				return false;
 		}
+		else if (state->format == 异步格式::pmx)
+		{
+			//PMX：蒙皮分段网格 ＋ 形态目标
+			if (!pmx_mesh_build(renderer, state->pmx, 句柄))
+				return false;
+		}
 		else if (state->data.sections.empty())
 		{
 			//无分段：按纯网格创建
@@ -404,6 +427,8 @@ namespace SilverEngine
 			成功 = fbx_material_load(renderer, path, handles, nullptr, &textures);
 		else if (扩展 == ".gltf" || 扩展 == ".glb")
 			成功 = gltf_material_load(renderer, path, handles, nullptr, &textures);
+		else if (扩展 == ".pmx")
+			成功 = pmx_material_load(renderer, path, handles, nullptr, &textures);
 		else
 			成功 = renderer.resource().material_load_mtl(handles, path);
 		if (!成功)
@@ -510,6 +535,53 @@ namespace SilverEngine
 				}
 			}
 			if (!fbx_animation_build(资产, 下标, *clip))
+				return false;
+		}
+		else if (缓存扩展名小写(文件路径) == ".vmd")
+		{
+			//VMD 动画：解析后转换（单片段）
+			std::shared_ptr<const Animation_Clip> loaded;
+			if (!vmd_animation_load(文件路径, loaded))
+				return false;
+			*clip = *loaded;
+		}
+		else if (缓存扩展名小写(文件路径) == ".gltf" || 缓存扩展名小写(文件路径) == ".glb")
+		{
+			//glTF 动画：解析一次后按选择器选段（缺省首段）
+			Gltf_Asset 资产;
+			if (!Gltf_Loader::load_file(文件路径, 资产))
+				return false;
+			uint32_t 下标 = 0;
+			if (!选择器.empty())
+			{
+				bool 纯数字 = true;
+				for (char 字符 : 选择器)
+					if (字符 < '0' || 字符 > '9')
+						纯数字 = false;
+				if (纯数字)
+				{
+					for (char 字符 : 选择器)
+					{
+						下标 = 下标 * 10u + static_cast<uint32_t>(字符 - '0');
+						if (下标 > 100000u)
+							return false;
+					}
+				}
+				else
+				{
+					bool 命中 = false;
+					for (std::size_t 索引 = 0; 索引 < 资产.animations.size(); ++索引)
+						if (资产.animations[索引].name == 选择器)
+						{
+							下标 = static_cast<uint32_t>(索引);
+							命中 = true;
+							break;
+						}
+					if (!命中)
+						return false;
+				}
+			}
+			if (!gltf_animation_build(资产, 下标, *clip))
 				return false;
 		}
 		else if (!animation_clip_load_file(path, *clip))

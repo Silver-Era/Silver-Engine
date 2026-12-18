@@ -156,6 +156,13 @@ namespace SilverEngine
 		//着色器目录（空 → 相对可执行文件目录的 "shaders"）
 		std::string shader_dir = "";
 		/*
+		贴图解码单边尺寸上限（2026-12-18；默认 16384 保持不变；0 = 不限制）
+		超过上限的图像默认拒绝；将 texture_downscale 置真时改为 CPU 侧等比盒式降采样到上限内。
+		*/
+		uint32_t texture_max_size = 16384;
+		//贴图超限时是否 CPU 侧等比降采样（默认 false = 拒绝）
+		bool texture_downscale = false;
+		/*
 		文字覆盖率写入（第一百二十六轮）
 		true 时文字管线启用 alphaToCoverage（仅 MSAA 采样数 > 1 时生效，改善字形边缘）；
 		false（默认）保持既有 alpha 混合，1× 下逐字节不变。
@@ -494,6 +501,9 @@ namespace SilverEngine
 		float toon_rim = 0.0f;
 		float toon_specular = 0.0f;
 		float toon_tint[3] = { 1.0f, 1.0f, 1.0f };
+		//MMD 专用着色（2026-12-18）：toon ramp 启用 / sphere 模式（0 关闭 / 1 乘算 / 2 加算）
+		bool mmd_toon_active = false;
+		float sphere_mode = 0.0f;
 	};
 
 	/*

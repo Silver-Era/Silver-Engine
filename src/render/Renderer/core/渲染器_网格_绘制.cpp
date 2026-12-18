@@ -28,7 +28,8 @@ namespace SilverEngine
 		const float* transforms, uint32_t count, bool material_active, float roughness, float metallic,
 		float emissive, bool toon_active, float toon_steps, float toon_rim, float toon_specular,
 		float toon_tint_r, float toon_tint_g, float toon_tint_b,
-		bool pbr_features_active, uint32_t pbr_features, float tone_operator)
+		bool pbr_features_active, uint32_t pbr_features, float tone_operator,
+		bool mmd_toon_active, float sphere_mode)
 	{
 		//首个实例的字节偏移（追加前的元素个数 × 实例步长）
 		VkDeviceSize offset = static_cast<VkDeviceSize>(store.size()) * INSTANCE_STRIDE_BYTES;
@@ -95,6 +96,11 @@ namespace SilverEngine
 			//z = 逐材质色调算子（第 779 轮；0..4 = 具体曲线、255 = 继承全局默认）
 			target[INSTANCE_PBR_FEATURES_OFFSET + 2] = tone_operator;
 			target[INSTANCE_PBR_FEATURES_OFFSET + 3] = 0.0f;
+			//MMD 专用着色参数（2026-12-18；x = toon ramp 启用、y = sphere 模式）
+			target[INSTANCE_TOON_EXTRA_OFFSET + 0] = mmd_toon_active ? 1.0f : 0.0f;
+			target[INSTANCE_TOON_EXTRA_OFFSET + 1] = sphere_mode;
+			target[INSTANCE_TOON_EXTRA_OFFSET + 2] = 0.0f;
+			target[INSTANCE_TOON_EXTRA_OFFSET + 3] = 0.0f;
 		}
 		return offset;
 	}
@@ -192,6 +198,8 @@ namespace SilverEngine
 		values.toon_specular = state.material_toon_specular;
 		for (std::size_t channel = 0; channel < 3; ++channel)
 			values.toon_tint[channel] = state.material_toon_tint[channel];
+		values.mmd_toon_active = state.material_mmd_toon_active;
+		values.sphere_mode = static_cast<float>(state.material_sphere_mode);
 		return values;
 	}
 
@@ -223,7 +231,8 @@ namespace SilverEngine
 			material.pbr_active, material.pbr_roughness, material.pbr_metallic, material.emissive,
 			material.toon_active, material.toon_steps, material.toon_rim, material.toon_specular,
 			material.toon_tint[0], material.toon_tint[1], material.toon_tint[2],
-			material.pbr_features_active, material.pbr_features, material.tone_operator));
+			material.pbr_features_active, material.pbr_features, material.tone_operator,
+			material.mmd_toon_active, material.sphere_mode));
 		registered = true;
 		return true;
 	}
@@ -320,7 +329,8 @@ namespace SilverEngine
 			visible_transforms, visible_count, material.pbr_active, material.pbr_roughness, material.pbr_metallic,
 			material.emissive, material.toon_active, material.toon_steps, material.toon_rim, material.toon_specular,
 			material.toon_tint[0], material.toon_tint[1], material.toon_tint[2],
-			material.pbr_features_active, material.pbr_features, material.tone_operator));
+			material.pbr_features_active, material.pbr_features, material.tone_operator,
+			material.mmd_toon_active, material.sphere_mode));
 		return true;
 	}
 
@@ -458,6 +468,8 @@ namespace SilverEngine
 		item.draw_emissive = (*state_ptr).material_views[2];
 		item.draw_ao = (*state_ptr).material_views[3];
 		item.draw_metallic = (*state_ptr).material_views[4];
+		item.draw_toon_ramp = (*state_ptr).material_views[5];
+		item.draw_sphere = (*state_ptr).material_views[6];
 		const bool text_drawing = owner->ui().text_drawing();
 		item.cast_shadow = !text_drawing;
 		item.transparent = (*state_ptr).pipeline.pipeline_blend_mode_get() != Blend_Mode::Opaque;
@@ -555,6 +567,56 @@ namespace SilverEngine
 		(*state_ptr).forced_palette_offset =
 			static_cast<VkDeviceSize>(palette_offset) * ANIMATION_PALETTE_MATRIX_BYTES;
 		const bool drawn = mesh_draw_range(handle, transform, nullptr, 0u, 0u);
+		(*state_ptr).forced_pipeline = VK_NULL_HANDLE;
+		(*state_ptr).forced_palette_offset = 0;
+		return drawn;
+	}
+
+	//绘制蒙皮分段网格（2026-12-18）
+	bool Render_Resource::mesh_draw_skinned_sections(Mesh_Handle handle, const float* transform,
+		uint32_t palette_offset, const Material_Handle* materials, uint32_t count,
+		const Material_Instance_Data* instances)
+	{
+		//蒙皮管线未登记
+		if ((*state_ptr).skinned_pipeline == 0)
+		{
+			logger.error("渲染器:: 蒙皮分段绘制失败：蒙皮管线未登记");
+			return false;
+		}
+		//调色板起始条目越界
+		if (palette_offset >= animation_palette_capacity())
+		{
+			logger.error("渲染器:: 蒙皮分段绘制失败：调色板起始条目 {} 越界", palette_offset);
+			return false;
+		}
+		//网格须按 48 字节步长上传
+		uint32_t stride = 0;
+		if (!(*state_ptr).mesh.mesh_vertex_stride_get(handle, stride) || stride != sizeof(Skinned_Vertex))
+		{
+			logger.error("渲染器:: 蒙皮分段绘制失败：网格 {} 不是蒙皮网格", handle);
+			return false;
+		}
+		//骨骼区间须落在调色板容量内
+		uint32_t bone_count = 0;
+		if (!(*state_ptr).mesh.mesh_skinned_bone_count_get(handle, bone_count))
+			return false;
+		if (bone_count > 0 && static_cast<uint64_t>(palette_offset) + bone_count > animation_palette_capacity())
+		{
+			logger.error("渲染器:: 蒙皮分段绘制失败：区间 {} + 骨骼数 {} 超出调色板容量", palette_offset, bone_count);
+			return false;
+		}
+		//取蒙皮管线原生句柄
+		VkPipeline skinned = (*state_ptr).pipeline.pipeline_by_handle_get((*state_ptr).skinned_pipeline);
+		if (skinned == VK_NULL_HANDLE)
+		{
+			logger.error("渲染器:: 蒙皮分段绘制失败：蒙皮管线句柄无效");
+			return false;
+		}
+		//临时覆盖管线与调色板偏移，按分段绑定材质绘制后复位
+		(*state_ptr).forced_pipeline = skinned;
+		(*state_ptr).forced_palette_offset =
+			static_cast<VkDeviceSize>(palette_offset) * ANIMATION_PALETTE_MATRIX_BYTES;
+		const bool drawn = mesh_draw_sections(handle, transform, materials, count, instances);
 		(*state_ptr).forced_pipeline = VK_NULL_HANDLE;
 		(*state_ptr).forced_palette_offset = 0;
 		return drawn;
@@ -728,6 +790,8 @@ namespace SilverEngine
 		item.draw_emissive = (*state_ptr).material_views[2];
 		item.draw_ao = (*state_ptr).material_views[3];
 		item.draw_metallic = (*state_ptr).material_views[4];
+		item.draw_toon_ramp = (*state_ptr).material_views[5];
+		item.draw_sphere = (*state_ptr).material_views[6];
 		item.cast_shadow = !owner->ui().text_drawing();
 		item.transparent = (*state_ptr).pipeline.pipeline_blend_mode_get() != Blend_Mode::Opaque;
 		std::array<float, 32> push{};
