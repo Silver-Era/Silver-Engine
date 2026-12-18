@@ -29,6 +29,8 @@ namespace SilverEngine
         Rotation = 1,
         //缩放（value 的 xyz 有效）
         Scale = 2,
+        //形态目标权重（bone 字段为目标名，value 的 x 为权重；2026-12-18 新增）
+        Morph = 3,
     };
 
     /*
@@ -55,6 +57,8 @@ namespace SilverEngine
         std::string name;
         //图元集合（至少一个）
         std::vector<Fbx_Primitive> primitives;
+        //形态目标集合（2026-12-18 新增；空表示无形态键）
+        std::vector<Morph_Target> morph_targets;
     };
 
     /*
@@ -197,6 +201,17 @@ namespace SilverEngine
         旋转、缩放、法线与蒙皮网格局部顶点不变（蒙皮公式下等价于世界整体缩放）。
         */
         bool normalize_units = true;
+        /*
+        是否把坐标轴自动归一化为引擎口径（右手 Y-up；默认关闭，2026-12-18 新增）
+        依据 ufbx 场景 settings.axes 判定；当文件非右手 Y-up 时对静态顶点位置 / 法线、
+        骨骼绑定平移与旋转、逆绑定矩阵、动画平移 / 旋转关键帧施加统一换算旋转。
+        */
+        bool normalize_axes = false;
+        /*
+        动画烘焙采样率（FPS；默认 30 保持现状，可设 60 / 24 等；2026-12-18 新增）
+        用于 ufbx_bake_anim 的 resample_rate 与形态权重采样密度；非法值（非有限或不在 (0, 240]）回落 30。
+        */
+        float animation_fps = 30.0f;
     };
 
     /*

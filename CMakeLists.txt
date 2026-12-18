@@ -208,6 +208,33 @@ target_include_directories(EngineFoundation PRIVATE "${DRACO_ROOT}" "${DRACO_ROO
 target_compile_definitions(EngineFoundation PRIVATE DRACO_CMAKE=1)
 target_sources(EngineFoundation PRIVATE ${DRACO_SOURCES})
 
+# ---------- WebP ---------- libwebp 解码子集（源码直接编入本层静态库；2026-12-18 新增）
+# 来源 / 版本 / 使用范围见 external/webp/README.md；仅本层 Texture_Loader 使用，不对外暴露类型。
+set(WEBP_ROOT "${PROJECT_ROOT_DIR}/external/webp")
+file(GLOB WEBP_SOURCES CONFIGURE_DEPENDS
+    "${WEBP_ROOT}/src/dec/*.c"
+    "${WEBP_ROOT}/src/dsp/*.c"
+    "${WEBP_ROOT}/src/utils/*.c")
+if(MSVC)
+    set_source_files_properties(${WEBP_SOURCES} PROPERTIES COMPILE_OPTIONS "/std:c11")
+endif()
+set_source_files_properties(${WEBP_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+target_include_directories(EngineFoundation PRIVATE "${WEBP_ROOT}" "${WEBP_ROOT}/src")
+target_sources(EngineFoundation PRIVATE ${WEBP_SOURCES})
+
+# ---------- Basis Universal ---------- KTX2 容器与 ETC1S / UASTC 转码器（源码直接编入本层静态库）
+# 来源 / 版本 / 使用范围见 external/basisu/README.md；关闭 Zstd 超压缩（不引入 zstd 依赖）。
+set(BASISU_ROOT "${PROJECT_ROOT_DIR}/external/basisu/transcoder")
+set(BASISU_SOURCE "${BASISU_ROOT}/basisu_transcoder.cpp")
+if(MSVC)
+    set_source_files_properties("${BASISU_SOURCE}" PROPERTIES
+        SKIP_PRECOMPILE_HEADERS ON
+        COMPILE_DEFINITIONS "BASISD_SUPPORT_KTX2_ZSTD=0"
+        COMPILE_OPTIONS "/bigobj")
+endif()
+target_include_directories(EngineFoundation PRIVATE "${BASISU_ROOT}")
+target_sources(EngineFoundation PRIVATE "${BASISU_SOURCE}")
+
 # =============================================================================
 # 3.2 版次锚点（头 / 库同版次由链接期符号强制）
 # =============================================================================

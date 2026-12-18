@@ -146,6 +146,196 @@ namespace SilverEngine
             value[2] = 1.0f;
         }
 
+        /*
+        坐标轴换算（2026-12-18）
+        把 FBX 原始坐标轴映射到引擎口径（右手 Y-up：right=+X / up=+Y / front=+Z）；
+        R = [right up front]^T，行列式为 -1 时说明文件为左手系，需要翻转三角形绕序。
+        */
+        struct Axis_Transform
+        {
+            //是否启用（单位阵时为假）
+            bool active = false;
+            //是否翻转三角形绕序
+            bool flip_winding = false;
+            //换算矩阵（行主序 3x3）
+            float matrix[3][3] = { { 1.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } };
+        };
+
+        //坐标轴枚举转单位向量
+        bool axis_vector(ufbx_coordinate_axis axis, float out[3])
+        {
+            out[0] = 0.0f;
+            out[1] = 0.0f;
+            out[2] = 0.0f;
+            switch (axis)
+            {
+            case UFBX_COORDINATE_AXIS_POSITIVE_X: out[0] = 1.0f; return true;
+            case UFBX_COORDINATE_AXIS_NEGATIVE_X: out[0] = -1.0f; return true;
+            case UFBX_COORDINATE_AXIS_POSITIVE_Y: out[1] = 1.0f; return true;
+            case UFBX_COORDINATE_AXIS_NEGATIVE_Y: out[1] = -1.0f; return true;
+            case UFBX_COORDINATE_AXIS_POSITIVE_Z: out[2] = 1.0f; return true;
+            case UFBX_COORDINATE_AXIS_NEGATIVE_Z: out[2] = -1.0f; return true;
+            default: return false;
+            }
+        }
+
+        //按场景坐标轴构建换算
+        Axis_Transform axis_transform_build(const ufbx_scene* scene, bool enabled)
+        {
+            Axis_Transform result;
+            //未启用
+            if (!enabled)
+                return result;
+            float right[3] = {};
+            float up[3] = {};
+            float front[3] = {};
+            if (!axis_vector(scene->settings.axes.right, right) || !axis_vector(scene->settings.axes.up, up)
+                || !axis_vector(scene->settings.axes.front, front))
+                return result;
+            //列向量组成的基矩阵 M 的转置即换算矩阵 R
+            const float m[3][3] = {
+                { right[0], up[0], front[0] },
+                { right[1], up[1], front[1] },
+                { right[2], up[2], front[2] } };
+            for (int row = 0; row < 3; ++row)
+                for (int column = 0; column < 3; ++column)
+                    result.matrix[row][column] = m[column][row];
+            //行列式判定左手系
+            const float determinant = result.matrix[0][0] * (result.matrix[1][1] * result.matrix[2][2]
+                - result.matrix[1][2] * result.matrix[2][1])
+                - result.matrix[0][1] * (result.matrix[1][0] * result.matrix[2][2]
+                    - result.matrix[1][2] * result.matrix[2][0])
+                + result.matrix[0][2] * (result.matrix[1][0] * result.matrix[2][1]
+                    - result.matrix[1][1] * result.matrix[2][0]);
+            result.flip_winding = determinant < 0.0f;
+            //检查是否已是单位阵
+            bool identity = true;
+            for (int row = 0; row < 3; ++row)
+                for (int column = 0; column < 3; ++column)
+                {
+                    const float expected = row == column ? 1.0f : 0.0f;
+                    if (std::fabs(result.matrix[row][column] - expected) > 1e-5f)
+                        identity = false;
+                }
+            result.active = !identity;
+            return result;
+        }
+
+        //换算矩阵作用于位置 / 方向向量
+        void axis_point(const Axis_Transform& axis, float value[3])
+        {
+            //未启用
+            if (!axis.active)
+                return;
+            const float x = value[0];
+            const float y = value[1];
+            const float z = value[2];
+            value[0] = axis.matrix[0][0] * x + axis.matrix[0][1] * y + axis.matrix[0][2] * z;
+            value[1] = axis.matrix[1][0] * x + axis.matrix[1][1] * y + axis.matrix[1][2] * z;
+            value[2] = axis.matrix[2][0] * x + axis.matrix[2][1] * y + axis.matrix[2][2] * z;
+        }
+
+        //四元数转 3x3 旋转矩阵
+        void quat_to_matrix(const float q[4], float m[3][3])
+        {
+            const float x = q[0];
+            const float y = q[1];
+            const float z = q[2];
+            const float w = q[3];
+            m[0][0] = 1.0f - 2.0f * (y * y + z * z);
+            m[0][1] = 2.0f * (x * y - z * w);
+            m[0][2] = 2.0f * (x * z + y * w);
+            m[1][0] = 2.0f * (x * y + z * w);
+            m[1][1] = 1.0f - 2.0f * (x * x + z * z);
+            m[1][2] = 2.0f * (y * z - x * w);
+            m[2][0] = 2.0f * (x * z - y * w);
+            m[2][1] = 2.0f * (y * z + x * w);
+            m[2][2] = 1.0f - 2.0f * (x * x + y * y);
+        }
+
+        //3x3 旋转矩阵转四元数（xyzw）
+        void matrix_to_quat(const float m[3][3], float q[4])
+        {
+            const float trace = m[0][0] + m[1][1] + m[2][2];
+            if (trace > 0.0f)
+            {
+                const float s = std::sqrt(trace + 1.0f) * 2.0f;
+                q[3] = 0.25f * s;
+                q[0] = (m[2][1] - m[1][2]) / s;
+                q[1] = (m[0][2] - m[2][0]) / s;
+                q[2] = (m[1][0] - m[0][1]) / s;
+            }
+            else if (m[0][0] > m[1][1] && m[0][0] > m[2][2])
+            {
+                const float s = std::sqrt(1.0f + m[0][0] - m[1][1] - m[2][2]) * 2.0f;
+                q[3] = (m[2][1] - m[1][2]) / s;
+                q[0] = 0.25f * s;
+                q[1] = (m[0][1] + m[1][0]) / s;
+                q[2] = (m[0][2] + m[2][0]) / s;
+            }
+            else if (m[1][1] > m[2][2])
+            {
+                const float s = std::sqrt(1.0f + m[1][1] - m[0][0] - m[2][2]) * 2.0f;
+                q[3] = (m[0][2] - m[2][0]) / s;
+                q[0] = (m[0][1] + m[1][0]) / s;
+                q[1] = 0.25f * s;
+                q[2] = (m[1][2] + m[2][1]) / s;
+            }
+            else
+            {
+                const float s = std::sqrt(1.0f + m[2][2] - m[0][0] - m[1][1]) * 2.0f;
+                q[3] = (m[1][0] - m[0][1]) / s;
+                q[0] = (m[0][2] + m[2][0]) / s;
+                q[1] = (m[1][2] + m[2][1]) / s;
+                q[2] = 0.25f * s;
+            }
+            const float length = std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+            if (length > 0.0f && std::isfinite(length))
+                for (int component = 0; component < 4; ++component)
+                    q[component] /= length;
+        }
+
+        //换算矩阵共轭作用于四元数：q' = R * q * R^T
+        void axis_quat(const Axis_Transform& axis, float q[4])
+        {
+            //未启用
+            if (!axis.active)
+                return;
+            float rotation[3][3] = {};
+            quat_to_matrix(q, rotation);
+            float temp[3][3] = {};
+            for (int row = 0; row < 3; ++row)
+                for (int column = 0; column < 3; ++column)
+                    for (int k = 0; k < 3; ++k)
+                        temp[row][column] += axis.matrix[row][k] * rotation[k][column];
+            float result[3][3] = {};
+            for (int row = 0; row < 3; ++row)
+                for (int column = 0; column < 3; ++column)
+                    for (int k = 0; k < 3; ++k)
+                        result[row][column] += temp[row][k] * axis.matrix[column][k];
+            matrix_to_quat(result, q);
+        }
+
+        //换算矩阵左乘列主序 4x4（线性部分与平移）
+        void axis_matrix_left(const Axis_Transform& axis, float m[16])
+        {
+            //未启用
+            if (!axis.active)
+                return;
+            float source[3][4] = {};
+            for (int column = 0; column < 4; ++column)
+                for (int row = 0; row < 3; ++row)
+                    source[row][column] = m[column * 4 + row];
+            for (int column = 0; column < 4; ++column)
+                for (int row = 0; row < 3; ++row)
+                {
+                    float sum = 0.0f;
+                    for (int k = 0; k < 3; ++k)
+                        sum += axis.matrix[row][k] * source[k][column];
+                    m[column * 4 + row] = sum;
+                }
+        }
+
         //解析贴图引用下标（分层纹理回退到首个文件层）
         int texture_index_resolve(const ufbx_texture* texture,
             const unordered_map<const ufbx_texture*, int>& texture_map)
@@ -281,8 +471,8 @@ namespace SilverEngine
         构建骨架（骨骼节点 ＋ 蒙皮簇骨骼节点 ＋ 其祖先）
         按节点深度升序登记，保证父下标小于自身下标；骨骼名重复时追加序号保证唯一。
         */
-        bool skeleton_build(const ufbx_scene* scene, double unit_scale, Fbx_Asset& asset,
-            unordered_map<const ufbx_node*, int32_t>& bone_map)
+        bool skeleton_build(const ufbx_scene* scene, double unit_scale, const Axis_Transform& axis,
+            Fbx_Asset& asset, unordered_map<const ufbx_node*, int32_t>& bone_map)
         {
             //候选节点集合与簇映射
             std::unordered_set<const ufbx_node*> selected;
@@ -366,6 +556,9 @@ namespace SilverEngine
                 bone.bind_scale[0] = static_cast<float>(node->local_transform.scale.x);
                 bone.bind_scale[1] = static_cast<float>(node->local_transform.scale.y);
                 bone.bind_scale[2] = static_cast<float>(node->local_transform.scale.z);
+                //轴归一化：局部平移旋转共轭
+                axis_point(axis, bone.bind_translation);
+                axis_quat(axis, bone.bind_rotation);
                 //逆绑定矩阵（蒙皮簇的几何到骨骼矩阵；无簇保持单位阵）
                 auto cluster_it = cluster_of.find(node);
                 if (cluster_it != cluster_of.end())
@@ -382,6 +575,8 @@ namespace SilverEngine
                                 static_cast<double>(bone.inverse_bind[component]) * unit_scale);
                         }
                     }
+                    //轴归一化：逆绑定矩阵左乘 R
+                    axis_matrix_left(axis, bone.inverse_bind);
                 }
                 bone_map.emplace(node, static_cast<int32_t>(asset.bones.size()));
                 asset.bones.push_back(std::move(bone));
@@ -396,14 +591,16 @@ namespace SilverEngine
             Fbx_Primitive primitive;
             //网格索引 → 图元顶点下标
             unordered_map<uint32_t, uint32_t> remap;
+            //图元顶点下标 → 逻辑顶点下标（形态目标映射用）
+            vector<uint32_t> logical_vertices;
         };
 
         /*
         提取单个节点网格
         按面材质分组为图元；静态图元烘焙节点几何世界变换，蒙皮图元保留局部坐标（由逆绑定矩阵承载绑定姿态）。
         */
-        bool mesh_extract(const ufbx_node* node, double unit_scale, Fbx_Asset& asset,
-            const unordered_map<const ufbx_material*, int>& material_map,
+        bool mesh_extract(const ufbx_node* node, double unit_scale, const Axis_Transform& axis,
+            Fbx_Asset& asset, const unordered_map<const ufbx_material*, int>& material_map,
             const unordered_map<const ufbx_node*, int32_t>& bone_map, Fbx_Mesh& mesh_out)
         {
             const ufbx_mesh* mesh = node->mesh;
@@ -482,34 +679,51 @@ namespace SilverEngine
                         else
                         {
                             vertex_index = static_cast<uint32_t>(builder.primitive.data.vertices.size());
-                            //位置（静态图元烘焙节点世界变换后按单位归一化缩放）
+                            //逻辑顶点下标（网格索引 → 逻辑顶点；形态目标映射用）
+                            uint32_t logical_vertex = mesh_index;
+                            if (mesh->vertex_indices.count > mesh_index)
+                                logical_vertex = mesh->vertex_indices.data[mesh_index];
+                            //位置（静态图元烘焙节点世界变换后按单位归一化缩放与轴归一化）
                             ufbx_vec3 position = ufbx_get_vertex_vec3(&mesh->vertex_position, mesh_index);
+                            float position_values[3] = {
+                                static_cast<float>(position.x),
+                                static_cast<float>(position.y),
+                                static_cast<float>(position.z) };
                             if (bake_transform)
                             {
                                 position = matrix_point(node->geometry_to_world, position);
-                                position.x = static_cast<ufbx_real>(static_cast<double>(position.x) * unit_scale);
-                                position.y = static_cast<ufbx_real>(static_cast<double>(position.y) * unit_scale);
-                                position.z = static_cast<ufbx_real>(static_cast<double>(position.z) * unit_scale);
+                                position_values[0] = static_cast<float>(static_cast<double>(position.x) * unit_scale);
+                                position_values[1] = static_cast<float>(static_cast<double>(position.y) * unit_scale);
+                                position_values[2] = static_cast<float>(static_cast<double>(position.z) * unit_scale);
+                                axis_point(axis, position_values);
                             }
                             //法线
                             ufbx_vec3 normal{};
                             normal.x = 0.0f;
                             normal.y = 0.0f;
                             normal.z = 0.0f;
+                            float normal_values[3] = { 0.0f, 0.0f, 0.0f };
                             if (has_normals)
                             {
                                 normal = ufbx_get_vertex_vec3(&mesh->vertex_normal, mesh_index);
+                                normal_values[0] = static_cast<float>(normal.x);
+                                normal_values[1] = static_cast<float>(normal.y);
+                                normal_values[2] = static_cast<float>(normal.z);
                                 if (bake_transform)
                                 {
                                     normal = matrix_direction(node->geometry_to_world, normal);
-                                    const float length = std::sqrt(static_cast<float>(
-                                        normal.x * normal.x + normal.y * normal.y + normal.z * normal.z));
+                                    normal_values[0] = static_cast<float>(normal.x);
+                                    normal_values[1] = static_cast<float>(normal.y);
+                                    normal_values[2] = static_cast<float>(normal.z);
+                                    const float length = std::sqrt(normal_values[0] * normal_values[0]
+                                        + normal_values[1] * normal_values[1] + normal_values[2] * normal_values[2]);
                                     if (length > 0.0f && std::isfinite(length))
                                     {
-                                        normal.x = static_cast<float>(normal.x) / length;
-                                        normal.y = static_cast<float>(normal.y) / length;
-                                        normal.z = static_cast<float>(normal.z) / length;
+                                        normal_values[0] /= length;
+                                        normal_values[1] /= length;
+                                        normal_values[2] /= length;
                                     }
+                                    axis_point(axis, normal_values);
                                 }
                             }
                             //UV（缺 UV 填 0）
@@ -522,15 +736,15 @@ namespace SilverEngine
                             }
                             //静态顶点
                             Vertex vertex{};
-                            vertex.position[0] = static_cast<float>(position.x);
-                            vertex.position[1] = static_cast<float>(position.y);
-                            vertex.position[2] = static_cast<float>(position.z);
+                            for (size_t component = 0; component < 3; ++component)
+                            {
+                                vertex.position[component] = position_values[component];
+                                vertex.normal[component] = normal_values[component];
+                            }
                             vertex.uv[0] = uv[0];
                             vertex.uv[1] = uv[1];
-                            vertex.normal[0] = static_cast<float>(normal.x);
-                            vertex.normal[1] = static_cast<float>(normal.y);
-                            vertex.normal[2] = static_cast<float>(normal.z);
                             builder.primitive.data.vertices.push_back(vertex);
+                            builder.logical_vertices.push_back(logical_vertex);
 
                             //蒙皮顶点
                             if (skinned)
@@ -543,10 +757,6 @@ namespace SilverEngine
                                 }
                                 skinned_vertex.uv[0] = uv[0];
                                 skinned_vertex.uv[1] = uv[1];
-                                //逻辑顶点下标（网格索引 → 逻辑顶点）
-                                uint32_t logical_vertex = mesh_index;
-                                if (mesh->vertex_indices.count > mesh_index)
-                                    logical_vertex = mesh->vertex_indices.data[mesh_index];
                                 //取最多四个有效权重（按权重降序裁剪）
                                 vector<std::pair<float, uint16_t>> candidates;
                                 if (logical_vertex < skin->vertices.count)
@@ -679,12 +889,126 @@ namespace SilverEngine
                 }
                 mesh_out.primitives.push_back(std::move(primitive));
             }
+
+            //轴归一化（左手系）翻转三角形绕序
+            if (axis.flip_winding)
+            {
+                for (Fbx_Primitive& primitive : mesh_out.primitives)
+                {
+                    for (size_t index = 0; index + 2 < primitive.data.indices.size(); index += 3)
+                        std::swap(primitive.data.indices[index + 1], primitive.data.indices[index + 2]);
+                }
+            }
+
+            /*
+            形态目标提取（2026-12-18）
+            按变形器通道收集稀疏顶点增量；全局顶点下标与图元拼接顺序一致（与渲染层合并口径对齐）。
+            静态网格的增量按节点世界线性变换、单位缩放与轴归一化变换；蒙皮网格增量保持局部空间。
+            */
+            if (mesh->blend_deformers.count > 0)
+            {
+                //逻辑顶点 → 全局顶点下标集合
+                unordered_map<uint32_t, vector<uint32_t>> global_map;
+                uint32_t global_base = 0;
+                for (int material_index : group_order)
+                {
+                    const Primitive_Builder& builder = groups[material_index];
+                    if (builder.primitive.data.vertices.empty())
+                        continue;
+                    for (size_t vertex = 0; vertex < builder.logical_vertices.size(); ++vertex)
+                        global_map[builder.logical_vertices[vertex]].push_back(
+                            global_base + static_cast<uint32_t>(vertex));
+                    global_base += static_cast<uint32_t>(builder.primitive.data.vertices.size());
+                }
+                //逐变形器通道
+                for (size_t deformer_index = 0; deformer_index < mesh->blend_deformers.count; ++deformer_index)
+                {
+                    const ufbx_blend_deformer* deformer = mesh->blend_deformers.data[deformer_index];
+                    if (deformer == nullptr)
+                        continue;
+                    for (size_t channel_index = 0; channel_index < deformer->channels.count; ++channel_index)
+                    {
+                        const ufbx_blend_channel* channel = deformer->channels.data[channel_index];
+                        if (channel == nullptr)
+                            continue;
+                        const ufbx_blend_shape* shape = channel->target_shape;
+                        if (shape == nullptr && channel->keyframes.count > 0)
+                            shape = channel->keyframes.data[0].shape;
+                        if (shape == nullptr)
+                            continue;
+                        Morph_Target target;
+                        target.name = text_from_ufbx(channel->name);
+                        if (target.name.empty())
+                            target.name = text_from_ufbx(shape->name);
+                        if (target.name.empty())
+                            target.name = std::format("morph_{}", channel_index);
+                        target.default_weight = static_cast<float>(channel->weight);
+                        //偏移遍历
+                        for (size_t offset_index = 0; offset_index < shape->num_offsets; ++offset_index)
+                        {
+                            const uint32_t logical = offset_index < shape->offset_vertices.count
+                                ? shape->offset_vertices.data[offset_index] : 0u;
+                            auto found = global_map.find(logical);
+                            if (found == global_map.end())
+                                continue;
+                            ufbx_vec3 position_offset{};
+                            position_offset.x = 0.0f;
+                            position_offset.y = 0.0f;
+                            position_offset.z = 0.0f;
+                            if (offset_index < shape->position_offsets.count)
+                                position_offset = shape->position_offsets.data[offset_index];
+                            ufbx_vec3 normal_offset{};
+                            normal_offset.x = 0.0f;
+                            normal_offset.y = 0.0f;
+                            normal_offset.z = 0.0f;
+                            if (offset_index < shape->normal_offsets.count)
+                                normal_offset = shape->normal_offsets.data[offset_index];
+                            float delta_position[3] = {
+                                static_cast<float>(position_offset.x),
+                                static_cast<float>(position_offset.y),
+                                static_cast<float>(position_offset.z) };
+                            float delta_normal[3] = {
+                                static_cast<float>(normal_offset.x),
+                                static_cast<float>(normal_offset.y),
+                                static_cast<float>(normal_offset.z) };
+                            if (bake_transform)
+                            {
+                                //静态网格：与顶点同口径变换
+                                const ufbx_vec3 world_position = matrix_direction(node->geometry_to_world, position_offset);
+                                delta_position[0] = static_cast<float>(static_cast<double>(world_position.x) * unit_scale);
+                                delta_position[1] = static_cast<float>(static_cast<double>(world_position.y) * unit_scale);
+                                delta_position[2] = static_cast<float>(static_cast<double>(world_position.z) * unit_scale);
+                                axis_point(axis, delta_position);
+                                const ufbx_vec3 world_normal = matrix_direction(node->geometry_to_world, normal_offset);
+                                delta_normal[0] = static_cast<float>(world_normal.x);
+                                delta_normal[1] = static_cast<float>(world_normal.y);
+                                delta_normal[2] = static_cast<float>(world_normal.z);
+                                axis_point(axis, delta_normal);
+                            }
+                            for (uint32_t vertex : found->second)
+                            {
+                                Morph_Delta delta;
+                                delta.vertex_index = vertex;
+                                for (size_t component = 0; component < 3; ++component)
+                                {
+                                    delta.position[component] = delta_position[component];
+                                    delta.normal[component] = delta_normal[component];
+                                }
+                                target.deltas.push_back(delta);
+                            }
+                        }
+                        if (!target.deltas.empty())
+                            mesh_out.morph_targets.push_back(std::move(target));
+                    }
+                }
+            }
             return true;
         }
 
         //追加 vec3 通道轨道（时间转秒、严格递增；重复时间以较晚关键帧覆盖；平移通道按单位归一化缩放）
         bool track_append_vec3(Fbx_Animation& animation, const string& bone_name, Fbx_Channel channel,
-            const ufbx_baked_vec3* keys, size_t count, float& max_time, double unit_scale)
+            const ufbx_baked_vec3* keys, size_t count, float& max_time, double unit_scale,
+            const Axis_Transform& axis)
         {
             Fbx_Animation_Track track;
             track.bone = bone_name;
@@ -699,13 +1023,16 @@ namespace SilverEngine
                 if (!std::isfinite(time))
                     continue;
                 const double value_scale = channel == Fbx_Channel::Translation ? unit_scale : 1.0;
-                const float value[4] = {
+                float value[4] = {
                     static_cast<float>(keys[index].value.x * value_scale),
                     static_cast<float>(keys[index].value.y * value_scale),
                     static_cast<float>(keys[index].value.z * value_scale),
                     0.0f };
                 if (!std::isfinite(value[0]) || !std::isfinite(value[1]) || !std::isfinite(value[2]))
                     continue;
+                //平移通道做轴归一化
+                if (channel == Fbx_Channel::Translation)
+                    axis_point(axis, value);
                 //重复时间覆盖末帧，更早时间丢弃
                 if (!track.keys.empty() && time <= last_time)
                 {
@@ -731,7 +1058,7 @@ namespace SilverEngine
 
         //追加四元数旋转通道轨道（值序 xyzw）
         bool track_append_quat(Fbx_Animation& animation, const string& bone_name, Fbx_Channel channel,
-            const ufbx_baked_quat* keys, size_t count, float& max_time)
+            const ufbx_baked_quat* keys, size_t count, float& max_time, const Axis_Transform& axis)
         {
             Fbx_Animation_Track track;
             track.bone = bone_name;
@@ -745,7 +1072,7 @@ namespace SilverEngine
                 const float time = raw_time < 0.0 ? 0.0f : static_cast<float>(raw_time);
                 if (!std::isfinite(time))
                     continue;
-                const float value[4] = {
+                float value[4] = {
                     static_cast<float>(keys[index].value.x),
                     static_cast<float>(keys[index].value.y),
                     static_cast<float>(keys[index].value.z),
@@ -753,6 +1080,9 @@ namespace SilverEngine
                 if (!std::isfinite(value[0]) || !std::isfinite(value[1])
                     || !std::isfinite(value[2]) || !std::isfinite(value[3]))
                     continue;
+                //旋转通道做轴归一化（共轭）
+                if (channel == Fbx_Channel::Rotation)
+                    axis_quat(axis, value);
                 //重复时间覆盖末帧，更早时间丢弃
                 if (!track.keys.empty() && time <= last_time)
                 {
@@ -780,8 +1110,12 @@ namespace SilverEngine
         提取动画（逐动画栈烘焙为线性关键帧）
         trim_start_time 把各段起点归零；烘焙失败或时长非法返回假（整体拒绝，不做部分构建）。
         */
-        bool animations_extract(const ufbx_scene* scene, double unit_scale, vector<Fbx_Animation>& animations_out)
+        bool animations_extract(const ufbx_scene* scene, double unit_scale, const Axis_Transform& axis,
+            float animation_fps, vector<Fbx_Animation>& animations_out)
         {
+            //采样率兜底（非法值回落 30 FPS）
+            const float fps = (std::isfinite(animation_fps) && animation_fps > 0.0f && animation_fps <= 240.0f)
+                ? animation_fps : 30.0f;
             for (size_t stack_index = 0; stack_index < scene->anim_stacks.count; ++stack_index)
             {
                 const ufbx_anim_stack* stack = scene->anim_stacks.data[stack_index];
@@ -791,10 +1125,10 @@ namespace SilverEngine
                 if (!(stack->time_end > stack->time_begin))
                     continue;
 
-                //烘焙选项：起点归零、30Hz 重采样、启用关键帧精简
+                //烘焙选项：起点归零、按配置帧率重采样、启用关键帧精简
                 ufbx_bake_opts bake_opts{};
                 bake_opts.trim_start_time = true;
-                bake_opts.resample_rate = 30.0;
+                bake_opts.resample_rate = static_cast<double>(fps);
                 bake_opts.key_reduction_enabled = true;
                 bake_opts.key_reduction_rotation = true;
                 ufbx_error error{};
@@ -827,11 +1161,58 @@ namespace SilverEngine
                     if (bone_name.empty())
                         continue;
                     track_append_vec3(animation, bone_name, Fbx_Channel::Translation,
-                        baked_node.translation_keys.data, baked_node.translation_keys.count, max_time, unit_scale);
+                        baked_node.translation_keys.data, baked_node.translation_keys.count, max_time,
+                        unit_scale, axis);
                     track_append_quat(animation, bone_name, Fbx_Channel::Rotation,
-                        baked_node.rotation_keys.data, baked_node.rotation_keys.count, max_time);
+                        baked_node.rotation_keys.data, baked_node.rotation_keys.count, max_time, axis);
                     track_append_vec3(animation, bone_name, Fbx_Channel::Scale,
-                        baked_node.scale_keys.data, baked_node.scale_keys.count, max_time, 1.0);
+                        baked_node.scale_keys.data, baked_node.scale_keys.count, max_time, 1.0, axis);
+                }
+                //形态目标权重轨道（按配置帧率采样 blend 通道；仅保留权重有变化的通道）
+                if (scene->blend_channels.count > 0)
+                {
+                    const float duration_range = static_cast<float>(stack->time_end - stack->time_begin);
+                    if (duration_range > 0.0f)
+                    {
+                        const uint32_t sample_count = std::max(2u,
+                            static_cast<uint32_t>(std::ceil(duration_range * fps)) + 1u);
+                        for (size_t channel_index = 0; channel_index < scene->blend_channels.count; ++channel_index)
+                        {
+                            const ufbx_blend_channel* channel = scene->blend_channels.data[channel_index];
+                            if (channel == nullptr)
+                                continue;
+                            Fbx_Animation_Track track;
+                            track.bone = text_from_ufbx(channel->name);
+                            if (track.bone.empty())
+                                track.bone = std::format("morph_{}", channel_index);
+                            track.channel = Fbx_Channel::Morph;
+                            float min_weight = 1.0e30f;
+                            float max_weight = -1.0e30f;
+                            for (uint32_t sample = 0; sample < sample_count; ++sample)
+                            {
+                                const float sample_time = duration_range * static_cast<float>(sample)
+                                    / static_cast<float>(sample_count - 1);
+                                const float weight = static_cast<float>(ufbx_evaluate_blend_weight(
+                                    stack->anim, channel, stack->time_begin + sample_time));
+                                if (!std::isfinite(weight))
+                                    continue;
+                                Fbx_Animation_Key key;
+                                key.time = sample_time;
+                                key.value[0] = weight;
+                                track.keys.push_back(key);
+                                min_weight = std::min(min_weight, weight);
+                                max_weight = std::max(max_weight, weight);
+                            }
+                            //仅保留有变化的轨道
+                            if (!track.keys.empty() && max_weight - min_weight > 1.0e-4f)
+                            {
+                                const float last_time = track.keys.back().time;
+                                animation.tracks.push_back(std::move(track));
+                                if (last_time > max_time)
+                                    max_time = last_time;
+                            }
+                        }
+                    }
                 }
 
                 //时长取烘焙播放时长与最大关键帧时间较大者
@@ -910,6 +1291,9 @@ namespace SilverEngine
                 unit_scale = unit_meters;
         }
 
+        //坐标轴换算（默认关闭；开启时按场景原始坐标轴映射到引擎右手 Y-up）
+        const Axis_Transform axis = axis_transform_build(scene, options.normalize_axes);
+
         Fbx_Asset asset;
         //纹理
         unordered_map<const ufbx_texture*, int> texture_map;
@@ -928,7 +1312,7 @@ namespace SilverEngine
         unordered_map<const ufbx_node*, int32_t> bone_map;
         if (options.load_skeleton)
         {
-            if (!skeleton_build(scene, unit_scale, asset, bone_map))
+            if (!skeleton_build(scene, unit_scale, axis, asset, bone_map))
                 return false;
         }
         //网格（逐节点提取）
@@ -939,7 +1323,7 @@ namespace SilverEngine
                 || node->is_geometry_transform_helper)
                 continue;
             Fbx_Mesh mesh;
-            if (!mesh_extract(node, unit_scale, asset, material_map, bone_map, mesh))
+            if (!mesh_extract(node, unit_scale, axis, asset, material_map, bone_map, mesh))
                 return false;
             if (!mesh.primitives.empty())
                 asset.meshes.push_back(std::move(mesh));
@@ -947,7 +1331,7 @@ namespace SilverEngine
         //动画
         if (options.load_animation)
         {
-            if (!animations_extract(scene, unit_scale, asset.animations))
+            if (!animations_extract(scene, unit_scale, axis, options.animation_fps, asset.animations))
                 return false;
         }
 

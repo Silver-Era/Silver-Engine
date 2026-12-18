@@ -68,6 +68,7 @@ namespace SilverEngine
         case Asset_Type::Manifest:  return "manifest";
         case Asset_Type::Config:    return "config";
         case Asset_Type::Fbx:       return "fbx";
+        case Asset_Type::Mmd:       return "mmd";
         }
         //未知类型
         return "";
@@ -86,6 +87,7 @@ namespace SilverEngine
         else if (text == "manifest")  out = Asset_Type::Manifest;
         else if (text == "config")    out = Asset_Type::Config;
         else if (text == "fbx")       out = Asset_Type::Fbx;
+        else if (text == "mmd")       out = Asset_Type::Mmd;
         else
             return false;
         return true;

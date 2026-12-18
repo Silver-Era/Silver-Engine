@@ -49,6 +49,28 @@ namespace SilverEngine
         std::vector<uint8_t>& pixels_rgba8, Texture_Image_Info& out,
         std::string* error = nullptr, uint32_t max_size = 16384);
 
+    /*
+    图像加载选项（2026-12-18 新增）
+    max_size：单边尺寸上限（0 = 不限制）；
+    downscale：超限时是否做 CPU 侧等比盒式降采样（false = 拒绝，true = 缩小到上限内并保持比例）。
+    */
+    struct Texture_Load_Options
+    {
+        //单边尺寸上限（0 = 不限制）
+        uint32_t max_size = 16384;
+        //是否对超限图像做 CPU 侧等比降采样
+        bool downscale = false;
+    };
+
+    //解码图像文件为 RGBA8（带降采样选项）
+    bool texture_image_load_with_options(const std::string& path, std::vector<uint8_t>& pixels_rgba8,
+        Texture_Image_Info& out, const Texture_Load_Options& options, std::string* error = nullptr);
+
+    //解码内存图像为 RGBA8（带降采样选项）
+    bool texture_image_load_memory_with_options(const uint8_t* bytes, size_t size,
+        std::vector<uint8_t>& pixels_rgba8, Texture_Image_Info& out,
+        const Texture_Load_Options& options, std::string* error = nullptr);
+
     //图像文件内容哈希（整文件字节 FNV-1a 64；读取失败返回假）
     bool texture_image_hash(const std::string& path, uint64_t& out);
 }

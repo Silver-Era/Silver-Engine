@@ -35,11 +35,20 @@ namespace SilverEngine
             0.0f, 0.0f, 0.0f, 1.0f };
         //引用的网格下标（-1 表示无）
         int mesh = -1;
+        //引用的蒙皮下标（-1 表示无；2026-12-18 新增）
+        int skin = -1;
+        //局部 TRS（由 matrix 分解或原始 TRS；供骨架转换使用）
+        float translation[3] = { 0.0f, 0.0f, 0.0f };
+        float rotation[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+        float scale[3] = { 1.0f, 1.0f, 1.0f };
+        //节点形态权重（可空；2026-12-18 新增）
+        std::vector<float> weights;
     };
 
     /*
     glTF 网格图元
     只承载 TRIANGLES 模式的顶点与索引；material 为材质下标（-1 表示无）。
+    2026-12-18 扩展：蒙皮属性（skin_joints / skin_weights 与 data.vertices 等长，每顶点 4 槽）与形态目标。
     */
     struct Gltf_Primitive
     {
@@ -47,6 +56,12 @@ namespace SilverEngine
         Mesh_Data data;
         //材质下标（-1 表示无）
         int material = -1;
+        //蒙皮关节下标（每顶点 4 个，指向 Gltf_Skin::joints；空表示非蒙皮）
+        std::vector<uint32_t> skin_joints;
+        //蒙皮权重（每顶点 4 个；空表示非蒙皮）
+        std::vector<float> skin_weights;
+        //形态目标集合（顶点下标指向 data.vertices；空表示无形态目标）
+        std::vector<Morph_Target> morph_targets;
     };
 
     //glTF 网格
@@ -56,6 +71,76 @@ namespace SilverEngine
         std::string name;
         //图元集合（非 TRIANGLES 图元在解析时被跳过）
         std::vector<Gltf_Primitive> primitives;
+        //网格缺省形态权重（可空；2026-12-18 新增）
+        std::vector<float> weights;
+    };
+
+    /*
+    glTF 蒙皮（2026-12-18 新增）
+    joints 为节点下标；inverse_bind_matrices 按 joints 顺序每关节 16 个浮点（列主序；空表示单位阵）。
+    */
+    struct Gltf_Skin
+    {
+        //蒙皮名
+        std::string name;
+        //骨架根节点下标（-1 表示未指定）
+        int skeleton = -1;
+        //关节节点下标集合
+        std::vector<int> joints;
+        //逆绑定矩阵（每关节 16 浮点，列主序；可空）
+        std::vector<float> inverse_bind_matrices;
+    };
+
+    //glTF 动画采样器插值模式
+    enum class Gltf_Interpolation : uint8_t
+    {
+        //线性
+        Linear = 0,
+        //阶跃
+        Step = 1,
+        //三次样条（解析时按 30Hz 采样线性化）
+        CubicSpline = 2,
+    };
+
+    //glTF 动画通道目标路径
+    enum class Gltf_Animation_Path : uint8_t
+    {
+        //平移
+        Translation = 0,
+        //旋转（四元数 xyzw）
+        Rotation = 1,
+        //缩放
+        Scale = 2,
+        //形态权重
+        Weights = 3,
+    };
+
+    /*
+    glTF 动画通道（2026-12-18）
+    解析阶段已把采样器求值为从 0 秒起的线性关键帧（CUBICSPLINE 按 30Hz 采样线性化）：
+    times 严格递增（秒）；values 每帧 value_stride 个浮点（平移/旋转/缩放为 4，权重为形态目标数量）。
+    */
+    struct Gltf_Animation_Channel
+    {
+        //目标节点下标
+        int node = -1;
+        //目标路径
+        Gltf_Animation_Path path = Gltf_Animation_Path::Translation;
+        //每关键帧值分量数（4 或形态目标数量）
+        uint32_t value_stride = 4;
+        //关键帧时间（秒；从 0 起严格递增）
+        std::vector<float> times;
+        //关键帧值（展平）
+        std::vector<float> values;
+    };
+
+    //glTF 动画
+    struct Gltf_Animation
+    {
+        //动画名
+        std::string name;
+        //通道集合
+        std::vector<Gltf_Animation_Channel> channels;
     };
 
     /*
@@ -177,6 +262,10 @@ namespace SilverEngine
         int default_scene = -1;
         //是否含 Draco 压缩图元（2026-12-17 新增）
         bool draco_compressed = false;
+        //蒙皮集合（2026-12-18 新增）
+        std::vector<Gltf_Skin> skins;
+        //动画集合（2026-12-18 新增）
+        std::vector<Gltf_Animation> animations;
     };
 
     /*

@@ -22,6 +22,7 @@
 # =============================================================================
 #
 target_sources(EngineFoundation PRIVATE
+    "external/basisu/transcoder/basisu_transcoder.cpp"
     "src/asset/core/元数据读写.cpp"
     "src/asset/core/资产标识.cpp"
     "src/event/Event_Broker/core/事件中转器.cpp"
@@ -32,7 +33,10 @@ target_sources(EngineFoundation PRIVATE
     "src/loader/assets/Gltf_Loader/core/tinygltf实现.cpp"
     "src/loader/assets/Mesh_Loader/core/网格加载器.cpp"
     "src/loader/assets/Mtl_Loader/core/材质加载器.cpp"
+    "src/loader/assets/Pmx_Loader/core/pmx加载器.cpp"
     "src/loader/assets/Texture_Loader/core/图像加载器.cpp"
+    "src/loader/assets/Texture_Loader/core/图像解码扩展.cpp"
+    "src/loader/assets/Vmd_Loader/core/vmd加载器.cpp"
     "src/loader/config/Config_Loader/core/事件处理.cpp"
     "src/loader/config/Config_Loader/core/缓存清除.cpp"
     "src/loader/config/Config_Loader/core/脏标记.cpp"
@@ -84,8 +88,13 @@ target_sources(EngineFoundation PRIVATE
     "src/loader/assets/Mesh_Loader/网格加载器.h"
     "src/loader/assets/Mtl_Loader/局部命名空间使用.h"
     "src/loader/assets/Mtl_Loader/材质加载器.h"
+    "src/loader/assets/Pmx_Loader/pmx加载器.h"
+    "src/loader/assets/Pmx_Loader/局部命名空间使用.h"
+    "src/loader/assets/Texture_Loader/core/图像解码扩展.h"
     "src/loader/assets/Texture_Loader/图像加载器.h"
     "src/loader/assets/Texture_Loader/局部命名空间使用.h"
+    "src/loader/assets/Vmd_Loader/vmd加载器.h"
+    "src/loader/assets/Vmd_Loader/局部命名空间使用.h"
     "src/loader/config/Config_Loader/Common/配置事件.h"
     "src/loader/config/Config_Loader/局部命名空间使用.h"
     "src/loader/config/Config_Loader/配置加载器.h"

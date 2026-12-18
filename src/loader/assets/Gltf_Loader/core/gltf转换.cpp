@@ -836,9 +836,381 @@ namespace SilverEngine
             //补全缺失法线
             normals_fill(data);
 
+            //蒙皮属性（JOINTS_0 / WEIGHTS_0；2026-12-18）
+            auto joints_found = primitive.attributes.find("JOINTS_0");
+            auto weights_found = primitive.attributes.find("WEIGHTS_0");
+            if (joints_found != primitive.attributes.end() && weights_found != primitive.attributes.end())
+            {
+                vector<float> joint_values;
+                vector<float> weight_values;
+                if (!accessor_float_read(model, joints_found->second, 4, joint_values, error)
+                    || !accessor_float_read(model, weights_found->second, 4, weight_values, error))
+                    return Primitive_Result::fail;
+                if (joint_values.size() != vertex_count * 4u || weight_values.size() != vertex_count * 4u)
+                {
+                    error = "蒙皮属性数量与顶点数不符";
+                    return Primitive_Result::fail;
+                }
+                out.skin_joints.resize(vertex_count * 4u);
+                out.skin_weights = weight_values;
+                for (size_t index = 0; index < joint_values.size(); ++index)
+                {
+                    if (!std::isfinite(joint_values[index]) || joint_values[index] < 0.0f)
+                    {
+                        error = "蒙皮关节下标非法";
+                        return Primitive_Result::fail;
+                    }
+                    out.skin_joints[index] = static_cast<uint32_t>(joint_values[index] + 0.5f);
+                }
+            }
+            //形态目标（primitive.targets；2026-12-18）
+            for (size_t target_index = 0; target_index < primitive.targets.size(); ++target_index)
+            {
+                const auto& target_map = primitive.targets[target_index];
+                auto target_position = target_map.find("POSITION");
+                if (target_position == target_map.end())
+                    continue;
+                vector<float> delta_positions;
+                if (!accessor_float_read(model, target_position->second, 3, delta_positions, error))
+                    return Primitive_Result::fail;
+                if (delta_positions.size() / 3u != vertex_count)
+                {
+                    error = "形态目标位置数量与顶点数不符";
+                    return Primitive_Result::fail;
+                }
+                vector<float> delta_normals;
+                auto target_normal = target_map.find("NORMAL");
+                if (target_normal != target_map.end())
+                {
+                    if (!accessor_float_read(model, target_normal->second, 3, delta_normals, error))
+                        return Primitive_Result::fail;
+                    if (delta_normals.size() / 3u != vertex_count)
+                    {
+                        error = "形态目标法线数量与顶点数不符";
+                        return Primitive_Result::fail;
+                    }
+                }
+                Morph_Target target;
+                target.name = std::format("morph_{}", target_index);
+                for (size_t vertex_index = 0; vertex_index < vertex_count; ++vertex_index)
+                {
+                    Morph_Delta delta;
+                    delta.vertex_index = static_cast<uint32_t>(vertex_index);
+                    for (int component = 0; component < 3; ++component)
+                        delta.position[component] = delta_positions[vertex_index * 3u + static_cast<size_t>(component)];
+                    if (!delta_normals.empty())
+                        for (int component = 0; component < 3; ++component)
+                            delta.normal[component] = delta_normals[vertex_index * 3u + static_cast<size_t>(component)];
+                    //仅保留非零增量
+                    bool nonzero = false;
+                    for (int component = 0; component < 3; ++component)
+                        if (delta.position[component] != 0.0f || delta.normal[component] != 0.0f)
+                            nonzero = true;
+                    if (nonzero)
+                        target.deltas.push_back(delta);
+                }
+                out.morph_targets.push_back(std::move(target));
+            }
+
             out.data = std::move(data);
             out.material = primitive.material;
             return Primitive_Result::ok;
+        }
+
+        //节点局部 TRS（优先原始 TRS；仅给 matrix 时分解）
+        void node_trs_build(const tinygltf::Node& node, float translation[3], float rotation[4], float scale[3])
+        {
+            translation[0] = translation[1] = translation[2] = 0.0f;
+            rotation[0] = rotation[1] = rotation[2] = 0.0f;
+            rotation[3] = 1.0f;
+            scale[0] = scale[1] = scale[2] = 1.0f;
+            if (node.matrix.size() == 16)
+            {
+                const double m00 = node.matrix[0], m10 = node.matrix[1], m20 = node.matrix[2];
+                const double m01 = node.matrix[4], m11 = node.matrix[5], m21 = node.matrix[6];
+                const double m02 = node.matrix[8], m12 = node.matrix[9], m22 = node.matrix[10];
+                translation[0] = static_cast<float>(node.matrix[12]);
+                translation[1] = static_cast<float>(node.matrix[13]);
+                translation[2] = static_cast<float>(node.matrix[14]);
+                double sx = std::sqrt(m00 * m00 + m10 * m10 + m20 * m20);
+                double sy = std::sqrt(m01 * m01 + m11 * m11 + m21 * m21);
+                double sz = std::sqrt(m02 * m02 + m12 * m12 + m22 * m22);
+                if (sx == 0.0)
+                    sx = 1.0;
+                if (sy == 0.0)
+                    sy = 1.0;
+                if (sz == 0.0)
+                    sz = 1.0;
+                scale[0] = static_cast<float>(sx);
+                scale[1] = static_cast<float>(sy);
+                scale[2] = static_cast<float>(sz);
+                const double r00 = m00 / sx, r10 = m10 / sx, r20 = m20 / sx;
+                const double r01 = m01 / sy, r11 = m11 / sy, r21 = m21 / sy;
+                const double r02 = m02 / sz, r12 = m12 / sz, r22 = m22 / sz;
+                const double trace = r00 + r11 + r22;
+                double x = 0.0, y = 0.0, z = 0.0, w = 1.0;
+                if (trace > 0.0)
+                {
+                    const double s = std::sqrt(trace + 1.0) * 2.0;
+                    w = 0.25 * s;
+                    x = (r21 - r12) / s;
+                    y = (r02 - r20) / s;
+                    z = (r10 - r01) / s;
+                }
+                else if (r00 > r11 && r00 > r22)
+                {
+                    const double s = std::sqrt(1.0 + r00 - r11 - r22) * 2.0;
+                    w = (r21 - r12) / s;
+                    x = 0.25 * s;
+                    y = (r01 + r10) / s;
+                    z = (r02 + r20) / s;
+                }
+                else if (r11 > r22)
+                {
+                    const double s = std::sqrt(1.0 + r11 - r00 - r22) * 2.0;
+                    w = (r02 - r20) / s;
+                    x = (r01 + r10) / s;
+                    y = 0.25 * s;
+                    z = (r12 + r21) / s;
+                }
+                else
+                {
+                    const double s = std::sqrt(1.0 + r22 - r00 - r11) * 2.0;
+                    w = (r10 - r01) / s;
+                    x = (r02 + r20) / s;
+                    y = (r12 + r21) / s;
+                    z = 0.25 * s;
+                }
+                const double length = std::sqrt(x * x + y * y + z * z + w * w);
+                if (length > 0.0)
+                {
+                    rotation[0] = static_cast<float>(x / length);
+                    rotation[1] = static_cast<float>(y / length);
+                    rotation[2] = static_cast<float>(z / length);
+                    rotation[3] = static_cast<float>(w / length);
+                }
+                return;
+            }
+            if (node.translation.size() == 3)
+                for (size_t index = 0; index < 3; ++index)
+                    translation[index] = static_cast<float>(node.translation[index]);
+            if (node.rotation.size() == 4)
+            {
+                double x = node.rotation[0], y = node.rotation[1], z = node.rotation[2], w = node.rotation[3];
+                const double length = std::sqrt(x * x + y * y + z * z + w * w);
+                if (length > 0.0)
+                {
+                    rotation[0] = static_cast<float>(x / length);
+                    rotation[1] = static_cast<float>(y / length);
+                    rotation[2] = static_cast<float>(z / length);
+                    rotation[3] = static_cast<float>(w / length);
+                }
+            }
+            if (node.scale.size() == 3)
+                for (size_t index = 0; index < 3; ++index)
+                    scale[index] = static_cast<float>(node.scale[index]);
+        }
+
+        //读取访问器为 float（按访问器自身分量数；2026-12-18）
+        bool accessor_float_read_auto(const tinygltf::Model& model, int accessor_index,
+            vector<float>& out, string& error, int& components_out)
+        {
+            components_out = 0;
+            if (accessor_index < 0 || static_cast<size_t>(accessor_index) >= model.accessors.size())
+            {
+                error = "访问器下标非法";
+                return false;
+            }
+            components_out = type_components(model.accessors[static_cast<size_t>(accessor_index)].type);
+            if (components_out <= 0)
+            {
+                error = "访问器类型非法";
+                return false;
+            }
+            return accessor_float_read(model, accessor_index, components_out, out, error);
+        }
+
+        /*
+        glTF 动画通道转换（2026-12-18）
+        把采样器求值为从 0 秒起的关键帧：线性 / 阶跃直接采样，CUBICSPLINE 按 30Hz 采样线性化。
+        */
+        bool animation_channel_convert(const tinygltf::Model& model, const tinygltf::Animation& animation,
+            const tinygltf::AnimationChannel& channel, int node_count, Gltf_Animation_Channel& out, string& error)
+        {
+            if (channel.sampler < 0 || static_cast<size_t>(channel.sampler) >= animation.samplers.size())
+            {
+                error = "动画采样器下标非法";
+                return false;
+            }
+            if (channel.target_node < 0 || channel.target_node >= node_count)
+            {
+                error = "动画目标节点非法";
+                return false;
+            }
+            const tinygltf::AnimationSampler& sampler = animation.samplers[static_cast<size_t>(channel.sampler)];
+            vector<float> times;
+            int time_components = 0;
+            if (!accessor_float_read_auto(model, sampler.input, times, error, time_components)
+                || time_components != 1 || times.empty())
+            {
+                if (error.empty())
+                    error = "动画时间访问器非法";
+                return false;
+            }
+            vector<float> output;
+            int value_components = 0;
+            if (!accessor_float_read_auto(model, sampler.output, output, error, value_components)
+                || value_components <= 0)
+                return false;
+            //路径映射
+            out.node = channel.target_node;
+            if (channel.target_path == "rotation")
+                out.path = Gltf_Animation_Path::Rotation;
+            else if (channel.target_path == "scale")
+                out.path = Gltf_Animation_Path::Scale;
+            else if (channel.target_path == "weights")
+                out.path = Gltf_Animation_Path::Weights;
+            else
+                out.path = Gltf_Animation_Path::Translation;
+            //插值模式
+            int interpolation = 0;
+            if (sampler.interpolation == "STEP")
+                interpolation = 1;
+            else if (sampler.interpolation == "CUBICSPLINE")
+                interpolation = 2;
+            const int expected_components = out.path == Gltf_Animation_Path::Rotation ? 4 : 3;
+            if (out.path != Gltf_Animation_Path::Weights && value_components != expected_components)
+            {
+                error = "动画输出分量数非法";
+                return false;
+            }
+            const size_t key_count = times.size();
+            if (out.path != Gltf_Animation_Path::Weights)
+            {
+                const size_t per_key = interpolation == 2 ? key_count * 3u : key_count;
+                if (output.size() != per_key * static_cast<size_t>(value_components))
+                {
+                    error = "动画输出数量非法";
+                    return false;
+                }
+            }
+            else if (output.size() % key_count != 0u)
+            {
+                error = "形态权重输出数量非法";
+                return false;
+            }
+            //权重每帧目标数量
+            const size_t weight_stride = out.path == Gltf_Animation_Path::Weights
+                ? output.size() / key_count : 0u;
+            if (out.path == Gltf_Animation_Path::Weights && weight_stride == 0u)
+            {
+                error = "形态权重目标数量为零";
+                return false;
+            }
+            //时间归一化到 0 起
+            const float time_begin = times.front();
+            const float time_end = times.back();
+            const float duration = time_end > time_begin ? time_end - time_begin : 0.0f;
+            vector<float> sample_times;
+            if (duration <= 0.0f)
+                sample_times.push_back(0.0f);
+            else
+            {
+                const int sample_count = std::max(2, static_cast<int>(std::ceil(duration * 30.0f)) + 1);
+                for (int sample = 0; sample < sample_count; ++sample)
+                    sample_times.push_back(duration * static_cast<float>(sample)
+                        / static_cast<float>(sample_count - 1));
+            }
+            const int stride = out.path == Gltf_Animation_Path::Weights
+                ? static_cast<int>(weight_stride) : 4;
+            out.value_stride = static_cast<uint32_t>(stride);
+            //取原始关键帧值（part：0 = in-tangent、1 = value、2 = out-tangent；权重忽略 part）
+            auto value_at = [&](size_t key, int component, int part) -> float
+            {
+                if (out.path == Gltf_Animation_Path::Weights)
+                {
+                    const size_t offset = key * weight_stride + static_cast<size_t>(component);
+                    return offset < output.size() ? output[offset] : 0.0f;
+                }
+                size_t index = key;
+                if (interpolation == 2)
+                    index = key * 3u + static_cast<size_t>(part);
+                const size_t offset = index * static_cast<size_t>(value_components) + static_cast<size_t>(component);
+                return offset < output.size() ? output[offset] : 0.0f;
+            };
+            for (const float sample_time : sample_times)
+            {
+                out.times.push_back(sample_time);
+                //定位左关键帧
+                size_t left = 0;
+                while (left + 1 < key_count && times[left + 1] - time_begin <= sample_time)
+                    ++left;
+                if (left + 1 >= key_count)
+                {
+                    //末帧
+                    for (int component = 0; component < stride; ++component)
+                        out.values.push_back(out.path == Gltf_Animation_Path::Weights
+                            ? value_at(key_count - 1, component, 0) : value_at(key_count - 1, component, 1));
+                    continue;
+                }
+                const float t0 = times[left] - time_begin;
+                const float t1 = times[left + 1] - time_begin;
+                const float span = t1 - t0;
+                float alpha = span > 0.0f ? (sample_time - t0) / span : 0.0f;
+                if (alpha < 0.0f)
+                    alpha = 0.0f;
+                if (alpha > 1.0f)
+                    alpha = 1.0f;
+                if (interpolation == 1)
+                {
+                    for (int component = 0; component < stride; ++component)
+                        out.values.push_back(out.path == Gltf_Animation_Path::Weights
+                            ? value_at(left, component, 0) : value_at(left, component, 1));
+                }
+                else if (interpolation == 2)
+                {
+                    const float s = alpha;
+                    const float s2 = s * s;
+                    const float s3 = s2 * s;
+                    const float h00 = 2.0f * s3 - 3.0f * s2 + 1.0f;
+                    const float h10 = s3 - 2.0f * s2 + s;
+                    const float h01 = -2.0f * s3 + 3.0f * s2;
+                    const float h11 = s3 - s2;
+                    for (int component = 0; component < stride; ++component)
+                    {
+                        const float p0 = value_at(left, component, 1);
+                        const float m0 = value_at(left, component, 2) * span;
+                        const float p1 = value_at(left + 1, component, 1);
+                        const float m1 = value_at(left + 1, component, 0) * span;
+                        out.values.push_back(h00 * p0 + h10 * m0 + h01 * p1 + h11 * m1);
+                    }
+                }
+                else
+                {
+                    for (int component = 0; component < stride; ++component)
+                    {
+                        const float v0 = out.path == Gltf_Animation_Path::Weights
+                            ? value_at(left, component, 0) : value_at(left, component, 1);
+                        const float v1 = out.path == Gltf_Animation_Path::Weights
+                            ? value_at(left + 1, component, 0) : value_at(left + 1, component, 1);
+                        out.values.push_back(v0 + (v1 - v0) * alpha);
+                    }
+                }
+                //旋转四元数归一化
+                if (out.path == Gltf_Animation_Path::Rotation)
+                {
+                    const size_t base = out.values.size() - 4u;
+                    const float x = out.values[base];
+                    const float y = out.values[base + 1u];
+                    const float z = out.values[base + 2u];
+                    const float w = out.values[base + 3u];
+                    const float length = std::sqrt(x * x + y * y + z * z + w * w);
+                    if (length > 0.0f)
+                        for (int component = 0; component < 4; ++component)
+                            out.values[base + static_cast<size_t>(component)] /= length;
+                }
+            }
+            return true;
         }
 
         //alphaMode 文本 → 枚举（0 不透明 / 1 遮罩 / 2 混合）
@@ -1005,6 +1377,9 @@ namespace SilverEngine
             const tinygltf::Mesh& mesh = model.meshes[index];
             Gltf_Mesh& target = receiver.meshes[index];
             target.name = mesh.name;
+            target.weights.reserve(mesh.weights.size());
+            for (double weight : mesh.weights)
+                target.weights.push_back(static_cast<float>(weight));
             target.primitives.reserve(mesh.primitives.size());
             for (const tinygltf::Primitive& primitive : mesh.primitives)
             {
@@ -1035,6 +1410,42 @@ namespace SilverEngine
             }
         }
 
+        // ---------- 蒙皮（2026-12-18） ----------
+        receiver.skins.resize(model.skins.size());
+        for (size_t index = 0; index < model.skins.size(); ++index)
+        {
+            const tinygltf::Skin& skin = model.skins[index];
+            Gltf_Skin& target = receiver.skins[index];
+            target.name = skin.name;
+            target.skeleton = skin.skeleton;
+            target.joints = skin.joints;
+            for (const int joint : target.joints)
+            {
+                if (joint < 0 || static_cast<size_t>(joint) >= model.nodes.size())
+                {
+                    logger.warn("Gltf_Loader::蒙皮关节下标非法");
+                    return false;
+                }
+            }
+            //逆绑定矩阵（每关节 16 浮点，列主序）
+            if (skin.inverseBindMatrices >= 0)
+            {
+                vector<float> matrices;
+                string error;
+                if (!accessor_float_read(model, skin.inverseBindMatrices, 16, matrices, error))
+                {
+                    logger.warn("Gltf_Loader::蒙皮逆绑定矩阵读取失败：{}", error);
+                    return false;
+                }
+                if (matrices.size() != target.joints.size() * 16u)
+                {
+                    logger.warn("Gltf_Loader::蒙皮逆绑定矩阵数量与关节数不符");
+                    return false;
+                }
+                target.inverse_bind_matrices = std::move(matrices);
+            }
+        }
+
         // ---------- 节点 ----------
         receiver.nodes.resize(model.nodes.size());
         for (size_t index = 0; index < model.nodes.size(); ++index)
@@ -1050,6 +1461,20 @@ namespace SilverEngine
                 logger.warn("Gltf_Loader::节点网格下标非法");
                 return false;
             }
+            //蒙皮引用（2026-12-18）
+            target.skin = node.skin;
+            if (target.skin >= 0
+                && static_cast<size_t>(target.skin) >= model.skins.size())
+            {
+                logger.warn("Gltf_Loader::节点蒙皮下标非法");
+                return false;
+            }
+            //节点形态权重
+            target.weights.reserve(node.weights.size());
+            for (double weight : node.weights)
+                target.weights.push_back(static_cast<float>(weight));
+            //局部 TRS（供骨架转换使用）
+            node_trs_build(node, target.translation, target.rotation, target.scale);
             //子节点引用
             target.children = node.children;
             for (const int child : target.children)
@@ -1084,6 +1509,28 @@ namespace SilverEngine
                     return false;
                 }
                 receiver.nodes[child].parent = static_cast<int>(parent);
+            }
+        }
+
+        // ---------- 动画（2026-12-18） ----------
+        receiver.animations.resize(model.animations.size());
+        for (size_t index = 0; index < model.animations.size(); ++index)
+        {
+            const tinygltf::Animation& animation = model.animations[index];
+            Gltf_Animation& target = receiver.animations[index];
+            target.name = animation.name.empty() ? std::format("anim_{}", index) : animation.name;
+            target.channels.reserve(animation.channels.size());
+            for (const tinygltf::AnimationChannel& channel : animation.channels)
+            {
+                Gltf_Animation_Channel converted;
+                string error;
+                if (!animation_channel_convert(model, animation, channel,
+                    static_cast<int>(receiver.nodes.size()), converted, error))
+                {
+                    logger.warn("Gltf_Loader::动画通道非法：{}", error);
+                    return false;
+                }
+                target.channels.push_back(std::move(converted));
             }
         }
 

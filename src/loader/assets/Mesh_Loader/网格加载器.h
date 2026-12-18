@@ -103,6 +103,38 @@ namespace SilverEngine
     };
 
     /*
+    形态目标增量（Morph / Blendshape；2026-12-18 新增）
+    稀疏描述：仅记录受影响的顶点下标与位置 / 法线增量（UV 增量可选，引擎一期不参与）。
+    */
+    struct Morph_Delta
+    {
+        //目标顶点下标（指向基准网格顶点）
+        uint32_t vertex_index = 0;
+        //位置增量（xyz）
+        float position[3] = { 0.0f, 0.0f, 0.0f };
+        //法线增量（xyz）
+        float normal[3] = { 0.0f, 0.0f, 0.0f };
+    };
+
+    //形态目标（单个表情 / blendshape）
+    struct Morph_Target
+    {
+        //目标名（动画 Morph 轨道按名称绑定）
+        std::string name;
+        //缺省权重
+        float default_weight = 0.0f;
+        //稀疏顶点增量集合
+        std::vector<Morph_Delta> deltas;
+    };
+
+    //形态目标集合（与基准网格顶点索引对齐）
+    struct Morph_Set
+    {
+        //目标集合（下标与权重数组下标一致）
+        std::vector<Morph_Target> targets;
+    };
+
+    /*
     网格加载器（OBJ 解析）
     load_obj  —— 只取顶点与索引（不需要分段信息的调用方用这个）
     load_file —— 取完整结果（含 usemtl 分段与材质名；渲染层资产加载用这个）
