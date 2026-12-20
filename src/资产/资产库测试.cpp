@@ -35,27 +35,13 @@ namespace
 			[&broker](std::shared_ptr<SilverEngine::Event> evt) { broker.receive(evt); });
 	}
 
-	//订阅事件标识（定向中转站登记）
+	//订阅事件标识（走终端协议通道登记）
 	void subscribe_identity(SilverEngine::Event_Terminal& terminal, uint64_t acl_key,
 		const char* category, const char* tag)
 	{
-		//取中转站密钥
-		const std::optional<uint64_t> broker_key = terminal.broker();
-		if (!broker_key.has_value())
-			return;
-		//构造订阅登记事件
-		SilverEngine::Event_Path path{};
-		path.receiver = broker_key;
-		const std::shared_ptr<SilverEngine::Event> add = terminal.build(path,
-			SilverEngine::Event_Identity("Subscribed_Events", "Add"));
-		if (!add)
-			return;
-		//订阅清单
-		nlohmann::json item = nlohmann::json::object();
-		item["category"] = category;
-		item["tag"] = tag;
-		add->config["subscribed_events"] = nlohmann::json::array({ item });
-		terminal.send(add, acl_key);
+		//登记订阅事件
+		terminal.subscriber_events_add(acl_key,
+			{ SilverEngine::Event_Identity(category, tag) });
 	}
 }
 

@@ -242,22 +242,9 @@ protected:
 			[this](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 		ASSERT_TRUE(capture.attach(capture_key.value()).has_value());
 
-		//订阅 Input/Command 与 Input/Raw（定向中转站）
-		nlohmann::json sub = nlohmann::json::object();
-		nlohmann::json list = nlohmann::json::array();
-		for (const char* tag : { "Command", "Raw" })
-		{
-			nlohmann::json item = nlohmann::json::object();
-			item["category"] = "Input";
-			item["tag"] = tag;
-			list.push_back(item);
-		}
-		sub["subscribed_events"] = list;
-		auto sub_evt = capture.build(Event_Identity("Subscribed_Events", "Add"));
-		ASSERT_TRUE(sub_evt);
-		sub_evt->path.receiver = capture.broker();
-		sub_evt->config = sub;
-		ASSERT_TRUE(capture.send(sub_evt, capture_key.value()));
+		//订阅 Input/Command 与 Input/Raw（走终端协议通道登记）
+		ASSERT_TRUE(capture.subscriber_events_add(capture_key.value(),
+			{ Event_Identity("Input", "Command"), Event_Identity("Input", "Raw") }));
 	}
 
 	//测试清理：采集器退出中转站，避免残留回调

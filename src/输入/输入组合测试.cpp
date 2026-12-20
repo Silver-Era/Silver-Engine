@@ -89,18 +89,9 @@ protected:
 			}, listener_key);
 		ASSERT_TRUE(listener.attach(listener_key).has_value());
 
-		//订阅语义命令（定向中转站）
-		std::shared_ptr<Event> subscribe_evt = listener.build(
-			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
-		ASSERT_TRUE(subscribe_evt != nullptr);
-		subscribe_evt->path.receiver = listener.broker();
-		//订阅项：Input / Command
-		nlohmann::json subscribed_event = nlohmann::json::object();
-		subscribed_event[event_protocol::field_category] = "Input";
-		subscribed_event[event_protocol::field_tag] = "Command";
-		subscribe_evt->config[event_protocol::field_subscribed_events] =
-			nlohmann::json::array({ subscribed_event });
-		ASSERT_TRUE(listener.send(subscribe_evt, listener_key));
+		//订阅语义命令（走终端协议通道登记）
+		ASSERT_TRUE(listener.subscriber_events_add(listener_key,
+			{ Event_Identity("Input", "Command") }));
 	}
 
 	//构造映射项

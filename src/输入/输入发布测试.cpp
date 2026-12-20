@@ -54,17 +54,9 @@ TEST(Input_Publish_Test, 文本模式随原始帧组播)
 		[&broker](std::shared_ptr<Event> evt) -> void { broker.receive(evt); });
 	ASSERT_TRUE(capture.attach(capture_key.value()).has_value());
 
-	//订阅 Input/Raw（定向中转站）
-	nlohmann::json subscription = nlohmann::json::object();
-	nlohmann::json item = nlohmann::json::object();
-	item["category"] = "Input";
-	item["tag"] = "Raw";
-	subscription["subscribed_events"] = nlohmann::json::array({ item });
-	auto sub_event = capture.build(Event_Identity("Subscribed_Events", "Add"));
-	ASSERT_TRUE(sub_event);
-	sub_event->path.receiver = capture.broker();
-	sub_event->config = subscription;
-	ASSERT_TRUE(capture.send(sub_event, capture_key.value()));
+	//订阅 Input/Raw（走终端协议通道登记）
+	ASSERT_TRUE(capture.subscriber_events_add(capture_key.value(),
+		{ Event_Identity("Input", "Raw") }));
 
 	//采集载荷
 	std::vector<nlohmann::json> raws;
