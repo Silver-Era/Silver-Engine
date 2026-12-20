@@ -53,45 +53,10 @@ namespace SilverEngine
 			logger.error("Focus_System::事件中转站接入失败");
 			return false;
 		}
-		//获取中转站身份密钥
-		optional<uint64_t> broker_key = event_terminal.broker();
-		//若中转站身份密钥未知
-		if (!broker_key.has_value())
+		//登记订阅事件（由终端协议通道上传身份密钥并承接中转站应答）
+		if (!event_terminal.subscriber_events_add(acl_key, needed_events))
 		{
-			logger.error("Focus_System::中转站身份密钥未知，订阅登记中止");
-			return false;
-		}
-
-		//构造订阅事件清单
-		json subscribed_events = json::array();
-		//逐条写入订阅事件标识
-		for (const auto& needed_event : needed_events)
-		{
-			//单条订阅事件标识
-			json subscribed_event = json::object();
-			subscribed_event[event_protocol::field_category] = needed_event.category;
-			subscribed_event[event_protocol::field_tag] = needed_event.tag;
-			subscribed_events.push_back(subscribed_event);
-		}
-
-		//构造订阅登记事件路径（定向至中转站）
-		Event_Path path{};
-		path.receiver = broker_key;
-		//构造订阅登记事件
-		shared_ptr<Event> attach_evt = event_terminal.build(path,
-			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
-		//若事件构造失败
-		if (!attach_evt)
-		{
-			logger.error("Focus_System::订阅登记事件构造失败");
-			return false;
-		}
-		//写入订阅清单
-		attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-		//发送订阅登记事件
-		if (!event_terminal.send(attach_evt, acl_key))
-		{
-			logger.error("Focus_System::订阅登记事件发送失败");
+			logger.error("Focus_System::订阅登记失败");
 			return false;
 		}
 

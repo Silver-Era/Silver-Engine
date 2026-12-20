@@ -52,38 +52,10 @@ namespace SilverEngine
 			logger.error("Asset_Library::事件中转站接入失败");
 			return false;
 		}
-		//取中转站身份密钥
-		const optional<uint64_t> broker_key = event_terminal.broker();
-		if (!broker_key.has_value())
+		//登记订阅事件（由终端协议通道上传身份密钥并承接中转站应答）
+		if (!event_terminal.subscriber_events_add(acl_key, needed_events))
 		{
-			logger.error("Asset_Library::中转站身份密钥未知，订阅登记中止");
-			return false;
-		}
-
-		//构造订阅清单
-		nlohmann::json subscribed_events = nlohmann::json::array();
-		for (const auto& needed_event : needed_events)
-		{
-			nlohmann::json item = nlohmann::json::object();
-			item[event_protocol::field_category] = needed_event.category;
-			item[event_protocol::field_tag] = needed_event.tag;
-			subscribed_events.push_back(item);
-		}
-
-		//构造订阅登记事件（定向中转站）
-		Event_Path path{};
-		path.receiver = broker_key;
-		const shared_ptr<Event> attach_evt = event_terminal.build(path,
-			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
-		if (!attach_evt)
-		{
-			logger.error("Asset_Library::订阅登记事件构造失败");
-			return false;
-		}
-		attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-		if (!event_terminal.send(attach_evt, acl_key))
-		{
-			logger.error("Asset_Library::订阅登记事件发送失败");
+			logger.error("Asset_Library::订阅登记失败");
 			return false;
 		}
 		return true;

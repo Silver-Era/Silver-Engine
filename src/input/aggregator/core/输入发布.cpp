@@ -56,25 +56,9 @@ namespace SilverEngine
 		//未接入则忽略
 		if (!attached_flag)
 			return;
-		//获取中转站身份密钥
-		std::optional<uint64_t> broker_key = event_terminal.broker();
-		//若中转站身份密钥未知
-		if (!broker_key.has_value())
-		{
-			logger.warn("输入聚合器::中转站身份密钥未知，退出请求跳过");
-			attached_flag = false;
-			return;
-		}
-
-		//构造订阅者退出事件路径（定向至中转站）
-		Event_Path path{};
-		path.receiver = broker_key;
-		//构造订阅者退出事件
-		auto evt = event_terminal.build(path,
-			Event_Identity(event_protocol::subscriber, event_protocol::detach));
-		//若事件构造成功则发送
-		if (evt)
-			event_terminal.send(evt, acl_key);
+		//发起中转站退出请求（由终端协议通道承接应答）
+		if (!event_terminal.detach(acl_key))
+			logger.warn("输入聚合器::事件中转站退出失败");
 		//清除接入标记（密钥保留供重接入）
 		attached_flag = false;
 	}
