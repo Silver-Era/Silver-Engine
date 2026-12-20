@@ -40,29 +40,29 @@ namespace SilverEngine
         // ———— 载荷字段名 ————
 
         //废弃用户身份密钥
-        inline constexpr const char* field_abandoned_key = "abandoned_key";
+        inline constexpr const char* F_abandoned_key = "abandoned_key";
         //用户身份密钥
-        inline constexpr const char* field_user_key = "user_key";
+        inline constexpr const char* F_user_key = "user_key";
         //终端身份密钥
-        inline constexpr const char* field_terminal_key = "terminal_key";
+        inline constexpr const char* F_terminal_key = "terminal_key";
         //中转站身份密钥
-        inline constexpr const char* field_broker_key = "broker_key";
+        inline constexpr const char* F_broker_key = "broker_key";
         //密钥有效性
-        inline constexpr const char* field_key_valid = "key_valid";
+        inline constexpr const char* F_key_valid = "key_valid";
         //密钥匹配性
-        inline constexpr const char* field_key_matched = "key_matched";
+        inline constexpr const char* F_key_matched = "key_matched";
         //订阅事件清单
-        inline constexpr const char* field_subscribed_events = "subscribed_events";
+        inline constexpr const char* F_subscribed_events = "subscribed_events";
         //订阅者存在性
-        inline constexpr const char* field_subscribed = "subscribed";
+        inline constexpr const char* F_subscribed = "subscribed";
         //事件类别名
-        inline constexpr const char* field_category = "category";
+        inline constexpr const char* F_category = "category";
         //事件标签名
-        inline constexpr const char* field_tag = "tag";
+        inline constexpr const char* F_tag = "tag";
         //协议处理成败
-        inline constexpr const char* field_success = "success";
+        inline constexpr const char* F_success = "success";
         //协议失败原因码
-        inline constexpr const char* field_error = "error";
+        inline constexpr const char* F_error = "error";
 
         // ———— 失败原因码 ————
 

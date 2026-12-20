@@ -26,9 +26,9 @@ namespace SilverEngine
         //计算并保存中转站自身用户身份密钥
         broker_user_key = static_cast<uint64_t>(std::hash<std::string>{}("Event_Broker"));
         //注入用户身份密钥
-        config[event_protocol::field_user_key] = broker_user_key;
+        config[event_protocol::F_user_key] = broker_user_key;
         //注入终端身份密钥
-        config[event_protocol::field_terminal_key] = static_cast<uint64_t>(std::hash<std::string>{}("Event_Terminal"));
+        config[event_protocol::F_terminal_key] = static_cast<uint64_t>(std::hash<std::string>{}("Event_Terminal"));
         //封装事件处理入口
         auto evt_process = [this](std::shared_ptr<Event> evt)
             {
@@ -37,15 +37,15 @@ namespace SilverEngine
         //自身接入事件系统
         shared_ptr<Event> response = attach(attach_info, evt_process);
         //若接入应答无效或接入失败
-        if (!response || !response->config.value(event_protocol::field_subscribed, false))
+        if (!response || !response->config.value(event_protocol::F_subscribed, false))
         {
             logger.error("Event_Broker::自身接入事件系统失败");
             return;
         }
         //记录中转站最终用户身份密钥
-        if (response->config.contains(event_protocol::field_user_key) &&
-            response->config[event_protocol::field_user_key].is_number_unsigned())
-            broker_user_key = response->config[event_protocol::field_user_key].get<uint64_t>();
+        if (response->config.contains(event_protocol::F_user_key) &&
+            response->config[event_protocol::F_user_key].is_number_unsigned())
+            broker_user_key = response->config[event_protocol::F_user_key].get<uint64_t>();
 
         //中转站保留事件标识（自身处理契约的入口标识）
         vector<Event_Identity> reserved_identities{
@@ -115,8 +115,8 @@ namespace SilverEngine
             //简化表示路径
             auto& config = evt->config;
             //若目标用户/终端身份密钥字段无效
-            if (!detail::field_check<uint64_t>(config, event_protocol::field_user_key) ||
-                !detail::field_check<uint64_t>(config, event_protocol::field_terminal_key))
+            if (!detail::field_check<uint64_t>(config, event_protocol::F_user_key) ||
+                !detail::field_check<uint64_t>(config, event_protocol::F_terminal_key))
             {
                 logger.warn("Event_Broker::目标用户身份/终端密钥字段无效");
                 logger.warn("Event_Broker::解析失败");
@@ -125,8 +125,8 @@ namespace SilverEngine
             else
             {
                 //解析身份密钥
-                keys.first = config[event_protocol::field_user_key];
-                keys.second = config[event_protocol::field_terminal_key];
+                keys.first = config[event_protocol::F_user_key];
+                keys.second = config[event_protocol::F_terminal_key];
                 //返回密钥对
                 return keys;
             }
@@ -155,16 +155,16 @@ namespace SilverEngine
             logger.warn("Event_Broker::目标用户身份/终端密钥字段无效");
             logger.warn("Event_Broker::校验未通过");
             //标记密钥无效
-            config[event_protocol::field_key_valid] = false;
+            config[event_protocol::F_key_valid] = false;
             //标记订阅者不存在
-            config[event_protocol::field_subscribed] = false;
+            config[event_protocol::F_subscribed] = false;
             //标记密钥不匹配
-            config[event_protocol::field_key_matched] = false;
+            config[event_protocol::F_key_matched] = false;
         }
         else
         {
             //标记密钥有效
-            config[event_protocol::field_key_valid] = true;
+            config[event_protocol::F_key_valid] = true;
             //查找目标订阅者
             auto it = subscriber_data.find(user_key.value());
             //若目标订阅者不存在
@@ -173,29 +173,96 @@ namespace SilverEngine
                 logger.warn("Event_Broker::目标订阅者不存在");
                 logger.warn("Event_Broker::校验未通过");
                 //标记订阅者不存在
-                config[event_protocol::field_subscribed] = false;
+                config[event_protocol::F_subscribed] = false;
             }
             //若目标订阅者存在
             else
             {
                 //标记订阅者存在
-                config[event_protocol::field_subscribed] = true;
+                config[event_protocol::F_subscribed] = true;
                 //若终端密钥匹配
                 if (it->second.terminal_key == terminal_key)
                     //标记校验通过
-                    config[event_protocol::field_key_matched] = true;
+                    config[event_protocol::F_key_matched] = true;
                 else
                 {
                     logger.warn("Event_Broker::终端身份密钥匹配失败");
                     logger.warn("Event_Broker::校验未通过");
                     //标记校验失败
-                    config[event_protocol::field_key_matched] = false;
+                    config[event_protocol::F_key_matched] = false;
                 }
             }
         }
 
         //返回校验结果
         return check_result;
+    }
+
+    //协议应答构造
+    std::shared_ptr<Event> Event_Broker::reply_build(const Event_Identity& identity,
+        bool success, const char* error)
+    {
+        //构造应答事件
+        shared_ptr<Event> response(new(nothrow) Event());
+        //若应答事件构造失败
+        if (!response)
+        {
+            logger.error("Event_Broker::应答事件构造失败");
+            return response;
+        }
+
+        //应答沿用请求标识，请求方可按同一标识分发
+        response->identity = identity;
+        //应答以中转站为发起者（组播时屏蔽中转站自身）
+        response->path.sender = broker_user_key;
+        //记录协议处理结果
+        response->config[event_protocol::F_success] = success;
+        //若处理失败且给出原因码
+        if (!success && error)
+            response->config[event_protocol::F_error] = error;
+
+        //返回应答事件
+        return response;
+    }
+
+    //协议应答投递
+    bool Event_Broker::reply_push(std::shared_ptr<Event> response,
+        const std::function<void(std::shared_ptr<Event>)>& receiver)
+    {
+        //若应答事件或接收器无效
+        if (!response || !receiver)
+        {
+            logger.warn("Event_Broker::应答事件投递失败");
+            return false;
+        }
+        //直投请求方接收器
+        receiver(response);
+
+        //返回投递成功
+        return true;
+    }
+
+    //订阅事件清单序列化
+    json Event_Broker::subscribed_events_build(
+        const vector<Event_Identity>& subscribed_events) const
+    {
+        //构造事件清单数组
+        json event_list = json::array();
+        //逐条写入事件标识
+        for (const auto& identity : subscribed_events)
+        {
+            //构造单条事件标识对象
+            json entry = json::object();
+            //记录事件类别
+            entry[event_protocol::F_category] = identity.category;
+            //记录事件标签
+            entry[event_protocol::F_tag] = identity.tag;
+            //追加到事件清单
+            event_list.push_back(entry);
+        }
+
+        //返回事件清单
+        return event_list;
     }
 
     //事件定向发送
@@ -273,7 +340,7 @@ namespace SilverEngine
         std::shared_ptr<Event> check_result = identity_key_check(keys.first, keys.second);
 
         //若目标订阅者不存在
-        if (!check_result->config[event_protocol::field_subscribed])
+        if (!check_result->config[event_protocol::F_subscribed])
         {
             logger.warn("Event_Broker::目标订阅者不存在");
             logger.warn("Event_Broker::无有效接收器可下达应答，已丢弃");
@@ -284,12 +351,12 @@ namespace SilverEngine
             subscriber_data[keys.first.value()].receiver;
 
         //若密钥校验未通过
-        if (!check_result->config[event_protocol::field_key_matched])
+        if (!check_result->config[event_protocol::F_key_matched])
         {
             logger.warn("Event_Broker::已驳回此违规操作");
             //下达失败应答（终端身份密钥不匹配）
-            reply_push(reply_build(evt->identity, false, event_protocol::error_key_mismatch),
-                receiver);
+            reply_push(reply_build(evt->identity, false, 
+                event_protocol::error_key_mismatch),receiver);
             return;
         }
 
@@ -349,9 +416,9 @@ namespace SilverEngine
                 //应答以中转站为发起者（组播时屏蔽中转站自身）
                 broadcast->path.sender = broker_user_key;
                 //记录新用户身份密钥
-                broadcast->config[event_protocol::field_user_key] = new_user_key.value();
+                broadcast->config[event_protocol::F_user_key] = new_user_key.value();
                 //记录废弃用户身份密钥
-                broadcast->config[event_protocol::field_abandoned_key] = abandoned_key;
+                broadcast->config[event_protocol::F_abandoned_key] = abandoned_key;
                 //向订阅该标识的外部方统一广播身份变化（新密钥与旧密钥同时暴露）
                 event_multicast(broadcast);
             }
@@ -367,9 +434,9 @@ namespace SilverEngine
                 return;
             }
             //记录新用户身份密钥
-            response->config[event_protocol::field_user_key] = new_user_key.value();
+            response->config[event_protocol::F_user_key] = new_user_key.value();
             //记录废弃用户身份密钥
-            response->config[event_protocol::field_abandoned_key] = abandoned_key;
+            response->config[event_protocol::F_abandoned_key] = abandoned_key;
             //定向回执请求方（组播按发起者屏蔽，请求方需单独告知）
             reply_push(response, receiver);
         }
@@ -410,73 +477,6 @@ namespace SilverEngine
         }
     }
 
-    //订阅事件清单序列化
-    json Event_Broker::subscribed_events_build(
-        const vector<Event_Identity>& subscribed_events) const
-    {
-        //构造事件清单数组
-        json event_list = json::array();
-        //逐条写入事件标识
-        for (const auto& identity : subscribed_events)
-        {
-            //构造单条事件标识对象
-            json entry = json::object();
-            //记录事件类别
-            entry[event_protocol::field_category] = identity.category;
-            //记录事件标签
-            entry[event_protocol::field_tag] = identity.tag;
-            //追加到事件清单
-            event_list.push_back(entry);
-        }
-
-        //返回事件清单
-        return event_list;
-    }
-
-    //协议应答构造
-    std::shared_ptr<Event> Event_Broker::reply_build(const Event_Identity& identity,
-        bool success, const char* error)
-    {
-        //构造应答事件
-        shared_ptr<Event> response(new(nothrow) Event());
-        //若应答事件构造失败
-        if (!response)
-        {
-            logger.error("Event_Broker::应答事件构造失败");
-            return response;
-        }
-
-        //应答沿用请求标识，请求方可按同一标识分发
-        response->identity = identity;
-        //应答以中转站为发起者（组播时屏蔽中转站自身）
-        response->path.sender = broker_user_key;
-        //记录协议处理结果
-        response->config[event_protocol::field_success] = success;
-        //若处理失败且给出原因码
-        if (!success && error)
-            response->config[event_protocol::field_error] = error;
-
-        //返回应答事件
-        return response;
-    }
-
-    //协议应答投递
-    bool Event_Broker::reply_push(std::shared_ptr<Event> response,
-        const std::function<void(std::shared_ptr<Event>)>& receiver)
-    {
-        //若应答事件或接收器无效
-        if (!response || !receiver)
-        {
-            logger.warn("Event_Broker::应答事件投递失败");
-            return false;
-        }
-        //直投请求方接收器
-        receiver(response);
-
-        //返回投递成功
-        return true;
-    }
-
     //订阅事件分支处理
     void Event_Broker::events_branch_process(std::shared_ptr<Event> evt)
     {
@@ -489,7 +489,7 @@ namespace SilverEngine
         //校验身份密钥
         std::shared_ptr<Event> check_result = identity_key_check(keys.first, keys.second);
         //若目标订阅者不存在
-        if (!check_result->config[event_protocol::field_subscribed])
+        if (!check_result->config[event_protocol::F_subscribed])
         {
             logger.warn("Event_Broker::目标订阅者不存在");
             logger.warn("Event_Broker::无有效接收器可下达应答，已丢弃");
@@ -500,7 +500,7 @@ namespace SilverEngine
             subscriber_data[keys.first.value()].receiver;
 
         //若密钥校验未通过
-        if (!check_result->config[event_protocol::field_key_matched])
+        if (!check_result->config[event_protocol::F_key_matched])
         {
             logger.warn("Event_Broker::已驳回此违规操作");
             //下达失败应答（终端身份密钥不匹配）
@@ -519,8 +519,8 @@ namespace SilverEngine
             evt->identity.tag == event_protocol::remove)
         {
             //若订阅事件清单缺失或非数组
-            if (!detail::field_check<json>(config, event_protocol::field_subscribed_events) ||
-                !config[event_protocol::field_subscribed_events].is_array())
+            if (!detail::field_check<json>(config, event_protocol::F_subscribed_events) ||
+                !config[event_protocol::F_subscribed_events].is_array())
             {
                 logger.warn("Event_Broker::订阅事件清单缺失或非数组");
                 //下达失败应答（请求载荷无效）
@@ -533,19 +533,19 @@ namespace SilverEngine
             vector<Event_Identity> legal_events{};
 
             //逐条登记订阅事件
-            for (const auto& subscribed_event : config[event_protocol::field_subscribed_events])
+            for (const auto& subscribed_event : config[event_protocol::F_subscribed_events])
             {
                 //若订阅事件标识信息不完整
-                if (!detail::field_check<string>(subscribed_event, event_protocol::field_category) ||
-                    !detail::field_check<string>(subscribed_event, event_protocol::field_tag))
+                if (!detail::field_check<string>(subscribed_event, event_protocol::F_category) ||
+                    !detail::field_check<string>(subscribed_event, event_protocol::F_tag))
                 {
                     logger.warn("Event_Broker::订阅事件标识信息不完整\n事件响应失败");
                     continue;
                 }
 
                 //获取订阅事件标识
-                Event_Identity identity(subscribed_event[event_protocol::field_category],
-                    subscribed_event[event_protocol::field_tag]);
+                Event_Identity identity(subscribed_event[event_protocol::F_category],
+                    subscribed_event[event_protocol::F_tag]);
                 //获取该事件标识订阅者列表
                 auto& acl_keys = acl_set[identity];
                 //查找目标订阅者迭代器
@@ -604,7 +604,7 @@ namespace SilverEngine
                 return;
             }
             //装载本次合法事件清单
-            response->config[event_protocol::field_subscribed_events] =
+            response->config[event_protocol::F_subscribed_events] =
                 subscribed_events_build(legal_events);
             //投递应答事件
             reply_push(response, receiver);
@@ -622,7 +622,7 @@ namespace SilverEngine
                 return;
             }
             //装载订阅者当前全部订阅事件清单
-            response->config[event_protocol::field_subscribed_events] =
+            response->config[event_protocol::F_subscribed_events] =
                 subscribed_events_build(vector<Event_Identity>(data.begin(), data.end()));
             //投递应答事件
             reply_push(response, receiver);
@@ -655,11 +655,11 @@ namespace SilverEngine
         //简化表示路径
         auto& config = response->config;
         //标记接入失败
-        config[event_protocol::field_subscribed] = false;
+        config[event_protocol::F_subscribed] = false;
         //标记处理失败
-        config[event_protocol::field_success] = false;
+        config[event_protocol::F_success] = false;
         //回传中转站身份密钥，供订阅者定向订阅管理事件
-        config[event_protocol::field_broker_key] = broker_user_key;
+        config[event_protocol::F_broker_key] = broker_user_key;
 
         //若事件接收器不存在
         if (!receiver)
@@ -667,7 +667,7 @@ namespace SilverEngine
             logger.warn("Event_Broker::未包含有效事件接收器");
             logger.info("接入失败");
             //记录接入失败原因
-            config[event_protocol::field_error] = event_protocol::error_no_receiver;
+            config[event_protocol::F_error] = event_protocol::error_no_receiver;
         }
         else
         {
@@ -677,17 +677,17 @@ namespace SilverEngine
             //校验身份密钥
             std::shared_ptr<Event> check_results = identity_key_check(keys.first, keys.second);
             //若身份密钥有效
-            if (check_results->config[event_protocol::field_key_valid])
+            if (check_results->config[event_protocol::F_key_valid])
             {
                 //简化表示路径
                 auto& user_key = keys.first.value();
                 auto& terminal_key = keys.second.value();
                 //若为新增订阅者或密钥检验通过
-                if (!check_results->config[event_protocol::field_subscribed] ||
-                     check_results->config[event_protocol::field_key_matched])
+                if (!check_results->config[event_protocol::F_subscribed] ||
+                     check_results->config[event_protocol::F_key_matched])
                 {
                     //若为新增订阅者
-                    if (!check_results->config[event_protocol::field_subscribed])
+                    if (!check_results->config[event_protocol::F_subscribed])
                     {
                         //订阅者原有身份密钥移入黑名单保证其失效
                         user_key_pool.ban(user_key);
@@ -699,7 +699,7 @@ namespace SilverEngine
                             logger.error("Event_Broker::身份密钥池已耗尽");
                             logger.error("Event_Broker::接入失败");
                             //记录接入失败原因
-                            config[event_protocol::field_error] =
+                            config[event_protocol::F_error] =
                                 event_protocol::error_key_pool_exhausted;
                             return response;
                         }
@@ -713,18 +713,18 @@ namespace SilverEngine
                     //初始化/覆盖事件接收器
                     subscriber_data[user_key].receiver = receiver;
                     //记录接入成功信息
-                    config[event_protocol::field_subscribed] = true;
+                    config[event_protocol::F_subscribed] = true;
                     //记录处理成功
-                    config[event_protocol::field_success] = true;
+                    config[event_protocol::F_success] = true;
                     //记录新用户身份密钥
-                    config[event_protocol::field_user_key] = user_key;
+                    config[event_protocol::F_user_key] = user_key;
                 }
                 else
                 {
                     logger.warn("Event_Broker::终端身份密钥匹配失败");
                     logger.warn("Event_Broker::接入失败");
                     //记录接入失败原因
-                    config[event_protocol::field_error] = event_protocol::error_key_mismatch;
+                    config[event_protocol::F_error] = event_protocol::error_key_mismatch;
                 }
             }
             else
@@ -732,7 +732,7 @@ namespace SilverEngine
                 logger.warn("Event_Broker::接入信息载荷无效");
                 logger.warn("Event_Broker::接入失败");
                 //记录接入失败原因
-                config[event_protocol::field_error] = event_protocol::error_payload_invalid;
+                config[event_protocol::F_error] = event_protocol::error_payload_invalid;
             }
         }
 
