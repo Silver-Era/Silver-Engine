@@ -30,9 +30,19 @@ namespace SilverEngine
 		std::vector<std::shared_ptr<Event>> event_set{};
 		//终端接口
 		Terminal_Port terminal_port;
+		//待应答接收器（一次性，仅承接中转站管理协议应答）
+		mutable std::function<void(std::shared_ptr<Event>)> pending_reply = nullptr;
 
 		//空事件警告
 		bool empty_event_warn(std::shared_ptr<Event> evt) const ;
+		//中转站协议应答拦截（待应答接收器存在时消费一次）
+		bool reply_take(const std::shared_ptr<Event>& evt);
+		//中转站协议请求（注入身份密钥、定向中转站、等待一次性应答）
+		bool broker_request(const uint64_t& acl_key, const char* category, const char* tag,
+			const nlohmann::json& payload, std::shared_ptr<Event>& reply) const;
+		//订阅事件变更（订阅登记/订阅注销共用）
+		bool subscriber_events_change(const uint64_t& acl_key, const char* tag,
+			const std::vector<Event_Identity>& identities);
 
 	public:
 		//构造函数
@@ -69,15 +79,23 @@ namespace SilverEngine
 		std::optional<uint64_t> attach(const uint64_t& acl_key);
 
 		//事件发送 —— 单事件重载
-		bool send(std::shared_ptr<Event> evt, const uint64_t& acl_key, bool upload_user_key = true) const;
+		bool send(std::shared_ptr<Event> evt, const uint64_t& acl_key) const;
 		//事件发送 —— 多事件重载
-		bool send(std::vector<std::shared_ptr<Event>> events,const uint64_t& acl_key, bool upload_user_key = true) const;
+		bool send(std::vector<std::shared_ptr<Event>> events,const uint64_t& acl_key) const;
 		//事件接收 —— 单事件重载
 		void receive(std::shared_ptr<Event> evt);
 		//事件接收 —— 多事件重载
 		void receive(std::vector<std::shared_ptr<Event>> events);
+		//订阅事件登记
+		bool subscriber_events_add(const uint64_t& acl_key,
+			const std::vector<Event_Identity>& identities);
+		//订阅事件注销
+		bool subscriber_events_remove(const uint64_t& acl_key,
+			const std::vector<Event_Identity>& identities);
 		//订阅清单查询
-		const std::vector<Event_Identity> subscriber_events_check(const uint64_t& acl_key) const;
+		std::optional<std::vector<Event_Identity>> subscriber_events_check(const uint64_t& acl_key) const;
+		//中转站退出
+		bool detach(const uint64_t& acl_key);
 		//事件查阅
 		const std::vector<std::shared_ptr<Event>>* query(const uint64_t& acl_key) const;
 		//事件清空

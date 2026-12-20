@@ -59,5 +59,22 @@ namespace SilverEngine
         inline constexpr const char* field_category = "category";
         //事件标签名
         inline constexpr const char* field_tag = "tag";
+        //协议处理成败
+        inline constexpr const char* field_success = "success";
+        //协议失败原因码
+        inline constexpr const char* field_error = "error";
+
+        // ———— 失败原因码 ————
+
+        //订阅者不存在
+        inline constexpr const char* error_subscriber_missing = "subscriber_missing";
+        //终端身份密钥不匹配
+        inline constexpr const char* error_key_mismatch = "key_mismatch";
+        //请求载荷无效
+        inline constexpr const char* error_payload_invalid = "payload_invalid";
+        //身份密钥池耗尽
+        inline constexpr const char* error_key_pool_exhausted = "key_pool_exhausted";
+        //请求方无有效接收器
+        inline constexpr const char* error_no_receiver = "no_receiver";
     }
 }

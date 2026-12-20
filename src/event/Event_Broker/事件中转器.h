@@ -46,6 +46,12 @@ namespace SilverEngine
         //订阅事件清单序列化
         nlohmann::json subscribed_events_build
         (const std::vector<Event_Identity>& subscribed_events) const;
+        //协议应答构造
+        std::shared_ptr<Event> reply_build(const Event_Identity& identity, bool success,
+            const char* error = nullptr);
+        //协议应答投递
+        bool reply_push(std::shared_ptr<Event> response,
+            const std::function<void(std::shared_ptr<Event>)>& receiver);
 
         //事件定向发送
         bool event_unicast(std::shared_ptr<Event> evt);

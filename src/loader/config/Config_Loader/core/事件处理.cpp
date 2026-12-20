@@ -23,44 +23,14 @@ namespace SilverEngine
             logger.error("Config_Loader::事件中转站接入失败");
             return;
         }
-        //获取中转站身份密钥
-        optional<uint64_t> broker_key = event_terminal.broker();
-        //若中转站身份密钥未知
-        if (!broker_key.has_value())
-        {
-            logger.error("Config_Loader::中转站身份密钥未知，订阅登记中止");
-            return;
-        }
-
-        //构造订阅事件清单（由预定义事件标识表生成，使订阅清单与保留判定同源）
-        json subscribed_events = json::array();
+        //构造订阅事件标识清单（由预定义事件标识表生成，使订阅清单与保留判定同源）
+        vector<Event_Identity> identities{};
         //逐条写入预定义事件标识
         for (const auto& reserved : reserved_events_get())
-        {
-            //单条订阅事件标识
-            json subscribed_event = json::object();
-            subscribed_event[event_protocol::field_category] = reserved.first;
-            subscribed_event[event_protocol::field_tag] = reserved.second;
-            subscribed_events.push_back(subscribed_event);
-        }
-
-        //构造订阅登记事件路径（定向至中转站）
-        Event_Path path{};
-        path.receiver = broker_key;
-        //构造订阅登记事件
-        shared_ptr<Event> attach_evt = event_terminal.build(path,
-            Event_Identity(event_protocol::subscribed_events, event_protocol::add));
-        //若订阅登记事件构造失败
-        if (!attach_evt)
-        {
-            logger.error("Config_Loader::订阅登记事件构造失败");
-            return;
-        }
-        //写入订阅清单
-        attach_evt->config[event_protocol::field_subscribed_events] = subscribed_events;
-        //发送订阅登记事件
-        if (!event_terminal.send(attach_evt, acl_key))
-            logger.error("Config_Loader::订阅登记事件发送失败");
+            identities.emplace_back(reserved.first, reserved.second);
+        //登记订阅事件（由终端协议通道上传身份密钥并承接中转站应答）
+        if (!event_terminal.subscriber_events_add(acl_key, identities))
+            logger.error("Config_Loader::订阅登记失败");
     }
 
     //配置加载器预定义事件标识表（订阅清单与保留判定共用，避免两处漂移）
