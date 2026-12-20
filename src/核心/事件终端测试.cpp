@@ -38,9 +38,9 @@ protected:
 				//构造接入应答
 				std::shared_ptr<SilverEngine::Event> response =
 					std::make_shared<SilverEngine::Event>();
-				response->config[protocol::field_subscribed] = accept;
-				response->config[protocol::field_user_key] = user_key;
-				response->config[protocol::field_broker_key] = broker_key;
+				response->config[protocol::F_subscribed] = accept;
+				response->config[protocol::F_user_key] = user_key;
+				response->config[protocol::F_broker_key] = broker_key;
 				return response;
 			});
 	}
@@ -119,7 +119,7 @@ TEST_F(Event_Terminal_Test, 接入成功返回身份密钥)
 	EXPECT_EQ(terminal.broker().value(), 888u);
 	//接入信息应携带终端身份密钥
 	ASSERT_NE(last_attach_info, nullptr);
-	EXPECT_TRUE(last_attach_info->config.contains(protocol::field_terminal_key));
+	EXPECT_TRUE(last_attach_info->config.contains(protocol::F_terminal_key));
 }
 
 //接入：中转站驳回时返回空且不记录密钥
@@ -208,9 +208,9 @@ TEST_F(Event_Terminal_Test, 普通发送只注入发起者)
 	ASSERT_TRUE(last_sent->path.sender.has_value());
 	EXPECT_EQ(last_sent->path.sender.value(), 777u);
 	//普通发送不得携带用户身份密钥（仅协议通道上传）
-	EXPECT_FALSE(last_sent->config.contains(protocol::field_user_key));
+	EXPECT_FALSE(last_sent->config.contains(protocol::F_user_key));
 	//普通发送不得携带终端身份密钥（鉴权凭证只经协议通道）
-	EXPECT_FALSE(last_sent->config.contains(protocol::field_terminal_key));
+	EXPECT_FALSE(last_sent->config.contains(protocol::F_terminal_key));
 }
 
 //发送：定向中转站的普通发送同样不上传鉴权凭证
@@ -232,8 +232,8 @@ TEST_F(Event_Terminal_Test, 定向中转站的普通发送不上传鉴权凭证)
 	EXPECT_TRUE(terminal.send(evt, key));
 	//不得携带用户身份密钥与终端身份密钥
 	ASSERT_TRUE(last_sent != nullptr);
-	EXPECT_FALSE(last_sent->config.contains(protocol::field_user_key));
-	EXPECT_FALSE(last_sent->config.contains(protocol::field_terminal_key));
+	EXPECT_FALSE(last_sent->config.contains(protocol::F_user_key));
+	EXPECT_FALSE(last_sent->config.contains(protocol::F_terminal_key));
 }
 
 //协议通道：订阅登记请求定向中转站并携带双密钥
@@ -251,7 +251,7 @@ TEST_F(Event_Terminal_Test, 订阅登记请求携带双密钥)
 			//构造成功应答（沿用请求标识）
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = true;
+			reply->config[protocol::F_success] = true;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);
@@ -264,13 +264,13 @@ TEST_F(Event_Terminal_Test, 订阅登记请求携带双密钥)
 	ASSERT_TRUE(last_sent->path.receiver.has_value());
 	EXPECT_EQ(last_sent->path.receiver.value(), 888u);
 	//应携带用户身份密钥
-	ASSERT_TRUE(last_sent->config.contains(protocol::field_user_key));
-	EXPECT_EQ(last_sent->config[protocol::field_user_key].get<uint64_t>(), 777u);
+	ASSERT_TRUE(last_sent->config.contains(protocol::F_user_key));
+	EXPECT_EQ(last_sent->config[protocol::F_user_key].get<uint64_t>(), 777u);
 	//应携带终端身份密钥供中转站鉴权
-	EXPECT_TRUE(last_sent->config.contains(protocol::field_terminal_key));
+	EXPECT_TRUE(last_sent->config.contains(protocol::F_terminal_key));
 	//订阅清单随请求下发
-	ASSERT_TRUE(last_sent->config[protocol::field_subscribed_events].is_array());
-	EXPECT_EQ(last_sent->config[protocol::field_subscribed_events].size(), 1u);
+	ASSERT_TRUE(last_sent->config[protocol::F_subscribed_events].is_array());
+	EXPECT_EQ(last_sent->config[protocol::F_subscribed_events].size(), 1u);
 }
 
 //协议通道：订阅注销请求走同一通道
@@ -288,7 +288,7 @@ TEST_F(Event_Terminal_Test, 订阅注销请求走同一通道)
 			//构造成功应答
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = true;
+			reply->config[protocol::F_success] = true;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);
@@ -300,7 +300,7 @@ TEST_F(Event_Terminal_Test, 订阅注销请求走同一通道)
 	ASSERT_TRUE(last_sent != nullptr);
 	EXPECT_EQ(last_sent->identity.tag, protocol::remove);
 	//应携带终端身份密钥
-	EXPECT_TRUE(last_sent->config.contains(protocol::field_terminal_key));
+	EXPECT_TRUE(last_sent->config.contains(protocol::F_terminal_key));
 }
 
 //协议通道：中转站驳回时返回假
@@ -316,8 +316,8 @@ TEST_F(Event_Terminal_Test, 订阅登记被驳回返回假)
 			//构造失败应答（携带原因码）
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = false;
-			reply->config[protocol::field_error] = protocol::error_key_mismatch;
+			reply->config[protocol::F_success] = false;
+			reply->config[protocol::F_error] = protocol::error_key_mismatch;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);
@@ -407,11 +407,11 @@ TEST_F(Event_Terminal_Test, 订阅清单查询解析应答)
 			//构造成功应答
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = true;
+			reply->config[protocol::F_success] = true;
 			//写入两条订阅记录
-			reply->config[protocol::field_subscribed_events] = nlohmann::json::array({
-				nlohmann::json::object({ {protocol::field_category, "输入"}, {protocol::field_tag, "按键"} }),
-				nlohmann::json::object({ {protocol::field_category, "输入"}, {protocol::field_tag, "松开"} })
+			reply->config[protocol::F_subscribed_events] = nlohmann::json::array({
+				nlohmann::json::object({ {protocol::F_category, "输入"}, {protocol::F_tag, "按键"} }),
+				nlohmann::json::object({ {protocol::F_category, "输入"}, {protocol::F_tag, "松开"} })
 			});
 			//模拟中转站定向回执
 			last_stream(reply);
@@ -442,8 +442,8 @@ TEST_F(Event_Terminal_Test, 订阅清单查询失败应答返回空)
 			//构造失败应答
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = false;
-			reply->config[protocol::field_error] = protocol::error_payload_invalid;
+			reply->config[protocol::F_success] = false;
+			reply->config[protocol::F_error] = protocol::error_payload_invalid;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);
@@ -474,9 +474,9 @@ TEST_F(Event_Terminal_Test, 身份密钥更换成功更新密钥)
 			//构造成功应答（携带新密钥与废弃密钥）
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = true;
-			reply->config[protocol::field_user_key] = 999;
-			reply->config[protocol::field_abandoned_key] = 777;
+			reply->config[protocol::F_success] = true;
+			reply->config[protocol::F_user_key] = 999;
+			reply->config[protocol::F_abandoned_key] = 777;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);
@@ -488,7 +488,7 @@ TEST_F(Event_Terminal_Test, 身份密钥更换成功更新密钥)
 	EXPECT_EQ(fresh.value(), 999u);
 	//请求应携带终端身份密钥
 	ASSERT_TRUE(last_sent != nullptr);
-	EXPECT_TRUE(last_sent->config.contains(protocol::field_terminal_key));
+	EXPECT_TRUE(last_sent->config.contains(protocol::F_terminal_key));
 
 	//后续普通发送的发起者已切换为新密钥
 	EXPECT_TRUE(terminal.send(std::make_shared<SilverEngine::Event>(
@@ -511,8 +511,8 @@ TEST_F(Event_Terminal_Test, 身份密钥更换失败保留旧密钥)
 			//构造失败应答
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = false;
-			reply->config[protocol::field_error] = protocol::error_key_pool_exhausted;
+			reply->config[protocol::F_success] = false;
+			reply->config[protocol::F_error] = protocol::error_key_pool_exhausted;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);
@@ -543,7 +543,7 @@ TEST_F(Event_Terminal_Test, 退出成功清除中转站密钥)
 			//构造成功应答
 			std::shared_ptr<SilverEngine::Event> reply =
 				std::make_shared<SilverEngine::Event>(evt->identity);
-			reply->config[protocol::field_success] = true;
+			reply->config[protocol::F_success] = true;
 			//模拟中转站定向回执
 			last_stream(reply);
 		}, key);

@@ -79,14 +79,14 @@ TEST_F(Event_Broker_Test, 终端密钥不匹配接入被驳回)
 
 	//以同一用户密钥但错误终端密钥再次接入
 	std::shared_ptr<Event> info = std::make_shared<Event>();
-	info->config[protocol::field_user_key] = first.user_key;
-	info->config[protocol::field_terminal_key] = 9999;
+	info->config[protocol::F_user_key] = first.user_key;
+	info->config[protocol::F_terminal_key] = 9999;
 	//接入应答
 	const std::shared_ptr<Event> response = broker.attach(info,
 		[](std::shared_ptr<Event>) {});
 	//应答应标记接入失败
 	ASSERT_NE(response, nullptr);
-	EXPECT_FALSE(response->config.value(protocol::field_subscribed, true));
+	EXPECT_FALSE(response->config.value(protocol::F_subscribed, true));
 }
 
 //接入：空接收器被驳回
@@ -94,13 +94,13 @@ TEST_F(Event_Broker_Test, 空接收器接入被驳回)
 {
 	//构造接入信息
 	std::shared_ptr<Event> info = std::make_shared<Event>();
-	info->config[protocol::field_user_key] = 1003;
-	info->config[protocol::field_terminal_key] = 2003;
+	info->config[protocol::F_user_key] = 1003;
+	info->config[protocol::F_terminal_key] = 2003;
 	//以空接收器接入
 	const std::shared_ptr<Event> response = broker.attach(info, nullptr);
 	//应答应标记接入失败
 	ASSERT_NE(response, nullptr);
-	EXPECT_FALSE(response->config.value(protocol::field_subscribed, true));
+	EXPECT_FALSE(response->config.value(protocol::F_subscribed, true));
 }
 
 //订阅添加：只回本次真正生效的合法清单
@@ -189,8 +189,8 @@ TEST_F(Event_Broker_Test, 无接收器条目被跳过)
 
 	//再次以空接收器接入（覆盖其接收器为空）
 	std::shared_ptr<Event> info = std::make_shared<Event>();
-	info->config[protocol::field_user_key] = sub.user_key;
-	info->config[protocol::field_terminal_key] = sub.terminal_key;
+	info->config[protocol::F_user_key] = sub.user_key;
+	info->config[protocol::F_terminal_key] = sub.terminal_key;
 	broker.attach(info, nullptr);
 
 	//投递事件不应崩溃
@@ -260,24 +260,24 @@ TEST_F(Event_Broker_Test, 身份密钥更换对外广播并迁移订阅)
 	broker.receive(request);
 
 	//请求事件不再被写回（其中仍是旧密钥，新密钥只经应答与广播暴露）
-	ASSERT_TRUE(request->config.contains(protocol::field_user_key));
-	EXPECT_EQ(request->config[protocol::field_user_key].get<uint64_t>(), sub.user_key);
+	ASSERT_TRUE(request->config.contains(protocol::F_user_key));
+	EXPECT_EQ(request->config[protocol::F_user_key].get<uint64_t>(), sub.user_key);
 
 	//外部观察者应收到广播，且同时携带新密钥与废弃密钥
 	ASSERT_EQ(observer.inbox->size(), 1u);
 	const std::shared_ptr<Event> notice = observer.inbox->back();
-	ASSERT_TRUE(notice->config.contains(protocol::field_user_key));
-	const uint64_t fresh_key = notice->config[protocol::field_user_key].get<uint64_t>();
+	ASSERT_TRUE(notice->config.contains(protocol::F_user_key));
+	const uint64_t fresh_key = notice->config[protocol::F_user_key].get<uint64_t>();
 	EXPECT_NE(fresh_key, sub.user_key);
-	ASSERT_TRUE(notice->config.contains(protocol::field_abandoned_key));
-	EXPECT_EQ(notice->config[protocol::field_abandoned_key].get<uint64_t>(), sub.user_key);
+	ASSERT_TRUE(notice->config.contains(protocol::F_abandoned_key));
+	EXPECT_EQ(notice->config[protocol::F_abandoned_key].get<uint64_t>(), sub.user_key);
 
 	//请求方应收到定向应答，同样携带新旧密钥
 	ASSERT_EQ(sub.inbox->size(), 1u);
 	const std::shared_ptr<Event> reply = sub.inbox->back();
-	EXPECT_TRUE(reply->config.value(protocol::field_success, false));
-	EXPECT_EQ(reply->config[protocol::field_user_key].get<uint64_t>(), fresh_key);
-	EXPECT_EQ(reply->config[protocol::field_abandoned_key].get<uint64_t>(), sub.user_key);
+	EXPECT_TRUE(reply->config.value(protocol::F_success, false));
+	EXPECT_EQ(reply->config[protocol::F_user_key].get<uint64_t>(), fresh_key);
+	EXPECT_EQ(reply->config[protocol::F_abandoned_key].get<uint64_t>(), sub.user_key);
 
 	//新密钥继承原订阅
 	sub.inbox->clear();
@@ -318,8 +318,8 @@ TEST_F(Event_Broker_Test, 终端密钥不匹配回失败应答)
 	//应收到失败应答并携带原因码
 	ASSERT_EQ(sub.inbox->size(), 1u);
 	const std::shared_ptr<Event> reply = sub.inbox->back();
-	EXPECT_FALSE(reply->config.value(protocol::field_success, true));
-	EXPECT_EQ(reply->config.value(protocol::field_error, std::string{}),
+	EXPECT_FALSE(reply->config.value(protocol::F_success, true));
+	EXPECT_EQ(reply->config.value(protocol::F_error, std::string{}),
 		std::string(protocol::error_key_mismatch));
 }
 
@@ -337,8 +337,8 @@ TEST_F(Event_Broker_Test, 订阅清单缺失回失败应答)
 	//应收到失败应答并携带原因码
 	ASSERT_EQ(sub.inbox->size(), 1u);
 	const std::shared_ptr<Event> reply = sub.inbox->back();
-	EXPECT_FALSE(reply->config.value(protocol::field_success, true));
-	EXPECT_EQ(reply->config.value(protocol::field_error, std::string{}),
+	EXPECT_FALSE(reply->config.value(protocol::F_success, true));
+	EXPECT_EQ(reply->config.value(protocol::F_error, std::string{}),
 		std::string(protocol::error_payload_invalid));
 }
 
@@ -355,8 +355,8 @@ TEST_F(Event_Broker_Test, 订阅登记回成功应答)
 
 	//应收到成功应答
 	ASSERT_EQ(sub.inbox->size(), 1u);
-	EXPECT_TRUE(sub.inbox->back()->config.value(protocol::field_success, false));
-	EXPECT_FALSE(sub.inbox->back()->config.contains(protocol::field_error));
+	EXPECT_TRUE(sub.inbox->back()->config.value(protocol::F_success, false));
+	EXPECT_FALSE(sub.inbox->back()->config.contains(protocol::F_error));
 }
 
 //接入失败：终端密钥不匹配回 key_mismatch
@@ -371,15 +371,15 @@ TEST_F(Event_Broker_Test, 接入密钥不匹配回原因码)
 
 	//以同一用户密钥但错误终端密钥再次接入
 	std::shared_ptr<Event> info = std::make_shared<Event>();
-	info->config[protocol::field_user_key] = first.user_key;
-	info->config[protocol::field_terminal_key] = 9999;
+	info->config[protocol::F_user_key] = first.user_key;
+	info->config[protocol::F_terminal_key] = 9999;
 	const std::shared_ptr<Event> response = broker.attach(info,
 		[](std::shared_ptr<Event>) {});
 
 	//应答应标记失败并携带原因码
 	ASSERT_NE(response, nullptr);
-	EXPECT_FALSE(response->config.value(protocol::field_success, true));
-	EXPECT_EQ(response->config.value(protocol::field_error, std::string{}),
+	EXPECT_FALSE(response->config.value(protocol::F_success, true));
+	EXPECT_EQ(response->config.value(protocol::F_error, std::string{}),
 		std::string(protocol::error_key_mismatch));
 }
 
@@ -388,14 +388,14 @@ TEST_F(Event_Broker_Test, 空接收器回原因码)
 {
 	//构造接入信息
 	std::shared_ptr<Event> info = std::make_shared<Event>();
-	info->config[protocol::field_user_key] = 1018;
-	info->config[protocol::field_terminal_key] = 2018;
+	info->config[protocol::F_user_key] = 1018;
+	info->config[protocol::F_terminal_key] = 2018;
 	//以空接收器接入
 	const std::shared_ptr<Event> response = broker.attach(info, nullptr);
 
 	//应答应标记失败并携带原因码
 	ASSERT_NE(response, nullptr);
-	EXPECT_FALSE(response->config.value(protocol::field_success, true));
-	EXPECT_EQ(response->config.value(protocol::field_error, std::string{}),
+	EXPECT_FALSE(response->config.value(protocol::F_success, true));
+	EXPECT_EQ(response->config.value(protocol::F_error, std::string{}),
 		std::string(protocol::error_no_receiver));
 }

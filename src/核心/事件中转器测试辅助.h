@@ -48,21 +48,21 @@ namespace event_broker_test
 		Attach_Result result{};
 		//构造接入信息
 		std::shared_ptr<Event> info = std::make_shared<Event>();
-		info->config[protocol::field_user_key] = seed_key;
-		info->config[protocol::field_terminal_key] = terminal_key;
+		info->config[protocol::F_user_key] = seed_key;
+		info->config[protocol::F_terminal_key] = terminal_key;
 		//接入并获取应答
 		std::shared_ptr<Event> response = broker.attach(info, receiver);
 		//若应答为空
 		if (!response)
 			return result;
 		//读取接入结果
-		result.ok = response->config.value(protocol::field_subscribed, false);
+		result.ok = response->config.value(protocol::F_subscribed, false);
 		//读取分配的用户身份密钥
-		if (response->config.contains(protocol::field_user_key))
-			result.user_key = response->config[protocol::field_user_key].get<uint64_t>();
+		if (response->config.contains(protocol::F_user_key))
+			result.user_key = response->config[protocol::F_user_key].get<uint64_t>();
 		//读取中转站身份密钥
-		if (response->config.contains(protocol::field_broker_key))
-			result.broker_key = response->config[protocol::field_broker_key].get<uint64_t>();
+		if (response->config.contains(protocol::F_broker_key))
+			result.broker_key = response->config[protocol::F_broker_key].get<uint64_t>();
 		return result;
 	}
 
@@ -76,8 +76,8 @@ namespace event_broker_test
 		{
 			//单条事件标识对象
 			nlohmann::json entry = nlohmann::json::object();
-			entry[protocol::field_category] = identity.category;
-			entry[protocol::field_tag] = identity.tag;
+			entry[protocol::F_category] = identity.category;
+			entry[protocol::F_tag] = identity.tag;
 			subscribed_events.push_back(entry);
 		}
 		return subscribed_events;
@@ -95,11 +95,11 @@ namespace event_broker_test
 		//记录发起者
 		evt->path.sender = user_key;
 		//写入身份密钥
-		evt->config[protocol::field_user_key] = user_key;
-		evt->config[protocol::field_terminal_key] = terminal_key;
+		evt->config[protocol::F_user_key] = user_key;
+		evt->config[protocol::F_terminal_key] = terminal_key;
 		//仅当提供订阅清单时写入
 		if (!subscribed_events.is_null())
-			evt->config[protocol::field_subscribed_events] = subscribed_events;
+			evt->config[protocol::F_subscribed_events] = subscribed_events;
 		return evt;
 	}
 
@@ -114,8 +114,8 @@ namespace event_broker_test
 		//记录发起者
 		evt->path.sender = user_key;
 		//写入身份密钥
-		evt->config[protocol::field_user_key] = user_key;
-		evt->config[protocol::field_terminal_key] = terminal_key;
+		evt->config[protocol::F_user_key] = user_key;
+		evt->config[protocol::F_terminal_key] = terminal_key;
 		return evt;
 	}
 
@@ -125,17 +125,17 @@ namespace event_broker_test
 		//订阅清单结果
 		std::vector<Event_Identity> identities{};
 		//若应答为空或未携带清单
-		if (!evt || !evt->config.contains(protocol::field_subscribed_events) ||
-			!evt->config[protocol::field_subscribed_events].is_array())
+		if (!evt || !evt->config.contains(protocol::F_subscribed_events) ||
+			!evt->config[protocol::F_subscribed_events].is_array())
 			return identities;
 		//逐条解析
-		for (const auto& entry : evt->config[protocol::field_subscribed_events])
+		for (const auto& entry : evt->config[protocol::F_subscribed_events])
 		{
 			//跳过字段不完整的条目
-			if (!entry.contains(protocol::field_category) || !entry.contains(protocol::field_tag))
+			if (!entry.contains(protocol::F_category) || !entry.contains(protocol::F_tag))
 				continue;
-			identities.emplace_back(entry[protocol::field_category].get<std::string>(),
-				entry[protocol::field_tag].get<std::string>());
+			identities.emplace_back(entry[protocol::F_category].get<std::string>(),
+				entry[protocol::F_tag].get<std::string>());
 		}
 		return identities;
 	}
