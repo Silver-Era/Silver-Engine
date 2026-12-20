@@ -227,7 +227,7 @@ namespace SilverEngine
 	}
 
 	//事件发送 —— 单事件重载
-	bool Event_Terminal::send(shared_ptr<Event> evt, const uint64_t& acl_key) const
+	bool Event_Terminal::send(shared_ptr<Event> evt, const uint64_t& acl_key, bool upload_user_key) const
 	{
 		//若权限密钥校验失败
 		if (!terminal_port.acl_key_check(acl_key))
@@ -245,12 +245,17 @@ namespace SilverEngine
 			if (!evt->path.sender.has_value() && user_key.has_value())
 				//注入自身身份密钥
 				evt->path.sender = user_key;
-			//若事件未携带用户身份密钥
-			if (!evt->config.contains(event_protocol::field_user_key) && user_key.has_value())
+			//判断事件是否发往中转站（终端身份密钥只在此方向上传）
+			const bool to_broker = broker_key.has_value() && evt->path.receiver.has_value() &&
+				evt->path.receiver.value() == broker_key.value();
+			//若需上传用户身份密钥且尚未携带
+			if (upload_user_key && user_key.has_value() &&
+				!evt->config.contains(event_protocol::field_user_key))
 				//注入用户身份密钥
 				evt->config[event_protocol::field_user_key] = user_key.value();
-			//若事件未携带终端身份密钥
-			if (!evt->config.contains(event_protocol::field_terminal_key) && terminal_key.has_value())
+			//若发往中转站且未携带终端身份密钥
+			if (to_broker && terminal_key.has_value() &&
+				!evt->config.contains(event_protocol::field_terminal_key))
 				//注入终端身份密钥
 				evt->config[event_protocol::field_terminal_key] = terminal_key.value();
 
@@ -282,7 +287,7 @@ namespace SilverEngine
 	}
 
 	//事件发送 —— 多事件重载
-	bool Event_Terminal::send(vector<shared_ptr<Event>> events, const uint64_t& acl_key) const
+	bool Event_Terminal::send(vector<shared_ptr<Event>> events, const uint64_t& acl_key, bool upload_user_key) const
 	{
 		//若权限密钥校验失败
 		if (!terminal_port.acl_key_check(acl_key))
@@ -292,7 +297,7 @@ namespace SilverEngine
 		}
 		else
 		{
-			//逐条注入发起者与身份密钥
+			//逐条注入发起者、用户身份密钥与（仅发往中转站时的）终端身份密钥
 			for (auto& evt : events)
 			{
 				//若事件为空则跳过
@@ -302,12 +307,17 @@ namespace SilverEngine
 				if (!evt->path.sender.has_value() && user_key.has_value())
 					//注入自身身份密钥
 					evt->path.sender = user_key;
-				//若事件未携带用户身份密钥
-				if (!evt->config.contains(event_protocol::field_user_key) && user_key.has_value())
+				//若需上传用户身份密钥且尚未携带
+				if (upload_user_key && user_key.has_value() &&
+					!evt->config.contains(event_protocol::field_user_key))
 					//注入用户身份密钥
 					evt->config[event_protocol::field_user_key] = user_key.value();
-				//若事件未携带终端身份密钥
-				if (!evt->config.contains(event_protocol::field_terminal_key) && terminal_key.has_value())
+				//判断该事件是否发往中转站
+				const bool to_broker = broker_key.has_value() && evt->path.receiver.has_value() &&
+					evt->path.receiver.value() == broker_key.value();
+				//若发往中转站且未携带终端身份密钥
+				if (to_broker && terminal_key.has_value() &&
+					!evt->config.contains(event_protocol::field_terminal_key))
 					//注入终端身份密钥
 					evt->config[event_protocol::field_terminal_key] = terminal_key.value();
 			}

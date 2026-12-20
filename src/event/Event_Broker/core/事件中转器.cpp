@@ -134,7 +134,8 @@ namespace SilverEngine
     }
 
     //身份密钥校验
-    shared_ptr<Event> Event_Broker::identity_key_check(optional<uint64_t> user_key, optional<uint64_t> terminal_key)
+    shared_ptr<Event> Event_Broker::identity_key_check(optional<uint64_t> user_key, 
+        optional<uint64_t> terminal_key)
     {
         //构造校验结果
         shared_ptr<Event> check_result(new(nothrow) Event());
@@ -294,9 +295,6 @@ namespace SilverEngine
                     logger.warn("Event_Broker::身份密钥更换失败");
                     return;
                 }
-                //保存旧订阅者接收器
-                auto receiver = subscriber_it->second.receiver;
-
                 //禁用旧用户身份密钥
                 user_key_pool.ban(abandoned_key);
                 //分配新用户身份密钥
@@ -339,14 +337,14 @@ namespace SilverEngine
                 config[event_protocol::field_user_key] = new_user_key.value();
                 //应答沿用请求标识
                 response->identity = evt->identity;
-                //应答定向回旧订阅者
-                response->path.receiver = abandoned_key;
+                //应答以中转站为发起者（组播时屏蔽中转站自身）
+                response->path.sender = broker_user_key;
                 //记录新用户身份密钥
                 response->config[event_protocol::field_user_key] = new_user_key.value();
                 //记录废弃用户身份密钥
                 response->config[event_protocol::field_abandoned_key] = abandoned_key;
-                //投递应答事件
-                receiver(response);
+                //向订阅该标识的外部方统一广播身份变化（新密钥与旧密钥同时暴露）
+                event_multicast(response);
             }
             //若为订阅者退出分支
             else if (evt->identity.tag == event_protocol::detach)
@@ -360,7 +358,7 @@ namespace SilverEngine
                 {
                     //简化表示路径
                     auto& subscribers = acl.second;
-                    for (size_t index = 0; index < subscribers.size(); index++)
+                    for (uint64_t index = 0; index < subscribers.size(); index++)
                     {
                         //若ID匹配则清除该权限
                         if (subscribers[index] == user_key)

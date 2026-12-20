@@ -56,6 +56,8 @@
 #include <sstream>      // std::stringstream
 #include <format>       // std::format (C++20)
 #include <filesystem>   
+//获取字符串视图
+#include <string_view>
 
 // ----- 算法与迭代器 -----
 #include <algorithm>    // sort, find, reverse, swap, max_element, min_element

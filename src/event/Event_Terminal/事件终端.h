@@ -69,9 +69,9 @@ namespace SilverEngine
 		std::optional<uint64_t> attach(const uint64_t& acl_key);
 
 		//事件发送 —— 单事件重载
-		bool send(std::shared_ptr<Event> evt, const uint64_t& acl_key) const;
+		bool send(std::shared_ptr<Event> evt, const uint64_t& acl_key, bool upload_user_key = true) const;
 		//事件发送 —— 多事件重载
-		bool send(std::vector<std::shared_ptr<Event>> events,const uint64_t& acl_key) const;
+		bool send(std::vector<std::shared_ptr<Event>> events,const uint64_t& acl_key, bool upload_user_key = true) const;
 		//事件接收 —— 单事件重载
 		void receive(std::shared_ptr<Event> evt);
 		//事件接收 —— 多事件重载
