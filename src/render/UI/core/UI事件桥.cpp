@@ -55,43 +55,16 @@ namespace SilverEngine
 			logger.warn("UI 事件桥:: 接入失败：中转站接入端口未绑定或登记失败");
 			return false;
 		}
-		//获取中转站身份密钥
-		std::optional<uint64_t> broker_key = event_terminal.broker();
-		//若中转站身份密钥未知
-		if (!broker_key.has_value())
-		{
-			logger.error("UI 事件桥:: 中转站身份密钥未知，订阅登记中止");
-			return false;
-		}
-
 		//订阅清单：焦点变更 / 文本模式 / 语义命令 / 文本语义
-		nlohmann::json items = nlohmann::json::array();
+		std::vector<Event_Identity> needed_events{};
 		for (const char* tag : { input_event::focus_changed, input_event::text_mode,
 			input_event::command, input_event::text })
-		{
-			nlohmann::json item = nlohmann::json::object();
-			item[event_protocol::field_category] = input_event::category;
-			item[event_protocol::field_tag] = tag;
-			items.push_back(item);
-		}
+			needed_events.emplace_back(input_event::category, tag);
 
-		//构造订阅登记事件路径（定向至中转站）
-		Event_Path path{};
-		path.receiver = broker_key;
-		//构造订阅登记事件
-		auto evt = event_terminal.build(path,
-			Event_Identity(event_protocol::subscribed_events, event_protocol::add));
-		if (!evt)
+		//登记订阅事件（由终端协议通道上传身份密钥并承接中转站应答）
+		if (!event_terminal.subscriber_events_add(acl_key, needed_events))
 		{
-			logger.error("UI 事件桥:: 订阅事件构造失败");
-			return false;
-		}
-		//写入订阅清单
-		evt->config[event_protocol::field_subscribed_events] = std::move(items);
-		//发送订阅登记（应用层须已绑定 Evt_Sender 端口）
-		if (!event_terminal.send(evt, acl_key))
-		{
-			logger.error("UI 事件桥:: 订阅事件发送失败（Evt_Sender 端口未绑定？）");
+			logger.error("UI 事件桥:: 订阅登记失败");
 			return false;
 		}
 
@@ -108,21 +81,9 @@ namespace SilverEngine
 		if (!attached_flag)
 			return;
 
-		//获取中转站身份密钥
-		std::optional<uint64_t> broker_key = event_terminal.broker();
-		//若中转站身份密钥已知则发送退出事件
-		if (broker_key.has_value())
-		{
-			//构造退出事件路径（定向至中转站）
-			Event_Path path{};
-			path.receiver = broker_key;
-			//构造订阅者退出事件
-			auto evt = event_terminal.build(path,
-				Event_Identity(event_protocol::subscriber, event_protocol::detach));
-			//若事件构造成功则发送
-			if (evt)
-				event_terminal.send(evt, acl_key);
-		}
+		//发起中转站退出请求（由终端协议通道承接应答）
+		if (!event_terminal.detach(acl_key))
+			logger.warn("UI 事件桥:: 事件中转站退出失败");
 
 		//清接入与缓存状态（密钥保留供重接入）
 		attached_flag = false;
