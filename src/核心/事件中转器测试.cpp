@@ -243,25 +243,36 @@ TEST_F(Event_Broker_Test, 定向投递只命中目标)
 	EXPECT_TRUE(second.inbox->empty());
 }
 
-//身份密钥更换：换发新密钥、旧密钥失效、订阅权限迁移
-TEST_F(Event_Broker_Test, 身份密钥更换迁移订阅)
+//身份密钥更换：换发新密钥、对外广播新旧密钥、订阅权限迁移
+TEST_F(Event_Broker_Test, 身份密钥更换对外广播并迁移订阅)
 {
-	//订阅者
+	//外部观察者：订阅身份密钥更换标识
+	const Subscriber observer = subscribe(2012,
+		{ Event_Identity(protocol::subscriber, protocol::identity_change) });
+	//被更换方：订阅业务事件
 	const Subscriber sub = subscribe(2010, { Event_Identity("输入", "按键") });
+	ASSERT_NE(observer.user_key, 0u);
 	ASSERT_NE(sub.user_key, 0u);
 
-	//发起身份密钥更换
-	broker.receive(make_subscriber_event(sub.user_key, sub.terminal_key, sub.broker_key,
-		protocol::identity_change));
+	//构造并投递身份密钥更换请求
+	std::shared_ptr<Event> request = make_subscriber_event(sub.user_key, sub.terminal_key,
+		sub.broker_key, protocol::identity_change);
+	broker.receive(request);
 
-	//应答应携带新密钥与废弃密钥
-	ASSERT_FALSE(sub.inbox->empty());
-	const std::shared_ptr<Event> response = sub.inbox->back();
-	ASSERT_TRUE(response->config.contains(protocol::field_user_key));
-	const uint64_t fresh_key = response->config[protocol::field_user_key].get<uint64_t>();
+	//请求事件应被写回新密钥（同步调用方据此更新）
+	ASSERT_TRUE(request->config.contains(protocol::field_user_key));
+	const uint64_t fresh_key = request->config[protocol::field_user_key].get<uint64_t>();
 	EXPECT_NE(fresh_key, sub.user_key);
 
-	//旧密钥已失效，新密钥可接收原订阅事件
+	//外部观察者应收到广播，且同时携带新密钥与废弃密钥
+	ASSERT_EQ(observer.inbox->size(), 1u);
+	const std::shared_ptr<Event> notice = observer.inbox->back();
+	ASSERT_TRUE(notice->config.contains(protocol::field_user_key));
+	EXPECT_EQ(notice->config[protocol::field_user_key].get<uint64_t>(), fresh_key);
+	ASSERT_TRUE(notice->config.contains(protocol::field_abandoned_key));
+	EXPECT_EQ(notice->config[protocol::field_abandoned_key].get<uint64_t>(), sub.user_key);
+
+	//旧密钥已失效、新密钥继承原订阅
 	sub.inbox->clear();
 	broker.receive(make_event("输入", "按键"));
 	EXPECT_FALSE(sub.inbox->empty());

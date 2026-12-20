@@ -187,7 +187,7 @@ TEST_F(Event_Terminal_Test, 发送空事件返回失败)
 	EXPECT_FALSE(terminal.send(std::shared_ptr<SilverEngine::Event>{}, key));
 }
 
-//发送：自动注入发起者与身份密钥
+//发送：默认上传用户身份密钥，但普通事件不携带终端身份密钥
 TEST_F(Event_Terminal_Test, 发送自动注入身份信息)
 {
 	//绑定伪造中转站并接入
@@ -197,7 +197,7 @@ TEST_F(Event_Terminal_Test, 发送自动注入身份信息)
 	terminal->bind(SilverEngine::Port_ID::Evt_Sender,
 		[this](std::shared_ptr<SilverEngine::Event> evt) { last_sent = evt; }, key);
 
-	//构造事件并发送
+	//构造普通业务事件并发送
 	std::shared_ptr<SilverEngine::Event> evt =
 		std::make_shared<SilverEngine::Event>(
 			SilverEngine::Event_Identity("输入", "按键"));
@@ -207,10 +207,57 @@ TEST_F(Event_Terminal_Test, 发送自动注入身份信息)
 	ASSERT_TRUE(last_sent != nullptr);
 	ASSERT_TRUE(last_sent->path.sender.has_value());
 	EXPECT_EQ(last_sent->path.sender.value(), 777u);
-	//用户身份密钥应被注入
+	//用户身份密钥默认上传（它是公开地址，不是凭证）
 	ASSERT_TRUE(last_sent->config.contains(protocol::field_user_key));
 	EXPECT_EQ(last_sent->config[protocol::field_user_key].get<uint64_t>(), 777u);
-	//终端身份密钥应被注入
+	//普通事件不得携带终端身份密钥（鉴权凭证只发往中转站）
+	EXPECT_FALSE(last_sent->config.contains(protocol::field_terminal_key));
+}
+
+//发送：上传开关关闭时不携带用户身份密钥
+TEST_F(Event_Terminal_Test, 关闭开关不上传用户身份密钥)
+{
+	//绑定伪造中转站并接入
+	bind_fake_broker(true, 777, 888);
+	ASSERT_TRUE(terminal.attach(key).has_value());
+	//绑定发送端口，留存发出的事件
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[this](std::shared_ptr<SilverEngine::Event> evt) { last_sent = evt; }, key);
+
+	//构造普通业务事件并以关闭开关发送
+	std::shared_ptr<SilverEngine::Event> evt =
+		std::make_shared<SilverEngine::Event>(
+			SilverEngine::Event_Identity("输入", "按键"));
+	EXPECT_TRUE(terminal.send(evt, key, false));
+	//不应携带用户身份密钥
+	ASSERT_TRUE(last_sent != nullptr);
+	EXPECT_FALSE(last_sent->config.contains(protocol::field_user_key));
+	//发起者仍会被注入
+	EXPECT_TRUE(last_sent->path.sender.has_value());
+}
+
+//发送：定向中转站的管理事件携带鉴权凭证
+TEST_F(Event_Terminal_Test, 发往中转站的事件携带身份密钥)
+{
+	//绑定伪造中转站并接入
+	bind_fake_broker(true, 777, 888);
+	ASSERT_TRUE(terminal.attach(key).has_value());
+	//绑定发送端口，留存发出的事件
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[this](std::shared_ptr<SilverEngine::Event> evt) { last_sent = evt; }, key);
+
+	//构造定向至中转站的管理事件
+	std::shared_ptr<SilverEngine::Event> evt =
+		std::make_shared<SilverEngine::Event>(
+			SilverEngine::Event_Identity(protocol::subscribed_events, protocol::check));
+	evt->path.receiver = 888;
+	//发送事件
+	EXPECT_TRUE(terminal.send(evt, key));
+	//应携带用户身份密钥
+	ASSERT_TRUE(last_sent != nullptr);
+	ASSERT_TRUE(last_sent->config.contains(protocol::field_user_key));
+	EXPECT_EQ(last_sent->config[protocol::field_user_key].get<uint64_t>(), 777u);
+	//应携带终端身份密钥供中转站鉴权
 	EXPECT_TRUE(last_sent->config.contains(protocol::field_terminal_key));
 }
 
