@@ -750,3 +750,63 @@ TEST_F(Renderer_Scene_Test, 非法雾高度衰减系数被忽略)
 	renderer.resource().mesh_unload(mesh);
 	renderer.resource().texture_unload(texture);
 }
+
+/*
+雾中自发光物体不被整体覆盖（本次修复）
+口径：无光照 ＋ 材质自发光 1（白纹理）的四边形 ＋ 黑雾（密度 1、区间 [1, 4]，片元距离 3 → 因子 ≈ 0.444）：
+      修复前雾分支以 mix(受光项 ≈ 0, 雾色, 因子) 覆盖，中心被压成近黑；
+      修复后应以「受光 ＋ 自发光」为混合基，中心保留约一半自发光（线性 0.556 → sRGB ≈ 195）。
+*/
+TEST_F(Renderer_Scene_Test, 雾中自发光物体不被整体覆盖)
+{
+	SilverEngine::Renderer renderer;
+	ASSERT_TRUE(renderer.init(hidden_config()));
+	if (!renderer.compute().readback_supported())
+		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
+	uint64_t texture = 0;
+	std::vector<uint8_t> texels = solid_white();
+	ASSERT_TRUE(renderer.resource().texture_load(texture, texels.data(), 2, 2));
+	SilverEngine::Mesh_Handle mesh = 0;
+	ASSERT_TRUE(renderer.resource().mesh_load(mesh, quad_data_with_normal(0.0f, 0.0f, 1.0f)));
+	renderer.resource().texture_bind_set(texture);
+
+	//自发光材质（强度 1；白纹理乘子为 1）
+	SilverEngine::Material_Data material_data{};
+	material_data.emissive = 1.0f;
+	SilverEngine::Material_Handle material = 0;
+	ASSERT_TRUE(renderer.resource().material_load(material, material_data));
+	renderer.resource().material_bind_set(material);
+
+	//场景：无方向光、环境光 0，默认无雾
+	SilverEngine::Camera_Data camera{};
+	SilverEngine::Light_Data light{};
+	light.intensity = 0.0f;
+	light.ambient = 0.0f;
+	SilverEngine::Fog_Data fog{};
+	renderer.scene().scene_apply(camera, light, fog);
+
+	//无雾基线
+	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
+	std::vector<uint8_t> plain(pixel_bytes());
+	ASSERT_TRUE(renderer.frame_render(plain.data(), static_cast<std::uint32_t>(plain.size())));
+
+	//黑雾（密度 1、区间 [1, 4]）
+	const float black[3] = { 0.0f, 0.0f, 0.0f };
+	renderer.scene().fog_set(black, 1.0f, 1.0f, 4.0f);
+	ASSERT_TRUE(renderer.resource().mesh_draw(mesh, nullptr));
+	std::vector<uint8_t> fogged(pixel_bytes());
+	ASSERT_TRUE(renderer.frame_render(fogged.data(), static_cast<std::uint32_t>(fogged.size())));
+
+	const uint32_t plain_center = center_brightness(plain);
+	const uint32_t fogged_center = center_brightness(fogged);
+	RecordProperty("fog_emissive_plain", plain_center);
+	RecordProperty("fog_emissive_fogged", fogged_center);
+	EXPECT_GE(plain_center, 230u) << "自发光基线未生效（亮度 " << plain_center << "）";
+	EXPECT_GE(fogged_center, 100u) << "雾把自发光整体覆盖（亮度 " << fogged_center << "）";
+	EXPECT_LE(fogged_center, plain_center) << "雾未衰减自发光（" << plain_center << " → " << fogged_center << "）";
+
+	renderer.resource().material_bind_set(0);
+	renderer.resource().material_unload(material);
+	renderer.resource().mesh_unload(mesh);
+	renderer.resource().texture_unload(texture);
+}

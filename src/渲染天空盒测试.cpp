@@ -159,6 +159,65 @@ TEST_F(Renderer_Scene_Test, 天空盒绘制背景)
 }
 
 /*
+天空盒方向随像素朝向取不同面（本次修复）
+口径：六面互异色的立方体贴图 ＋ 视场角 2.0 rad 的相机（屏幕边缘落在 ±X / ±Y 面）：
+      同一帧内左 / 右、上 / 下中线的背景像素应取到不同面。
+      修复前以 w = 0 求方向、缺齐次除法，整屏方向趋同，四面全同色。
+*/
+TEST_F(Renderer_Scene_Test, 天空盒六面异色贴图随像素朝向取不同面)
+{
+	SilverEngine::Renderer renderer;
+	ASSERT_TRUE(renderer.init(hidden_config()));
+	if (!renderer.compute().readback_supported())
+		GTEST_SKIP() << "本机交换链图像不具备传输源用法";
+
+	//相机保持默认位姿，仅放大视场角使屏幕边缘越过立方体面边界
+	SilverEngine::Camera_Data camera{};
+	camera.fov = 2.0f;
+	SilverEngine::Light_Data light{};
+	SilverEngine::Fog_Data fog{};
+	renderer.scene().scene_apply(camera, light, fog);
+
+	//六面互异色（+X 红 / -X 绿 / +Y 蓝 / -Y 黄 / +Z 品红 / -Z 青）
+	const uint8_t face_colors[6][3] = {
+		{ 220, 20, 20 }, { 20, 220, 20 }, { 20, 20, 220 },
+		{ 220, 220, 20 }, { 220, 20, 220 }, { 20, 220, 220 },
+	};
+	std::vector<uint8_t> faces(6 * 4);
+	for (std::size_t face = 0; face < 6; ++face)
+	{
+		for (std::size_t channel = 0; channel < 3; ++channel)
+			faces[face * 4 + channel] = face_colors[face][channel];
+		faces[face * 4 + 3] = 255;
+	}
+	uint64_t cube = 0;
+	ASSERT_TRUE(renderer.resource().texture_cube_load(cube, faces.data(), 1, 1));
+	renderer.resource().sky_texture_set(cube);
+	renderer.resource().sky_enable_set(true);
+
+	//渲染一帧（无几何，整屏均为天空背景）
+	std::vector<uint8_t> pixels(pixel_bytes());
+	ASSERT_TRUE(renderer.frame_render(pixels.data(), static_cast<std::uint32_t>(pixels.size())));
+
+	//屏幕左 / 右 / 上 / 下中线的背景像素
+	const std::array<uint8_t, 4> left = pixel_get(pixels, 2, WINDOW_HEIGHT / 2);
+	const std::array<uint8_t, 4> right = pixel_get(pixels, WINDOW_WIDTH - 3, WINDOW_HEIGHT / 2);
+	const std::array<uint8_t, 4> top = pixel_get(pixels, WINDOW_WIDTH / 2, 2);
+	const std::array<uint8_t, 4> bottom = pixel_get(pixels, WINDOW_WIDTH / 2, WINDOW_HEIGHT - 3);
+	RecordProperty("sky_face_left", pixel_text(left));
+	RecordProperty("sky_face_right", pixel_text(right));
+	RecordProperty("sky_face_top", pixel_text(top));
+	RecordProperty("sky_face_bottom", pixel_text(bottom));
+
+	EXPECT_NE(left, right) << "整屏方向仍趋同（左右像素取自同一面）："
+		<< pixel_text(left) << " vs " << pixel_text(right);
+	EXPECT_NE(top, bottom) << "整屏方向仍趋同（上下像素取自同一面）："
+		<< pixel_text(top) << " vs " << pixel_text(bottom);
+
+	renderer.resource().texture_unload(cube);
+}
+
+/*
 天空盒漫反射补光使物体提亮（第一百二十五轮）
 场景无方向光、环境光 0 时物体本应为黑；启用白色天空盒并按强度 0.25 → 0.5 递增，
 中心亮度须逐档上升；关闭后恢复基线（同时验证 sky_params_get 的读回与负值钳制）。
