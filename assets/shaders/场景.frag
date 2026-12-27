@@ -1381,6 +1381,8 @@ void main()
 	线性（fog_range.z ≤ 0.5）：按「相机 → 片元」距离在 [起始, 结束] 间归一化，取 t² × 密度混合雾色；
 	指数平方（fog_range.z > 0.5）：因子为 1 − exp(−(密度 × (距离 − 起始))²)，近处趋零、远处平滑饱和；
 	雾前的照度与雾后的混合都在线性空间完成，最后统一钳制。
+	混合基为「受光 ＋ 自发光」的总辐射（本版次修正）：雾只按因子衰减全部出射光，
+	不再以受光项为基覆盖，自发光物体不会被雾整体吃掉；自发光为 0 时与原实现逐字节一致。
 	*/
 	/*
 	逐物体自发光（第七十轮；第一百六十八轮乘自发光贴图）
@@ -1415,7 +1417,7 @@ void main()
 		系数为 0 时 exp(0) = 1，结果与不开高度雾逐字节一致。
 		*/
 		fog_factor *= exp(-scene.fog_range.w * max(in_world.y, 0.0));
-		final_rgb = mix(lit, scene.fog_color_density.rgb, fog_factor);
+		final_rgb = mix(final_rgb, scene.fog_color_density.rgb, fog_factor);
 	}
 	/*
 	曝光补偿（第六百六十轮）
