@@ -19,6 +19,9 @@ endif()
 
 project(EngineRendererTests LANGUAGES C CXX)
 
+# 导出编译数据库（供 IDE / 语言工具链读取本工程的包含路径与宏；Ninja 生成器默认不产出该文件）
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
