@@ -43,7 +43,7 @@ protected:
 		//登记订阅清单
 		if (!list.empty())
 			broker.receive(make_management_event(sub.user_key, terminal_key, sub.broker_key,
-				protocol::add, make_subscribed_events(list)));
+				protocol::add, make_subscribed_evts(list)));
 		//清空接入后收件箱里的非订阅邮件
 		sub.inbox->clear();
 		return sub;
@@ -112,7 +112,7 @@ TEST_F(Event_Broker_Test, 添加只回合法清单)
 
 	//再次添加同一条目与一条新条目
 	broker.receive(make_management_event(sub.user_key, sub.terminal_key, sub.broker_key,
-		protocol::add, make_subscribed_events({ Event_Identity("输入", "按键"),
+		protocol::add, make_subscribed_evts({ Event_Identity("输入", "按键"),
 			Event_Identity("输入", "松开") })));
 
 	//应答应只包含新条目
@@ -132,7 +132,7 @@ TEST_F(Event_Broker_Test, 移除只回实际移除项)
 
 	//移除一条已订阅与一条未订阅
 	broker.receive(make_management_event(sub.user_key, sub.terminal_key, sub.broker_key,
-		protocol::remove, make_subscribed_events({ Event_Identity("输入", "按键"),
+		protocol::remove, make_subscribed_evts({ Event_Identity("输入", "按键"),
 			Event_Identity("输入", "滚轮") })));
 
 	//应答应只包含实际移除项
@@ -197,13 +197,13 @@ TEST_F(Event_Broker_Test, 无接收器条目被跳过)
 	EXPECT_NO_THROW(broker.receive(make_event("输入", "按键")));
 }
 
-//空事件：接收与处理均安全返回
+//空事件：接收与协议应答均安全返回
 TEST_F(Event_Broker_Test, 空事件不崩溃)
 {
 	//空事件接收
 	EXPECT_NO_THROW(broker.receive(std::shared_ptr<Event>{}));
-	//空事件处理
-	EXPECT_NO_THROW(broker.process(std::shared_ptr<Event>{}));
+	//空事件协议应答
+	EXPECT_NO_THROW(broker.protocol_reply(std::shared_ptr<Event>{}));
 	//空批次接收
 	EXPECT_NO_THROW(broker.receive(std::vector<std::shared_ptr<Event>>{}));
 }
@@ -313,7 +313,7 @@ TEST_F(Event_Broker_Test, 终端密钥不匹配回失败应答)
 
 	//以错误终端身份密钥发起订阅登记
 	broker.receive(make_management_event(sub.user_key, sub.terminal_key + 1, sub.broker_key,
-		protocol::add, make_subscribed_events({ Event_Identity("输入", "松开") })));
+		protocol::add, make_subscribed_evts({ Event_Identity("输入", "松开") })));
 
 	//应收到失败应答并携带原因码
 	ASSERT_EQ(sub.inbox->size(), 1u);
@@ -351,7 +351,7 @@ TEST_F(Event_Broker_Test, 订阅登记回成功应答)
 
 	//登记新条目
 	broker.receive(make_management_event(sub.user_key, sub.terminal_key, sub.broker_key,
-		protocol::add, make_subscribed_events({ Event_Identity("输入", "松开") })));
+		protocol::add, make_subscribed_evts({ Event_Identity("输入", "松开") })));
 
 	//应收到成功应答
 	ASSERT_EQ(sub.inbox->size(), 1u);

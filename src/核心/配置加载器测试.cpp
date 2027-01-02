@@ -167,7 +167,7 @@ protected:
 		evt->path.sender = user_key;
 		evt->config["user_key"] = user_key;
 		evt->config["terminal_key"] = object_key + 1;
-		evt->config["subscribed_events"] = subscribed_events;
+		evt->config["subscribed_evts"] = subscribed_events;
 		//送交中转站（由中转站自身登记该订阅清单）
 		broker.receive(evt);
 		//剔除订阅应答，只保留后续投递的配置事件

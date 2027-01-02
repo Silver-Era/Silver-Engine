@@ -6,7 +6,7 @@
 //获取事件协议
 #include "Engine/EngineFoundation/src/event/Common/事件协议.h"
 
-namespace protocol = SilverEngine::event_protocol;
+namespace protocol = SilverEngine::evt_protocol;
 
 //事件终端测试夹具
 class Event_Terminal_Test : public ::testing::Test
@@ -188,7 +188,8 @@ TEST_F(Event_Terminal_Test, 发送空事件返回失败)
 }
 
 //发送：普通事件只注入发起者，不上传任何身份密钥
-TEST_F(Event_Terminal_Test, 普通发送只注入发起者)
+//发送：普通发送不改写事件路径，也不上传身份密钥
+TEST_F(Event_Terminal_Test, 普通发送不改写事件路径)
 {
 	//绑定伪造中转站并接入
 	bind_fake_broker(true, 777, 888);
@@ -203,10 +204,9 @@ TEST_F(Event_Terminal_Test, 普通发送只注入发起者)
 			SilverEngine::Event_Identity("输入", "按键"));
 	//发送事件
 	EXPECT_TRUE(terminal.send(evt, key));
-	//发起者应为自身身份密钥
+	//事件路径原样保留（发起者由调用方自行声明）
 	ASSERT_TRUE(last_sent != nullptr);
-	ASSERT_TRUE(last_sent->path.sender.has_value());
-	EXPECT_EQ(last_sent->path.sender.value(), 777u);
+	EXPECT_FALSE(last_sent->path.sender.has_value());
 	//普通发送不得携带用户身份密钥（仅协议通道上传）
 	EXPECT_FALSE(last_sent->config.contains(protocol::F_user_key));
 	//普通发送不得携带终端身份密钥（鉴权凭证只经协议通道）
@@ -226,7 +226,7 @@ TEST_F(Event_Terminal_Test, 定向中转站的普通发送不上传鉴权凭证)
 	//构造定向至中转站的普通事件
 	std::shared_ptr<SilverEngine::Event> evt =
 		std::make_shared<SilverEngine::Event>(
-			SilverEngine::Event_Identity(protocol::subscribed_events, protocol::check));
+			SilverEngine::Event_Identity(protocol::subscribed_evts, protocol::check));
 	evt->path.receiver = 888;
 	//发送事件
 	EXPECT_TRUE(terminal.send(evt, key));
@@ -234,6 +234,29 @@ TEST_F(Event_Terminal_Test, 定向中转站的普通发送不上传鉴权凭证)
 	ASSERT_TRUE(last_sent != nullptr);
 	EXPECT_FALSE(last_sent->config.contains(protocol::F_user_key));
 	EXPECT_FALSE(last_sent->config.contains(protocol::F_terminal_key));
+}
+
+//发送：调用方显式声明的发起者被原样保留
+TEST_F(Event_Terminal_Test, 显式发起者被原样保留)
+{
+	//绑定伪造中转站并接入
+	bind_fake_broker(true, 777, 888);
+	ASSERT_TRUE(terminal.attach(key).has_value());
+	//绑定发送端口，留存发出的事件
+	terminal->bind(SilverEngine::Port_ID::Evt_Sender,
+		[this](std::shared_ptr<SilverEngine::Event> evt) { last_sent = evt; }, key);
+
+	//构造已声明发起者的业务事件
+	std::shared_ptr<SilverEngine::Event> evt =
+		std::make_shared<SilverEngine::Event>(
+			SilverEngine::Event_Identity("输入", "按键"));
+	evt->path.sender = 4242;
+	//发送事件
+	EXPECT_TRUE(terminal.send(evt, key));
+	//发起者应保持调用方声明的值
+	ASSERT_TRUE(last_sent != nullptr);
+	ASSERT_TRUE(last_sent->path.sender.has_value());
+	EXPECT_EQ(last_sent->path.sender.value(), 4242u);
 }
 
 //协议通道：订阅登记请求定向中转站并携带双密钥
@@ -257,7 +280,7 @@ TEST_F(Event_Terminal_Test, 订阅登记请求携带双密钥)
 		}, key);
 
 	//登记一条订阅事件
-	EXPECT_TRUE(terminal.subscriber_events_add(key,
+	EXPECT_TRUE(terminal.subscriber_evts_add(key,
 		{ SilverEngine::Event_Identity("输入", "按键") }));
 	//请求应定向至中转站
 	ASSERT_TRUE(last_sent != nullptr);
@@ -269,8 +292,8 @@ TEST_F(Event_Terminal_Test, 订阅登记请求携带双密钥)
 	//应携带终端身份密钥供中转站鉴权
 	EXPECT_TRUE(last_sent->config.contains(protocol::F_terminal_key));
 	//订阅清单随请求下发
-	ASSERT_TRUE(last_sent->config[protocol::F_subscribed_events].is_array());
-	EXPECT_EQ(last_sent->config[protocol::F_subscribed_events].size(), 1u);
+	ASSERT_TRUE(last_sent->config[protocol::F_subscribed_evts].is_array());
+	EXPECT_EQ(last_sent->config[protocol::F_subscribed_evts].size(), 1u);
 }
 
 //协议通道：订阅注销请求走同一通道
@@ -294,7 +317,7 @@ TEST_F(Event_Terminal_Test, 订阅注销请求走同一通道)
 		}, key);
 
 	//注销一条订阅事件
-	EXPECT_TRUE(terminal.subscriber_events_remove(key,
+	EXPECT_TRUE(terminal.subscriber_evts_remove(key,
 		{ SilverEngine::Event_Identity("输入", "按键") }));
 	//请求标识应为订阅注销
 	ASSERT_TRUE(last_sent != nullptr);
@@ -323,7 +346,7 @@ TEST_F(Event_Terminal_Test, 订阅登记被驳回返回假)
 		}, key);
 
 	//登记应失败
-	EXPECT_FALSE(terminal.subscriber_events_add(key,
+	EXPECT_FALSE(terminal.subscriber_evts_add(key,
 		{ SilverEngine::Event_Identity("输入", "按键") }));
 }
 
@@ -409,7 +432,7 @@ TEST_F(Event_Terminal_Test, 订阅清单查询解析应答)
 				std::make_shared<SilverEngine::Event>(evt->identity);
 			reply->config[protocol::F_success] = true;
 			//写入两条订阅记录
-			reply->config[protocol::F_subscribed_events] = nlohmann::json::array({
+			reply->config[protocol::F_subscribed_evts] = nlohmann::json::array({
 				nlohmann::json::object({ {protocol::F_category, "输入"}, {protocol::F_tag, "按键"} }),
 				nlohmann::json::object({ {protocol::F_category, "输入"}, {protocol::F_tag, "松开"} })
 			});
@@ -419,7 +442,7 @@ TEST_F(Event_Terminal_Test, 订阅清单查询解析应答)
 
 	//查询订阅清单
 	const std::optional<std::vector<SilverEngine::Event_Identity>> list =
-		terminal.subscriber_events_check(key);
+		terminal.subscriber_evts_check(key);
 	//应答应被解析
 	ASSERT_TRUE(list.has_value());
 	ASSERT_EQ(list->size(), 2u);
@@ -449,14 +472,14 @@ TEST_F(Event_Terminal_Test, 订阅清单查询失败应答返回空)
 		}, key);
 
 	//查询应返回空
-	EXPECT_FALSE(terminal.subscriber_events_check(key).has_value());
+	EXPECT_FALSE(terminal.subscriber_evts_check(key).has_value());
 }
 
 //订阅清单查询：未接入时查询失败
 TEST_F(Event_Terminal_Test, 未接入时订阅清单查询失败)
 {
 	//未接入时查询
-	EXPECT_FALSE(terminal.subscriber_events_check(key).has_value());
+	EXPECT_FALSE(terminal.subscriber_evts_check(key).has_value());
 }
 
 //身份密钥更换：成功时记录新密钥并用于后续发送
@@ -490,12 +513,11 @@ TEST_F(Event_Terminal_Test, 身份密钥更换成功更新密钥)
 	ASSERT_TRUE(last_sent != nullptr);
 	EXPECT_TRUE(last_sent->config.contains(protocol::F_terminal_key));
 
-	//后续普通发送的发起者已切换为新密钥
-	EXPECT_TRUE(terminal.send(std::make_shared<SilverEngine::Event>(
-		SilverEngine::Event_Identity("输入", "按键")), key));
+	//再次换钥时请求携带的用户身份密钥已是上次分配的新值
+	EXPECT_EQ(terminal.identity(key).value_or(0), 999u);
 	ASSERT_TRUE(last_sent != nullptr);
-	ASSERT_TRUE(last_sent->path.sender.has_value());
-	EXPECT_EQ(last_sent->path.sender.value(), 999u);
+	ASSERT_TRUE(last_sent->config.contains(protocol::F_user_key));
+	EXPECT_EQ(last_sent->config[protocol::F_user_key].get<uint64_t>(), 999u);
 }
 
 //身份密钥更换：失败时返回旧密钥

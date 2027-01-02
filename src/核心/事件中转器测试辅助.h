@@ -17,7 +17,7 @@ namespace event_broker_test
 	using SilverEngine::Event;
 	using SilverEngine::Event_Identity;
 	using SilverEngine::Event_Path;
-	namespace protocol = SilverEngine::event_protocol;
+	namespace protocol = SilverEngine::evt_protocol;
 
 	//构造测试事件
 	inline std::shared_ptr<Event> make_event(const std::string& category, const std::string& tag,
@@ -67,10 +67,10 @@ namespace event_broker_test
 	}
 
 	//构造订阅清单数组
-	inline nlohmann::json make_subscribed_events(const std::vector<Event_Identity>& identities)
+	inline nlohmann::json make_subscribed_evts(const std::vector<Event_Identity>& identities)
 	{
 		//订阅事件清单
-		nlohmann::json subscribed_events = nlohmann::json::array();
+		nlohmann::json subscribed_evts = nlohmann::json::array();
 		//逐条写入订阅事件标识
 		for (const auto& identity : identities)
 		{
@@ -78,18 +78,18 @@ namespace event_broker_test
 			nlohmann::json entry = nlohmann::json::object();
 			entry[protocol::F_category] = identity.category;
 			entry[protocol::F_tag] = identity.tag;
-			subscribed_events.push_back(entry);
+			subscribed_evts.push_back(entry);
 		}
-		return subscribed_events;
+		return subscribed_evts;
 	}
 
 	//构造订阅管理事件（定向至中转站）
 	inline std::shared_ptr<Event> make_management_event(uint64_t user_key, uint64_t terminal_key,
 		uint64_t broker_key, const std::string& tag,
-		const nlohmann::json& subscribed_events = nlohmann::json())
+		const nlohmann::json& subscribed_evts = nlohmann::json())
 	{
 		//构造订阅事件
-		std::shared_ptr<Event> evt = make_event(protocol::subscribed_events, tag);
+		std::shared_ptr<Event> evt = make_event(protocol::subscribed_evts, tag);
 		//定向至中转站
 		evt->path.receiver = broker_key;
 		//记录发起者
@@ -98,8 +98,8 @@ namespace event_broker_test
 		evt->config[protocol::F_user_key] = user_key;
 		evt->config[protocol::F_terminal_key] = terminal_key;
 		//仅当提供订阅清单时写入
-		if (!subscribed_events.is_null())
-			evt->config[protocol::F_subscribed_events] = subscribed_events;
+		if (!subscribed_evts.is_null())
+			evt->config[protocol::F_subscribed_evts] = subscribed_evts;
 		return evt;
 	}
 
@@ -125,11 +125,11 @@ namespace event_broker_test
 		//订阅清单结果
 		std::vector<Event_Identity> identities{};
 		//若应答为空或未携带清单
-		if (!evt || !evt->config.contains(protocol::F_subscribed_events) ||
-			!evt->config[protocol::F_subscribed_events].is_array())
+		if (!evt || !evt->config.contains(protocol::F_subscribed_evts) ||
+			!evt->config[protocol::F_subscribed_evts].is_array())
 			return identities;
 		//逐条解析
-		for (const auto& entry : evt->config[protocol::F_subscribed_events])
+		for (const auto& entry : evt->config[protocol::F_subscribed_evts])
 		{
 			//跳过字段不完整的条目
 			if (!entry.contains(protocol::F_category) || !entry.contains(protocol::F_tag))
