@@ -489,17 +489,17 @@ TEST_F(Ui_Event_Bridge_Test, 域内点击翻译为对外命令)
 		std::pair<const char*, const char*>{ input_event::category, input_event::command } })
 	{
 		nlohmann::json item = nlohmann::json::object();
-		item[event_protocol::F_category] = pair.first;
-		item[event_protocol::F_tag] = pair.second;
+		item[evt_protocol::F_category] = pair.first;
+		item[evt_protocol::F_tag] = pair.second;
 		items.push_back(item);
 	}
 	std::shared_ptr<Event> add = std::make_shared<Event>(
-		Event_Identity(event_protocol::subscribed_events, event_protocol::add));
+		Event_Identity(evt_protocol::subscribed_evts, evt_protocol::add));
 	add->path.receiver = broker_key;
 	add->path.sender = observer_user_key;
 	add->config["user_key"] = observer_user_key;
 	add->config["terminal_key"] = observer_key + 1;
-	add->config[event_protocol::F_subscribed_events] = std::move(items);
+	add->config[evt_protocol::F_subscribed_evts] = std::move(items);
 	broker.receive(add);
 
 	//按钮绑定命令并发布域内点击
