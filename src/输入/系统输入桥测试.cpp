@@ -243,7 +243,7 @@ protected:
 		ASSERT_TRUE(capture.attach(capture_key.value()).has_value());
 
 		//订阅 Input/Command 与 Input/Raw（走终端协议通道登记）
-		ASSERT_TRUE(capture.subscriber_events_add(capture_key.value(),
+		ASSERT_TRUE(capture.subscriber_evts_add(capture_key.value(),
 			{ Event_Identity("Input", "Command"), Event_Identity("Input", "Raw") }));
 	}
 

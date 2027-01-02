@@ -90,7 +90,7 @@ protected:
 		ASSERT_TRUE(listener.attach(listener_key).has_value());
 
 		//订阅语义命令（走终端协议通道登记）
-		ASSERT_TRUE(listener.subscriber_events_add(listener_key,
+		ASSERT_TRUE(listener.subscriber_evts_add(listener_key,
 			{ Event_Identity("Input", "Command") }));
 	}
 

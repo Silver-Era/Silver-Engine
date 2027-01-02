@@ -40,7 +40,7 @@ namespace
 		const char* category, const char* tag)
 	{
 		//登记订阅事件
-		terminal.subscriber_events_add(acl_key,
+		terminal.subscriber_evts_add(acl_key,
 			{ SilverEngine::Event_Identity(category, tag) });
 	}
 }
@@ -244,7 +244,9 @@ TEST(Asset_Library_Test, 事件查询与接口双轨)
 	std::shared_ptr<SilverEngine::Event> reply;
 	observer->bind(SilverEngine::Port_ID::Evt_Receiver,
 		[&reply](std::shared_ptr<SilverEngine::Event> evt) { reply = evt; }, observer_key);
-	ASSERT_TRUE(observer.attach(observer_key));
+	//接入并记录中转站分配的用户身份密钥（作为事件发起者地址）
+	const std::optional<uint64_t> observer_user_key = observer.attach(observer_key);
+	ASSERT_TRUE(observer_user_key.has_value());
 	//订阅查询结果（否则应答标识未登记，会被中转站丢弃）
 	subscribe_identity(observer, observer_key, "Asset", "QueryResult");
 
@@ -253,6 +255,8 @@ TEST(Asset_Library_Test, 事件查询与接口双轨)
 		SilverEngine::Event_Identity("Asset", "Query"));
 	ASSERT_NE(query, nullptr);
 	query->config["id"] = id_a;
+	//显式声明发起者（send 不再自动注入，应答据此定向回本终端）
+	query->path.sender = observer_user_key.value();
 	ASSERT_TRUE(observer.send(query, observer_key));
 
 	//应答与 public API 一致

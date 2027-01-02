@@ -55,7 +55,7 @@ TEST(Input_Publish_Test, 文本模式随原始帧组播)
 	ASSERT_TRUE(capture.attach(capture_key.value()).has_value());
 
 	//订阅 Input/Raw（走终端协议通道登记）
-	ASSERT_TRUE(capture.subscriber_events_add(capture_key.value(),
+	ASSERT_TRUE(capture.subscriber_evts_add(capture_key.value(),
 		{ Event_Identity("Input", "Raw") }));
 
 	//采集载荷
