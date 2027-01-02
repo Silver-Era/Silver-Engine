@@ -138,7 +138,7 @@ namespace SilverEngine
 			return;
 		}
 		//登记订阅事件（由终端协议通道上传身份密钥并承接中转站应答）
-		if (!event_terminal.subscriber_events_add(acl_key, needed_events))
+		if (!event_terminal.subscriber_evts_add(acl_key, needed_events))
 			logger.error("Skeleton_System::订阅登记失败");
 	}
 
