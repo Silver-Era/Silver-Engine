@@ -8,7 +8,7 @@ namespace SilverEngine
     /*
     配置加载模块事件词汇
     配置加载器自身的事件类别、标签与载荷字段名集中于此，
-    加载与卸载标签沿用事件协议词汇（见 event_protocol）。
+    加载与卸载标签沿用事件协议词汇（见 evt_protocol）。
     */
     namespace config_event
     {

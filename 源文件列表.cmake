@@ -25,8 +25,9 @@ target_sources(EngineFoundation PRIVATE
     "external/basisu/transcoder/basisu_transcoder.cpp"
     "src/asset/core/元数据读写.cpp"
     "src/asset/core/资产标识.cpp"
-    "src/event/Event_Broker/core/事件中转器.cpp"
-    "src/event/Event_Terminal/core/事件终端.cpp"
+    "src/event/Event_Broker/core/载荷检查与序列化.cpp"
+    "src/event/Event_Broker/core/事件协议响应.cpp"
+    "src/event/Event_Terminal/core/终端状态维护.cpp"
     "src/loader/assets/Fbx_Loader/core/fbx加载器.cpp"
     "src/loader/assets/Gltf_Loader/core/gltf加载器.cpp"
     "src/loader/assets/Gltf_Loader/core/gltf转换.cpp"
@@ -45,7 +46,7 @@ target_sources(EngineFoundation PRIVATE
     "src/loader/config/Config_Loader/core/配置加载.cpp"
     "src/log/Logging_Config_Bridge/core/日志配置桥接.cpp"
     "src/time/Timer/core/计时器.cpp"
-)
+ "src/event/Event_Broker/core/接入与中转.cpp" "src/event/Event_Broker/core/构造与析构.cpp" "src/event/Event_Broker/core/身份密钥操作.cpp" "src/event/Event_Terminal/core/信息协议请求.cpp" "src/event/Event_Terminal/core/状态协议请求.cpp" "src/event/Event_Terminal/core/事件操作.cpp" "src/event/Event_Terminal/core/协议请求基础工具.cpp")
 
 # 头文件不参与编译，只为让 IDE 建立文件索引；同样经 target_sources 列出，
 # 使头文件改名 / 迁移时 VS 也能改写引用

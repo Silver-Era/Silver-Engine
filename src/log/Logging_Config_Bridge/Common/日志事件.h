@@ -8,7 +8,7 @@ namespace SilverEngine
     /*
     日志配置桥接事件词汇
     日志配置事件类别与载荷字段名集中于此，
-    加载与卸载标签沿用事件协议词汇（见 event_protocol）。
+    加载与卸载标签沿用事件协议词汇（见 evt_protocol）。
     */
     namespace log_event
     {

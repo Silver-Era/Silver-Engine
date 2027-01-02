@@ -106,9 +106,31 @@ namespace SilverEngine
         {
 
         }
-        //含参构造函数 —— 构造对象标签
+        //含参构造函数 —— 以事件路径构造
+        Event(const Event_Path& path) : path(path)
+        {
+
+        }
+        //含参构造函数 —— 以事件载荷构造
+        Event(const nlohmann::json& config) : config(config)
+        {
+
+        }
+        //含参构造函数 —— 路径标识混合构造
         Event(const Event_Path& path, const Event_Identity& identity)
             : path(path), identity(identity)
+        {
+
+        }
+        //含参构造函数 —— 路径载荷混合构造
+        Event(const Event_Path& path, const nlohmann::json& config)
+            : path(path),config(config)
+        {
+
+        }
+        //含参构造函数 —— 标识载荷混合构造
+        Event(const Event_Identity& identity, const nlohmann::json& config)
+            :identity(identity), config(config)
         {
 
         }

@@ -29,7 +29,7 @@ namespace SilverEngine
         for (const auto& reserved : reserved_events_get())
             identities.emplace_back(reserved.first, reserved.second);
         //登记订阅事件（由终端协议通道上传身份密钥并承接中转站应答）
-        if (!event_terminal.subscriber_events_add(acl_key, identities))
+        if (!event_terminal.subscriber_evts_add(acl_key, identities))
             logger.error("Config_Loader::订阅登记失败");
     }
 
@@ -53,7 +53,7 @@ namespace SilverEngine
     bool Config_Loader::event_identifier_reserved(const string& category, const string& tag)
     {
         //中转站保留标签（该标签下的事件会被中转站直接丢弃）
-        if (tag == event_protocol::all)
+        if (tag == evt_protocol::all)
             return true;
         //匹配预定义事件标识
         for (const auto& reserved : reserved_events_get())

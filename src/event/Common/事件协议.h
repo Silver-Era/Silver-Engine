@@ -10,12 +10,17 @@ namespace SilverEngine
     中转站自身的订阅登记、订阅者查询与配置投递约定集中于此，
     避免各模块各写一份协议字符串导致发送侧与接收侧漂移。
     */
-    namespace event_protocol
+    namespace evt_protocol
     {
+        // ———— 对象名称 ————
+        
+        inline constexpr const char* event_broker = "Event_Broker";
+        inline constexpr const char* event_terminal = "Event_Terminal";
+
         // ———— 订阅登记协议 ————
 
         //订阅事件清单
-        inline constexpr const char* subscribed_events = "Subscribed_Events";
+        inline constexpr const char* subscribed_evts = "Subscribed_Events";
         //订阅登记
         inline constexpr const char* add = "Add";
         //订阅注销
@@ -51,14 +56,17 @@ namespace SilverEngine
         inline constexpr const char* F_key_valid = "key_valid";
         //密钥匹配性
         inline constexpr const char* F_key_matched = "key_matched";
+
         //订阅事件清单
-        inline constexpr const char* F_subscribed_events = "subscribed_events";
+        inline constexpr const char* F_subscribed_evts = "subscribed_evts";
         //订阅者存在性
         inline constexpr const char* F_subscribed = "subscribed";
+
         //事件类别名
         inline constexpr const char* F_category = "category";
         //事件标签名
         inline constexpr const char* F_tag = "tag";
+
         //协议处理成败
         inline constexpr const char* F_success = "success";
         //协议失败原因码
